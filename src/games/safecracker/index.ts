@@ -14,9 +14,9 @@ import { glowMaterial, toyMaterial, toyMaterialOwn } from '../../kit/materials';
 import { h, ICON } from '../../ui/ui';
 import { COLS, Puzzle, TRAY, bend, type Change, type Dir, type Move } from './sim';
 import { advise, routes, type Route } from './solver';
-import { LEVELS } from './levels';
-import { LINES, RESULT, ROBOT } from './lines';
-import { SKINS, backPoster, buildChamber, buildDoor, namePlate, remoteOnCushion, safeParts } from './safe';
+import { LEVELS, PAR } from './levels';
+import { LINES, RESULT, ROBOT, SHUTTER } from './lines';
+import { SKINS, backPoster, buildChamber, buildDoor, namePlate, remoteOnCushion, safePlate, safeParts } from './safe';
 import { ClockView, Furniture, LockView, PieceView, Shapes, lightSpill, shutter } from './views';
 import { Laser, litToy, litWorld } from './laser';
 import { defineSounds } from './sounds';
@@ -26,15 +26,13 @@ type Phase = 'intro' | 'play' | 'alarm' | 'open' | 'end';
 type Shout = keyof typeof LINES;
 const SOLVED = 'safecracker.solved', BEST = 'safecracker.best', MOVES = 'safecracker.moves', ALARMS = 'safecracker.alarms', N = LEVELS.length;
 const FOV = 20, PITCH = 31 * Math.PI / 180, YAW = -4 * Math.PI / 180, UNIT = 60, SPOT = new THREE.Vector3(-6.15, -4.45, -0.7), SIZE = 3.35;
-/** Fewest moves for each safe, from the tests. Only used for stars. */
-export const PAR = [1, 2, 4, 4, 4, 6, 6, 8];
 
 class Safecracker implements GameModule {
   private ctx!: GameContext; private rig!: LightRig; private fx = new Fx(['spark', 'star', 'puff', 'confetti']); private time = new Timeline(); private clock = 0;
   private phase: Phase = 'intro'; private n = 0; private puzzle!: Puzzle; private known: Route[] = []; private shapes!: Shapes; private best = Infinity;
   // the safe
   private chamber!: THREE.Group; private within = new THREE.Group(); private safe = new THREE.Group(); private door = new THREE.Group(); private board = new THREE.Group(); private cover = new THREE.Group(); private wheel!: THREE.Mesh; private plate!: ReturnType<typeof namePlate>; private nextPlate!: ReturnType<typeof namePlate>; private decoy = new THREE.Group(); private prize!: THREE.Group;
-  private enamel = toyMaterialOwn(); private nextEnamel = toyMaterialOwn(); private velvet = litWorld('fabric'); private brass = litWorld('gold'); private toy = litToy(); private laser = new Laser(); private spill = lightSpill(); private blinds!: THREE.Mesh; private tray!: THREE.Mesh; private trayX = 7;
+  private enamel = toyMaterialOwn(); private nextEnamel = toyMaterialOwn(); private velvet = litWorld('fabric'); private brass = litWorld('gold'); private toy = litToy(); private laser = new Laser(); private spill = lightSpill(); private blinds!: THREE.Mesh; private notice!: ReturnType<typeof namePlate>; private tray!: THREE.Mesh; private trayX = 7;
   private furniture: Furniture | null = null; private pieces: PieceView[] = []; private locks: LockView[] = []; private clocks: ClockView[] = [];
   private jolt = new Spring(0, 0, 260, 9); private leak = 0; private rays = 0; private hingeAngle = 0;
   // camera
@@ -56,13 +54,13 @@ class Safecracker implements GameModule {
     const parts = safeParts(), shadow = (m: THREE.Mesh, cast = true) => { m.castShadow = cast; m.receiveShadow = true; return m; };
     // the same safe twice: the one in hand, and the next one waiting inside it
     const shell = (enamel: THREE.Material, plate: THREE.Mesh, cast: boolean) => { const g = new THREE.Group(); g.add(shadow(new THREE.Mesh(parts.body, enamel), cast), shadow(new THREE.Mesh(parts.trim, toyMaterial()), false), shadow(new THREE.Mesh(parts.feet, toyMaterial()), cast)); const c = new THREE.Group(), w = new THREE.Mesh(parts.wheel, toyMaterial()); w.position.set(1.6, 0.15, 1.5); c.add(shadow(new THREE.Mesh(parts.cover, enamel), cast), shadow(new THREE.Mesh(parts.coverTrim, toyMaterial()), false), shadow(w, cast), plate); return { g, c, w }; };
-    this.plate = namePlate(); this.nextPlate = namePlate(); const a = shell(this.enamel, this.plate.mesh, true), b = shell(this.nextEnamel, this.nextPlate.mesh, true); this.cover = a.c; this.wheel = a.w; this.safe.add(a.g, a.c); this.decoy.add(b.g, b.c);
+    this.plate = safePlate(); this.nextPlate = safePlate(); const a = shell(this.enamel, this.plate.mesh, true), b = shell(this.nextEnamel, this.nextPlate.mesh, true); this.cover = a.c; this.wheel = a.w; this.safe.add(a.g, a.c); this.decoy.add(b.g, b.c);
     const d = await buildDoor(); d.velvet.material = this.velvet; for (const m of d.frame.children as THREE.Mesh[]) if (m !== d.velvet && m.name === 'static-gold') m.material = this.brass; ctx.progress(0.7);
     const leaf = new THREE.Group(); leaf.position.x = -DOOR.hinge; leaf.add(d.frame, backPoster(), this.board); this.board.add(this.laser.group); this.door.position.x = DOOR.hinge; this.door.add(leaf); this.safe.add(this.door); scene.add(this.safe);
     this.goalRing = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.58, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(P.lemon).multiplyScalar(1.6), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); this.goalRing.position.z = 0.12; this.board.add(this.goalRing);
     this.within.add(this.chamber.clone(), this.decoy); this.prize = remoteOnCushion(); this.prize.position.y = -0.6; this.within.add(this.prize); this.within.scale.setScalar(K); this.within.position.set(INNER.x, INNER.y, INNER.z); this.within.visible = false; scene.add(this.within);
     this.spill.mesh.position.z = 0.4; scene.add(this.spill.mesh); this.tray = shadow(new THREE.Mesh(this.shapes.tray, toyMaterial())); this.tray.position.set(TRAY_X + this.trayX, TRAY_Y, 0); scene.add(this.tray);
-    this.blinds = shadow(new THREE.Mesh(shutter(), toyMaterial()), false); this.blinds.visible = false; this.safe.add(this.blinds); scene.add(this.fx.group);
+    this.blinds = shadow(new THREE.Mesh(shutter(), toyMaterial()), false); this.blinds.visible = false; this.notice = namePlate(SHUTTER, 5.6, 1.15, [0, 0.35, 0.36], P.cream, P.ink); this.notice.mesh.rotation.z = -0.035; this.blinds.add(this.notice.mesh); this.safe.add(this.blinds); scene.add(this.fx.group);
     this.actor = new Actor('safecracker', save.data.worn.safecracker); this.actor.root.scale.setScalar(SIZE); this.actor.root.rotation.set(-0.34, 0.16, 0); scene.add(this.actor.root); this.actor.root.position.copy(this.spot); ctx.progress(0.85);
     this.hud(); this.fit(); this.offs.push(ctx.stage.onResize(() => this.fit()), ctx.input.on('down', (t) => this.down(t)), ctx.input.on('move', (t) => this.move(t)), ctx.input.on('up', (t) => this.up(t)));
     this.hum = audio.loop('hum'); const notes = save.data.notes, at = clamp(Math.floor(notes[SOLVED] ?? 0), 0, N - 1); if (!at) save.change((s) => { s.notes[MOVES] = 0; s.notes[ALARMS] = 0; });
@@ -150,7 +148,7 @@ class Safecracker implements GameModule {
     const { audio, ui } = this.ctx; if (ui.speaking && style !== 'alarm') return; this.hushBot(); this.say.textContent = text; this.say.className = `sc-say on ${style}`; this.sayLeft = audio.voice.speak('safecracker', text) + (style === 'hint' ? 2.4 : 1.3); this.speaker = 'safecracker'; this.db = Math.max(this.db, 104 + text.length * 0.5 + this.ctx.rng.range(0, 9)); this.actor.boing(4);
   }
   private botSay(text: string, v?: PieceView): void {
-    const { audio, ui } = this.ctx; if (ui.speaking || (this.speaker === 'safecracker' && this.sayLeft > 1.2)) return; const p = v ?? this.pieces.find((q) => q.piece.face); if (!p) return; this.bot.textContent = text; const s = this.toScreen(p.px - 0.55, p.py + 0.7, 0.6); this.bot.style.left = `${Math.max(250, s.x)}px`; this.bot.style.top = `${clamp(s.y, 60, this.ctx.input.height - 50)}px`; this.bot.classList.add('on'); this.botLeft = audio.voice.speak('robot', text) + 1.3; this.speaker = 'robot';
+    const { audio, ui } = this.ctx; if (ui.speaking || (this.speaker === 'safecracker' && this.sayLeft > 1.2)) return; if (!v && !this.pieces.some((q) => q.piece.face)) return; this.bot.textContent = text; this.bot.classList.add('on'); this.botLeft = audio.voice.speak('robot', text) + 1.3; this.speaker = 'robot';
   }
   private hushBot(): void { this.botLeft = 0; this.bot.classList.remove('on'); }
   private toScreen(x: number, y: number, z = BEAM_Z): { x: number; y: number } { const c = this.ctx.camera; c.updateMatrixWorld(); V.set(x, y, z).project(c); return { x: ((V.x + 1) / 2) * this.ctx.input.width, y: ((1 - V.y) / 2) * this.ctx.input.height }; }
@@ -216,7 +214,7 @@ class Safecracker implements GameModule {
   }
   /** Loud, brief, and briefer every time. Nothing is lost but dignity. */
   private alarm(cell: number | null): void {
-    const { audio, feel } = this.ctx, n = this.alarmsHere++, long = [1.75, 1.25, 0.9, 0.7][Math.min(n, 3)]; this.ctx.save.change((s) => { s.notes[ALARMS] = (s.notes[ALARMS] ?? 0) + 1; }); this.cancelDrag(); this.phase = 'alarm'; this.alarmLeft = long; this.buttons(); this.db = Math.max(this.db, 128 + n * 4);
+    const { audio, feel } = this.ctx, n = this.alarmsHere++; this.notice.show(n); const long = [1.5, 1.1, 0.85, 0.7][Math.min(n, 3)]; this.ctx.save.change((s) => { s.notes[ALARMS] = (s.notes[ALARMS] ?? 0) + 1; }); this.cancelDrag(); this.phase = 'alarm'; this.alarmLeft = long; this.buttons(); this.db = Math.max(this.db, 128 + n * 4);
     for (const c of this.clocks) if (c.cell === cell || cell === null || n === 0) c.wake(long + 0.25); feel.shake(0.4); feel.kick(1.4, 0, 0.05); audio.play('alarmBell', { gain: 0.5 }); this.siren?.stop(); this.siren = audio.loop('siren'); this.siren.set({ gain: 0.16, rate: 1.1 }); this.blinds.visible = true; this.blinds.position.set(0, 6.6, 1.25);
     this.time.tween(0.16, (k) => { this.blinds.position.y = lerp(6.6, 0, k); }, ease.in, () => { audio.play('clang', { gain: 0.55, rate: 0.7 }); feel.shake(0.3); this.jolt.kick(-4); }); this.time.after(long - 0.3, () => { audio.play('servo', { gain: 0.5 }); this.time.tween(0.28, (k) => { this.blinds.position.y = 6.6 * k; }, ease.in, () => { this.blinds.visible = false; }); });
     this.duck.target = -1.5; this.duck.kick(-9); this.actor.play('hit', { then: 'sulk' }); this.time.after(0.1, () => this.shout('alarm', 'alarm')); this.time.after(long + 0.1, () => { this.duck.target = 0; this.actor.play('idle'); if (this.pieces.some((p) => p.piece.face) && this.ctx.rng.chance(0.3)) this.time.after(2, () => this.botSay(this.ctx.ui.draw('bot.alarm', ROBOT.alarm))); });
@@ -235,12 +233,12 @@ class Safecracker implements GameModule {
     });
     const B = CH + 0.34, n = this.furniture!.boltCount, gap = last ? 0.07 : 0.05; // bolts go round one after another, each with its own bang
     for (let i = 0; i < n; i++) t.after(B + i * gap, () => { this.furniture!.retract(i); audio.play('boltBack', { gain: 0.5 + i * 0.03, rate: 0.84 + i * 0.045 }); feel.shake(0.07); this.jolt.kick(-1.6 - i * 0.15); this.leak = 0.3 + (0.7 * (i + 1)) / n; });
-    const O = B + n * gap + 0.14; t.after(O, () => { this.laser.clear(); this.within.visible = true; this.setCasting(false); audio.play('creak', { gain: 0.8 }); audio.play('whoosh', { gain: 0.5, rate: 0.7 }); this.duck.target = 0; });
-    const SW = 0.78; t.after(O, () => t.tween(SW, (k) => { this.hingeAngle = -2.55 * k; this.rays = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - smooth((k - 0.75) * 4) * 0.35); this.leak = 1 - k; this.wide.target = lerp(0.2, 0, k); }, (x) => (x < 0.16 ? -0.03 * Math.sin((x / 0.16) * Math.PI) : ((x - 0.16) / 0.84) ** 2.3)));
+    const O = B + n * gap + 0.06; t.after(O, () => { this.jolt.kick(7); feel.shake(0.18); this.laser.clear(); this.within.visible = true; this.setCasting(false); audio.play('creak', { gain: 0.8 }); audio.play('whoosh', { gain: 0.5, rate: 0.7 }); this.duck.target = 0; });
+    const SW = 0.78; t.after(O, () => t.tween(SW, (k) => { this.hingeAngle = -2.55 * k; this.rays = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - smooth((k - 0.75) * 4) * 0.35); this.leak = 1 - k; this.wide.target = lerp(0.2, 0, k); }, (x) => (x < 0.16 ? 0.035 * Math.sin((x / 0.16) * Math.PI) : ((x - 0.16) / 0.84) ** 1.8)));
     t.after(O + SW, () => { // into the wall, by way of the Safecracker
       audio.play('squash', { gain: 0.75 }); feel.shake(0.5); feel.kick(0, -1.6, 0.08, -1); t.tween(0.5, (k) => { this.hingeAngle = -2.55 + Math.sin(k * 15) * 0.1 * (1 - k); }, ease.linear); this.fx.burst({ kind: 'puff', at: new THREE.Vector3(-7.2, 0, 1.8), count: 16, size: [0.6, 1.5], speed: [3, 8], spread: 1.2 }); this.fx.burst({ kind: 'star', at: new THREE.Vector3(-6.4, 1.6, 2.6), count: 7, size: [0.3, 0.55], speed: [3, 7], spread: 1.4 }); audio.music.intensity = 1; if (!last) this.shout(this.n % 2 ? 'another' : 'solved');
     });
-    const G0 = O + SW + (last ? 0.9 : 0.62), FALL = last ? 1.5 : 1.05; if (last) t.after(O + SW, () => audio.play('ding', { rate: 0.7 }));
+    const G0 = O + SW + (last ? 0.8 : 0.46), FALL = last ? 1.5 : 1.05; if (last) t.after(O + SW, () => audio.play('ding', { rate: 0.7 }));
     t.after(G0, () => { audio.play('whoosh', { gain: 0.6, rate: 0.6 }); t.tween(FALL, (k) => { this.zoom = K ** k; this.rays = 0.65 * (1 - k); this.wide.snap(this.wide.x * 0.9); }, ease.inOut, () => this.arrive(last)); });
   }
   private arrive(last: boolean): void {
@@ -307,7 +305,7 @@ class Safecracker implements GameModule {
   pause(): void { this.paused = true; this.cancelDrag(); this.hum?.set({ gain: 0 }); this.siren?.set({ gain: 0 }); }
   resume(): void { this.paused = false; this.siren?.set({ gain: 0.16 }); }
   unmount(): void {
-    this.offs.forEach((f) => f()); this.hum?.stop(); this.siren?.stop(); this.actor?.dispose(); this.laser.dispose(); this.shapes?.dispose(); this.plate?.dispose(); this.nextPlate?.dispose(); for (const m of [this.enamel, this.nextEnamel, this.velvet, this.brass, this.toy]) m.dispose(); this.time.clear();
+    this.offs.forEach((f) => f()); this.hum?.stop(); this.siren?.stop(); this.actor?.dispose(); this.laser.dispose(); this.shapes?.dispose(); this.plate?.dispose(); this.nextPlate?.dispose(); this.notice?.dispose(); for (const m of [this.enamel, this.nextEnamel, this.velvet, this.brass, this.toy]) m.dispose(); this.time.clear();
   }
 }
 const CHEER = CLIPS.cheer, V = new THREE.Vector3(), W = new THREE.Vector3(), D = new THREE.Vector3(), G2 = new THREE.Vector2(), Z = new THREE.Vector3(0, 0, 1), C = new THREE.Color();

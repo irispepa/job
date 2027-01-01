@@ -119,8 +119,8 @@ export function lightSpill(): { mesh: THREE.Mesh; set: (leak: number, rays: numb
     varying vec2 p; uniform float uLeak, uRays, uT; uniform vec3 uC;
     float n(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 91.7) * 437.5), fract(sin((i + 1.0) * 91.7) * 437.5), f); }
     void main(){ vec2 h = vec2(${(DOOR.w / 2).toFixed(2)}, ${(DOOR.h / 2).toFixed(2)}), d = abs(p) - h; float o = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0), a = atan(p.y, p.x), r = length(p);
-      float seam = exp(-abs(o) * 9.0) * 2.4 + exp(-max(o, 0.0) * 1.3) * step(0.0, o) * 0.55; float shafts = pow(0.5 * n(a * 5.0 + uT * 0.5) + 0.5 * n(a * 11.0 - uT * 0.8), 2.2) * 2.6; float fall = exp(-max(o, 0.0) * 0.42) * smoothstep(13.0, 6.0, r);
-      float k = uLeak * seam * (0.6 + 0.8 * n(a * 8.0 + uT * 3.0)) + uRays * (shafts * fall * smoothstep(-1.6, 0.6, o) + exp(-r * r * 0.06) * 0.25); gl_FragColor = vec4(uC * k, 1.0); }` }));
+      float seam = exp(-abs(o) * 16.0) * 1.5 + exp(-max(o, 0.0) * 1.8) * step(0.0, o) * 0.16; float shafts = pow(0.5 * n(a * 5.0 + uT * 0.5) + 0.5 * n(a * 11.0 - uT * 0.8), 2.2) * 1.9; float fall = exp(-max(o, 0.0) * 0.42) * smoothstep(13.0, 6.0, r);
+      float k = uLeak * seam * (0.6 + 0.8 * n(a * 8.0 + uT * 3.0)) + uRays * (shafts * fall * smoothstep(-1.6, 0.6, o) + exp(-r * r * 0.06) * 0.1); gl_FragColor = vec4(uC * k, 1.0); }` }));
   mesh.renderOrder = 8; mesh.visible = false; return { mesh, set: (leak, rays, t) => { u.uLeak.value = leak; u.uRays.value = rays; u.uT.value = t; mesh.visible = leak + rays > 0.003; } };
 }
 /** Steel shutter that drops in front of the board while everybody pretends nothing happened. */

@@ -57,6 +57,9 @@ export const ROBOT = {
 /** Sign on the front of each safe, as they shrink. */
 export const SIGNS = ['SAFE', 'SMALLER SAFE', 'SAFE, MINI', 'SAFE (TRAVEL SIZE)', 'NOT A SAFE', 'FINE, A SAFE', 'SAFE FOR ANTS', 'LAST ONE. HONEST.'] as const;
 
+/** Painted on the shutter, for anyone walking past. */
+export const SHUTTER = ['NOTHING TO HEAR HERE', 'STILL NOTHING', 'CLOSED FOR LUNCH', 'THIS IS A WALL'] as const;
+
 export const RESULT = {
   headline: ['Eight safes, one button', 'Cracked, quietly', 'Safe and unsound', 'Nobody heard a thing'],
   quip: ['INSIDE THE SAFE WAS A SAFE! REPEAT SEVEN TIMES!', 'THE NEIGHBOURS SENT A NOTE! IT SAYS SHHH!', 'I WHISPERED THE WHOLE WAY THROUGH!', 'ONE GARAGE REMOTE! ZERO INDOOR VOICES!'],

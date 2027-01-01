@@ -50,7 +50,7 @@ function bigSconce(s: Scenery, p: V3): void {
 export interface SafeParts { body: THREE.BufferGeometry; trim: THREE.BufferGeometry; cover: THREE.BufferGeometry; coverTrim: THREE.BufferGeometry; wheel: THREE.BufferGeometry; feet: THREE.BufferGeometry }
 /** Everything that stays the same from safe to safe. Enamel parts are white and take their colour from the material. */
 export function safeParts(): SafeParts {
-  const W = RIM.w, H = RIM.h, D = RIM.depth, t = (W - HOLE.w) / 2, u = (H - HOLE.h) / 2, E: V3 = [0.2, 0, 0], B = FIN.brass, white = '#ffffff';
+  const W = RIM.w, H = RIM.h, D = RIM.depth, t = (W - HOLE.w) / 2 - 0.06, u = (H - HOLE.h) / 2 - 0.06, E: V3 = [0.2, 0, 0], B = FIN.brass, white = '#ffffff';
   const body = join([
     part(rbox(W + 0.3, u + 0.12, D + 0.1, 0.16, 3), white, E, { at: [0, H / 2 - u / 2 + 0.06, -D / 2] }), part(rbox(W + 0.3, u + 0.12, D + 0.1, 0.16, 3), white, E, { at: [0, -H / 2 + u / 2 - 0.06, -D / 2] }),
     part(rbox(t + 0.15, H, D + 0.1, 0.14, 3), white, E, { at: [-W / 2 + t / 2 - 0.075, 0, -D / 2] }), part(rbox(t + 0.15, H, D + 0.1, 0.14, 3), white, E, { at: [W / 2 - t / 2 + 0.075, 0, -D / 2] }),
@@ -93,12 +93,12 @@ export async function buildDoor(): Promise<{ frame: THREE.Group; velvet: THREE.M
 }
 export const backPoster = (): THREE.Mesh => { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.2), new THREE.MeshBasicMaterial({ map: drawn(256, 336, glazePortrait('Hands off')), color: new THREE.Color(0.9, 0.9, 0.9) })); m.rotation.y = Math.PI; m.position.set(0, 0, -DOOR.thick - 0.11); return m; };
 
-const plates = new Map<number, THREE.Texture>();
-/** Name plate for the front of each safe. */
-export function namePlate(): { mesh: THREE.Mesh; show: (n: number) => void; dispose: () => void } {
-  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.92, 0.92, 0.92) }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.72), mat); mesh.position.set(0, 2.08, 1.3);
-  return { mesh, show: (n) => { let t = plates.get(n); if (!t) { t = drawn(640, 104, sign(SIGNS[n] ?? '', P.ink, P.lemon)); plates.set(n, t); } mat.map = t; mat.needsUpdate = true; }, dispose: () => { plates.forEach((t) => t.dispose()); plates.clear(); } };
+/** A painted sign whose wording can change. Textures are drawn once and kept until the game is left. */
+export function namePlate(texts: readonly string[], w: number, h: number, at: V3, bg: string = P.ink, fg: string = P.lemon): { mesh: THREE.Mesh; show: (n: number) => void; dispose: () => void } {
+  const made = new Map<number, THREE.Texture>(), mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.92, 0.92, 0.92) }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); mesh.position.set(...at);
+  const show = (n: number) => { const k = n % texts.length; let t = made.get(k); if (!t) { t = drawn(Math.round((w / h) * 104), 104, sign(texts[k], bg, fg)); made.set(k, t); } mat.map = t; }; show(0); return { mesh, show, dispose: () => { made.forEach((t) => t.dispose()); made.clear(); } };
 }
+export const safePlate = () => namePlate(SIGNS, 4.4, 0.72, [0, 2.08, 1.3]);
 
 /** Eight is the last. Inside it, on a cushion, in its own spotlight: a garage remote. */
 export function remoteOnCushion(): THREE.Group {

@@ -15,8 +15,8 @@
 .sc-say::after { content: ''; position: absolute; left: 42%; bottom: -15px; width: 20px; height: 20px; background: var(--cream); border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg) skew(12deg, 12deg); }
 .sc-say.alarm { background: var(--tomato); color: #fff; } .sc-say.alarm::after { background: var(--tomato); }
 .sc-say.hint { background: var(--lemon); } .sc-say.hint::after { background: var(--lemon); }
-.sc-bot { position: absolute; transform: translate(-100%, -50%) scale(0.6); opacity: 0; max-width: 190px; background: #dff3ff; border: 3px solid var(--ink); border-radius: 6px 12px 6px 12px; box-shadow: 0 4px 0 var(--ink); padding: 6px 11px; font-weight: 700; font-size: 14.5px; line-height: 1.15; transition: opacity 0.1s, transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); z-index: 24; }
-.sc-bot.on { opacity: 1; transform: translate(-100%, -50%); }
+.sc-bot { position: absolute; right: 190px; bottom: 6px; transform: translateY(60px); opacity: 0; background: #dff3ff; border: 3px solid var(--ink); border-radius: 6px 12px 6px 12px; box-shadow: 0 4px 0 var(--ink); padding: 6px 13px; font-weight: 700; font-size: 15px; line-height: 1.15; white-space: nowrap; transition: opacity 0.1s, transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); z-index: 24; }
+.sc-bot.on { opacity: 1; transform: none; }
 
 .sc .prompt { left: auto; right: 190px; bottom: 5px; transform: none; font-size: 16px; padding: 7px 16px; }
 @media (max-height: 370px) { .sc-say { top: calc(var(--t) + 42px); font-size: 17px; } .sc .prompt { font-size: 14.5px; padding: 5px 14px; bottom: 3px; } }

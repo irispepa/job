@@ -51,3 +51,5 @@ export const LEVELS: LevelDef[] = [
     '..!..##',
     '.^o*o..'] },
 ];
+/** Fewest moves for each safe without help. Checked by brute force in the tests. */
+export const PAR = [1, 2, 4, 4, 4, 6, 6, 8];
