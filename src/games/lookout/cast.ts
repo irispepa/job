@@ -29,8 +29,8 @@ export type RivalId = 'bus' | 'nan' | 'inspector';
 export interface Rival { id: RivalId; name: string; x: number; y: number; /** Where they shuffle off to once beaten. */ aside: [number, number]; team: Array<[Species, number]>; wits: number }
 export const RIVALS: Rival[] = [
   { id: 'bus', name: 'BUS STOP MAN', x: 19, y: 15, aside: [21, 14], team: [['crustin', 3], ['rustle', 4]], wits: 0.35 },
-  { id: 'nan', name: "SOMEONE'S NAN", x: 19, y: 9, aside: [17, 10], team: [['mope', 5], ['trodd', 5], ['brewd', 6]], wits: 0.55 },
-  { id: 'inspector', name: 'THE INSPECTOR', x: 12, y: 4, aside: [12, 4], team: [['rustle', 7], ['brewd', 7], ['james', 9]], wits: 0.8 },
+  { id: 'nan', name: "SOMEONE'S NAN", x: 19, y: 9, aside: [17, 10], team: [['mope', 5], ['trodd', 6]], wits: 0.55 },
+  { id: 'inspector', name: 'THE INSPECTOR', x: 12, y: 4, aside: [12, 4], team: [['rustle', 7], ['brewd', 8], ['james', 9]], wits: 0.8 },
 ];
 /** Who lurks in which patch, and how experienced they are. */
 export const LURKERS: Array<{ patch: number; who: Species[]; level: [number, number]; /** Stays gone once hired or beaten. */ once?: boolean }> = [
