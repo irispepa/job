@@ -10,7 +10,7 @@ async function until(page: Page, what: string, max = 4000): Promise<number> {
   const n = await page.evaluate(async ([w, m]) => { const g = window.__game!, d = g.debug() as unknown as Hooks, f = new Function('s', `return ${w}`) as (s: unknown) => boolean; for (let i = 0; i < (m as number); i += 2) { if (f(d.state())) return i; g.step(2, i % 120 === 0); if (i % 200 === 0) await null; } return -1; }, [what, max] as const); expect(n, what).toBeGreaterThanOrEqual(0); return n;
 }
 async function start(page: Page, won = true): Promise<string[]> {
-  const errors = await open(page); await page.evaluate(([ids, all]) => { const g = window.__game!; g.seed(7); if (all) g.save.change((d) => { for (const id of ids as Array<keyof typeof d.won>) { d.won[id] = true; d.plays[id] = 2; } d.losses.driver = 4; d.earned = 1250; d.worn.driver.hat = 'goose'; d.owned = ['hat.goose']; d.favors = ['wifi']; }); void g.go('finale'); }, [GAMES, won] as const); await settle(page, 'finale'); await step(page, 5); return errors;
+  const errors = await open(page); await page.evaluate(([ids, all]) => { const g = window.__game!; g.seed(7); if (all) g.save.change((d) => { for (const id of ids) { d.won[id] = true; d.plays[id] = 2; } d.losses.driver = 4; d.earned = 1250; d.worn.driver.hat = 'goose'; d.owned = ['hat.goose']; d.favors = ['wifi']; }); void g.go('finale'); }, [[...GAMES], won] as const); await settle(page, 'finale'); await step(page, 5); return errors;
 }
 /** Circle a thumb round the dial or the wheel with plain touches, the way a person would: watch, turn, slow down, hold. */
 const circle = (page: Page, done: string, way: 1 | -1 | 0, max = 3000): Promise<boolean> => page.evaluate(async ([cond, w, m]) => {

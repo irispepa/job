@@ -30,7 +30,7 @@ export const SOUNDS: Record<string, Layer[]> = {
   'fin.stamp': [click(1800, 0.8), low(150, 52, 0.22, 1.1), { kind: 'noise', f: 700, decay: 0.09, gain: 0.7, mode: 'low' }],
   'fin.boast': [{ kind: 'tone', f: 138, to: 104, decay: 0.17, attack: 0.015, gain: 0.42, wave: 'saw', vib: [27, 0.06], drive: 2.5, repeat: [6, 0.15, 1.02] }, { kind: 'noise', f: 900, decay: 0.11, attack: 0.015, gain: 0.26, q: 2.2, repeat: [6, 0.15, 1.05] }],
   'fin.munch': [{ kind: 'noise', f: 1100, to: 500, decay: 0.09, gain: 0.6, q: 0.8, repeat: [4, 0.16, 0.95] }, { kind: 'tone', f: 190, to: 130, decay: 0.09, gain: 0.3, repeat: [4, 0.16] }],
-  'fin.ahh': [{ kind: 'tone', f: 523, decay: 1.8, attack: 0.4, gain: 0.16, partials: [1, 2], vib: [5, 0.008] }, { kind: 'tone', f: 659, decay: 1.7, attack: 0.45, gain: 0.14, vib: [5.4, 0.008] }, { kind: 'tone', f: 784, decay: 1.6, attack: 0.5, gain: 0.14, vib: [4.7, 0.008] }],
+  'fin.ahh': [{ kind: 'tone', f: 523, decay: 1.5, attack: 0.35, gain: 0.3, partials: [1, 1.26, 1.5], vib: [5, 0.008] }],
   // four ways up
   'fin.up0': [{ kind: 'tone', f: 620, to: 2100, decay: 0.75, attack: 0.03, gain: 0.2, slide: 0.7, vib: [24, 0.02] }, low(120, 60, 0.12, 0.5), { kind: 'noise', f: 1600, to: 3800, decay: 0.6, attack: 0.03, gain: 0.16, q: 2 }],
   'fin.up1': [low(96, 44, 0.2, 1), click(1100, 0.5), { kind: 'noise', f: 700, to: 2600, decay: 0.7, attack: 0.02, gain: 0.34, q: 1.1 }],
