@@ -75,7 +75,7 @@ class Finale implements GameModule {
 
   // ---- 2. the dial ----
   private toDial(index: number): void {
-    const c = this.cast; this.script.stop(); this.say.clear(); this.letterbox(false); this.garage.front.visible = false; this.mode = 'dial'; this.keyFrom(-2.1, 5.4, 5.0); this.dial.jump(index); this.dial.drain(); this.garage.lamps(index); this.garage.face(TARGETS[index]); this.helper = null; this.helperIn(ORDER[index], true); this.lens.move(AT_DIAL, 0.9); if (index === 0) this.tip(PROMPTS.dial); c.mood(null);
+    const c = this.cast; this.script.stop(); this.say.clear(); this.letterbox(false); this.garage.front.visible = false; this.mode = 'dial'; this.keyFrom(-2.1, 5.4, 5.0); this.dial.jump(index); this.dial.drain(); this.garage.lamps(index); this.garage.face(TARGETS[index]); this.helper = null; this.helperIn(ORDER[index], true); if (index === 0) { this.lens.cut(AT_DIAL); this.tip(PROMPTS.dial); } else this.lens.move(AT_DIAL, 0.9); c.mood(null);
   }
   /** One steps up to help, from the left. The last one leaves that way, and turns up again on the right as if nothing had happened. */
   private helperIn(id: CrewId, now = false): void {
@@ -116,7 +116,7 @@ class Finale implements GameModule {
 
   // ---- 3. the wheel ----
   private toWheel(): void {
-    const c = this.cast; this.mode = 'wheel'; this.time.cancel('crowd'); this.say.clear(); this.garage.lamps(5, 0); this.garage.face(-1); this.helper = null; c.stethoscope(false); c.get('lookout').overlay(null); this.keyFrom(-2.1, 5.4, 5.0); this.lens.move(AT_WHEEL, 0.8); this.touch = null;
+    const c = this.cast; this.mode = 'wheel'; this.time.cancel('crowd'); this.say.clear(); this.garage.lamps(5, 0); this.garage.face(-1); this.helper = null; c.stethoscope(false); c.get('lookout').overlay(null); this.keyFrom(-2.1, 5.4, 5.0); this.lens.move(AT_WHEEL, 0.8); if (this.touch) this.wheel.grab(); /* a thumb that never lifted carries straight on */
     for (const [id, x, z, yaw, y, m] of [['muscle', 0.1, -1.3, 0.5, 0, 'finPeer'], ['insideman', -0.5, -1.6, 0.7, 0, 'finPeer'], ['driver', 2.36, -1.45, -0.55, 0, 'finPeer'], ['safecracker', 2.14, -0.85, -0.75, 0, 'finPeer'], ['lookout', 2.95, -1.3, -0.6, 0, 'phone']] as const) c.go(id, x, z, yaw, 0.6, 'run', m, y); this.script.run(this.heaving()); this.tip(PROMPTS.wheel);
   }
   private *heaving(): Scene { yield { hold: 0.6 }; yield { hold: this.line(WHEEL.intro, 0.9) }; let i = 0; for (;;) { yield { hold: 4 }; const l = WHEEL.nag[i++ % WHEEL.nag.length]; yield { hold: this.line(l, 1) }; } }

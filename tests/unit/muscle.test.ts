@@ -41,3 +41,12 @@ describe('manners', () => {
   it('headlines are six words or fewer', () => { for (const h of [...WON.headlines, ...OUT.lose.headlines]) expect(words(h)).toBeLessThanOrEqual(6); });
   it('has at least four of anything heard often', () => { for (const l of [MUSCLE.start, MUSCLE.compliment, ROBOT.greet, ROBOT.hug, ROBOT.stamp, ROBOT.shove, ROBOT.hit, ROBOT.flat, ROBOT.lift]) expect(l.length).toBeGreaterThanOrEqual(4); expect(lines.length).toBeGreaterThan(80); });
 });
+
+describe('nowhere is out of reach', () => {
+  const spots: Array<[number, number, number, number]> = [[7.4, -1.06, 5.2, -3.2], [7.4, -8.3, 5.2, -6.2], [-7.4, -1.06, -5.2, -3.2], [7.4, 3.6, 5.2, 6], [-7.5, 5, -4, 3], [0, -9.5, 1, -2], [6.4, -9.9, 3, -8]];
+  for (const type of ['greeter', 'bouncer'] as const) it.each(spots)(`a ${type} reaches somebody standing at %f, %f beside the furniture`, (px, pz, rx, rz) => {
+    const sim = new Sim(new Rng(3), false, 0), inner = sim as unknown as { robots: Array<{ x: number; z: number; state: string }>; wave: number; spawn(s: unknown): void }; inner.robots.length = 0; inner.wave = 99; inner.spawn({ type, at: [rx, rz] }); inner.robots[0].state = 'chase'; let hits = 0;
+    for (let i = 0; i < 30 * 60; i++) { Object.assign(sim.p, { x: px, z: pz, hp: 70 }); sim.step(still, TUNE); hits += sim.events.filter((e) => e.t === 'hurt').length; }
+    expect(hits).toBeGreaterThanOrEqual(3);
+  });
+});

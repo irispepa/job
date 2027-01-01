@@ -15,6 +15,7 @@ export type By = 'hug' | 'stamp' | 'shove' | 'turret' | 'charge' | 'slam';
 export interface Robot {
   id: number; type: RobotType; x: number; z: number; yaw: number; vx: number; vz: number; r: number; h: number; hp: number; max: number; tray: number;
   state: RobotState; t: number; cd: number; side: number; sideT: number; seen: number; /** Locked direction of an attack. */ dir: number; move: Move; hitYet: boolean; stun: number; exit: number;
+  /** Seconds spent unable to get round something low, and whether the next attack goes over it. */ jam: number; leap: boolean; px: number; pz: number;
   /** Boss only. */ phase: number; plan: Move[]; shots: number; tx: number; tz: number; y: number;
 }
 export interface Mash { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; live: boolean; id: number }
@@ -35,9 +36,9 @@ export type Ev =
 
 interface Spec { hp: number; r: number; h: number; speed: number; reach: number; wind: number; dmg: number; rest: number; tray: number }
 export const SPEC: Record<RobotType, Spec> = {
-  greeter: { hp: 3, r: 0.42, h: 1.55, speed: 2.9, reach: 2.7, wind: 0.75, dmg: 16, rest: 1.2, tray: 0 },
+  greeter: { hp: 3, r: 0.42, h: 1.55, speed: 2.9, reach: 2.7, wind: 0.75, dmg: 14, rest: 1.25, tray: 0 },
   usher: { hp: 4, r: 0.42, h: 1.75, speed: 2, reach: 11, wind: 0.8, dmg: 13, rest: 0.5, tray: 0 },
-  bouncer: { hp: 8, r: 0.6, h: 2, speed: 1.55, reach: 3.3, wind: 0.95, dmg: 26, rest: 1.7, tray: 5 },
+  bouncer: { hp: 8, r: 0.6, h: 2, speed: 1.55, reach: 3.3, wind: 0.95, dmg: 22, rest: 1.8, tray: 5 },
   boss: { hp: 88, r: 1.0, h: 3, speed: 1.7, reach: 99, wind: 1, dmg: 20, rest: 1.5, tray: 1 },
 };
 export const WEAPON = {
@@ -91,7 +92,7 @@ export class Sim {
 
   private spawn(s: Spawn): Robot {
     const S = SPEC[s.type], H = s.hatch === undefined ? null : ROOMS[this.room].hatches[s.hatch], [x, z] = s.at ?? [H!.x + H!.dir * 0.5, H!.z];
-    const r: Robot = { id: this.ids++, type: s.type, x, z, yaw: H ? (H.dir * Math.PI) / 2 : s.yaw ?? 0, vx: 0, vz: 0, r: S.r, h: S.h, hp: S.hp, max: S.hp, tray: S.tray, state: H ? 'arrive' : s.type === 'boss' ? 'intro' : 'idle', t: 0, cd: this.rng.range(0.4, 1.4), side: this.rng.sign(), sideT: this.rng.range(0.8, 2), seen: 0, dir: 0, move: 'hug', hitYet: false, stun: 0, exit: H ? H.x + H.dir * 1.85 : 0, phase: 1, plan: [], shots: 0, tx: 0, tz: 0, y: 0 };
+    const r: Robot = { id: this.ids++, type: s.type, x, z, yaw: H ? (H.dir * Math.PI) / 2 : s.yaw ?? 0, vx: 0, vz: 0, r: S.r, h: S.h, hp: S.hp, max: S.hp, tray: S.tray, state: H ? 'arrive' : s.type === 'boss' ? 'intro' : 'idle', t: 0, cd: this.rng.range(0.4, 1.4), side: this.rng.sign(), sideT: this.rng.range(0.8, 2), seen: 0, dir: 0, move: 'hug', hitYet: false, stun: 0, jam: 0, leap: false, px: x, pz: z, exit: H ? H.x + H.dir * 1.85 : 0, phase: 1, plan: [], shots: 0, tx: 0, tz: 0, y: 0 };
     this.robots.push(r); if (r.type === 'boss') this.boss = r; this.emit({ t: 'spawn', id: r.id, type: r.type, hatch: s.hatch ?? -1 }); return r;
   }
   sees(x: number, z: number, tx: number, tz: number): boolean { return clear(x, z, tx, tz, this.solids, 1.4); }
@@ -210,23 +211,25 @@ export class Sim {
     if (r.state === 'arrive') { const H = Math.sign(r.exit - r.x) || 1; r.x += H * 2.4 * DT; r.yaw = (H * Math.PI) / 2; r.vx = H * 2.4; r.vz = 0; if ((r.exit - r.x) * H < 0.05) { r.state = 'chase'; r.t = 0; } return; }
     if (r.state === 'idle') { r.yaw += wrapAngle(face - r.yaw) * 2 * DT; if ((d < 8.5 && this.sees(r.x, r.z, p.x, p.z)) || r.t > 9) this.wake(r); return; }
     if (r.state === 'chase' && r.stun <= 0) {
-      const see = this.sees(r.x, r.z, p.x, p.z), straight = d < 9 && clear(r.x, r.z, p.x, p.z, this.solids, 0, r.r + 0.02); r.seen = see ? r.seen + DT : 0;
+      const see = this.sees(r.x, r.z, p.x, p.z), stop = Math.min(d * 0.9, r.r + 0.55), straight = d < 9 && see && clear(r.x, r.z, p.x - (dx / d) * stop, p.z - (dz / d) * stop, this.solids, 0, r.r + 0.02); // room to reach you, not to stand where you stand
+      r.seen = see ? r.seen + DT : 0;
       const toward = (k: number): void => { if (straight) { gx = (dx / d) * k; gz = (dz / d) * k; } else { const far = (r.type === 'bouncer' ? this.wide : this.nav).step(r.x, r.z, this.out), lost = far > 60000; gx = (lost ? dx / d : this.out.x) * k; gz = (lost ? dz / d : this.out.z) * k; } };
+      r.jam = !straight && see && d < 4.2 && Math.hypot(r.x - r.px, r.z - r.pz) < 0.3 * DT ? r.jam + DT : Math.max(0, r.jam - DT * 2); r.px = r.x; r.pz = r.z;
       if ((r.sideT -= DT) <= 0) { r.sideT = this.rng.range(1, 2.4); r.side = -r.side; }
       if (r.type === 'usher') {
         if (!see || d > 9) toward(1); else if (d < 4.6) { gx = -dx / d; gz = -dz / d; } else { gx = (-dz / d) * r.side * 0.75; gz = (dx / d) * r.side * 0.75; if (d > 7.5) { gx += (dx / d) * 0.4; gz += (dz / d) * 0.4; } }
         if (see && r.seen > 0.5 && r.cd <= 0 && this.mayAttack()) this.windup(r, 'stamp');
       } else {
         toward(1); if (d < 5 && straight && r.type === 'greeter') { gx += (-dz / d) * r.side * 0.35; gz += (dx / d) * r.side * 0.35; }
-        if (straight && d < S.reach && r.cd <= 0 && this.mayAttack()) this.windup(r, r.type === 'bouncer' ? 'shove' : 'hug'); else if (d < r.r + 1.25) { gx = gz = 0; }
+        if (((straight && d < S.reach) || r.jam > 0.7) && r.cd <= 0 && this.mayAttack()) { r.leap = !straight; r.jam = 0; this.windup(r, r.type === 'bouncer' ? 'shove' : 'hug'); } else if (straight && d < r.r + 1.25) { gx = gz = 0; }
       }
     } else if (r.state === 'windup') { // tracks you, then commits, so a late sidestep always works
       if (r.t < S.wind * 0.72) r.dir = face; turn = r.t < S.wind * 0.72 ? 9 : 0; if (r.t >= S.wind) { r.state = 'attack'; r.t = 0; r.hitYet = false; this.emit({ t: 'strike', id: r.id, move: r.move }); if (r.move === 'stamp') { this.shoot(r, r.dir, 8.2); r.state = 'recover'; r.t = 0; } }
     } else if (r.state === 'attack') {
-      const big = r.type === 'bouncer', sp = big ? 7.6 : 6.6, len = big ? 0.5 : 0.36; r.vx = Math.sin(r.dir) * sp; r.vz = Math.cos(r.dir) * sp; r.yaw = r.dir; if (!r.hitYet && d < r.r + 0.84) { r.hitYet = true; this.hurt(S.dmg, r.x, r.z, r.move as By); r.state = 'recover'; r.t = 0; r.vx *= -0.35; r.vz *= -0.35; } if (r.t > len) { r.state = 'recover'; r.t = 0; }
-    } else if (r.state === 'recover') { turn = 2.4; if (r.t > S.rest) { r.state = 'chase'; r.t = 0; r.cd = r.type === 'usher' ? this.rng.range(1.7, 2.8) : this.rng.range(0.5, 1.1); } }
+      const big = r.type === 'bouncer', sp = big ? 7.6 : 6.6, len = r.leap ? 0.56 : big ? 0.5 : 0.36; if (r.leap) r.y = Math.max(0, Math.sin((Math.PI * r.t) / len)) * 0.85; r.vx = Math.sin(r.dir) * sp; r.vz = Math.cos(r.dir) * sp; r.yaw = r.dir; if (!r.hitYet && d < r.r + 0.84) { r.hitYet = true; this.hurt(S.dmg, r.x, r.z, r.move as By); r.state = 'recover'; r.t = 0; r.vx *= -0.35; r.vz *= -0.35; } if (r.t > len) { r.state = 'recover'; r.t = 0; }
+    } else if (r.state === 'recover') { turn = 2.4; if (r.leap) { r.leap = false; r.y = 0; } if (r.t > S.rest) { r.state = 'chase'; r.t = 0; r.cd = r.type === 'usher' ? this.rng.range(1.7, 2.8) : this.rng.range(0.5, 1.1); } }
     if (r.state !== 'attack') { const g = Math.hypot(gx, gz), k = g > 1 ? 1 / g : 1; r.vx = damp(r.vx, gx * k * S.speed, 7, DT); r.vz = damp(r.vz, gz * k * S.speed, 7, DT); const want = r.state === 'windup' ? r.dir : r.type !== 'usher' && g > 0.1 && d > 4 ? Math.atan2(gx, gz) : face; r.yaw += wrapAngle(want - r.yaw) * Math.min(1, turn * DT); }
-    r.x += r.vx * DT; r.z += r.vz * DT; if (slide(r, r.r, this.solids) && r.state === 'chase') r.sideT -= DT * 4;
+    r.x += r.vx * DT; r.z += r.vz * DT; if (slide(r, r.r, r.leap && r.state === 'attack' ? this.solids.filter((b) => b.h > 1.35) : this.solids) && r.state === 'chase') r.sideT -= DT * 4;
   }
   private mayAttack(): boolean { let n = 0; for (const r of this.robots) if (r.state === 'windup' || r.state === 'attack') n++; return n < MAX_WIND; }
   private windup(r: Robot, move: Move): void { r.state = 'windup'; r.move = move; r.t = 0; r.dir = Math.atan2(this.p.x - r.x, this.p.z - r.z); this.emit({ t: 'windup', id: r.id, move }); }

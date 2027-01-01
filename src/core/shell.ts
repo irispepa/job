@@ -133,11 +133,12 @@ export class Shell {
   private async finish(game: GameId, r: GameResult): Promise<void> {
     if (this.busy) return; this.busy = true; const token = ++this.token, first = r.won && !this.save.data.won[game], back = this.save.data.returnTo;
     this.save.change((d) => { d.plays[game]++; if (r.won) d.won[game] = true; else d.losses[game]++; d.cash += r.cash; d.earned += r.cash; d.best[game] = Math.max(d.best[game], r.stars ?? 0); d.last = { game, won: r.won }; });
-    const favor = r.won ? this.links.grantFrom(game) : null; if (r.won && back) this.save.change((d) => { d.returnTo = null; });
+    const favor = r.won ? this.links.grantFrom(game) : null; if (r.won && back) this.save.change((d) => { d.returnTo = d.trail.pop() ?? null; });
     const info: ResultInfo = { game, result: r, first, favor, back: r.won && back && back !== game ? back : null, retry: () => void this.goTo(game), go: (p) => void this.goTo(p) };
     await this.irisTo(0); if (token !== this.token) return; await this.swap('results', new Results(info)); this.busy = false; this.draw(); await this.irisTo(1);
   }
-  private followLink(link: Link): void { this.save.change((d) => { d.returnTo = link.to; }); void this.goTo(link.from); }
+  /** Help trips nest: each one remembers where it set off from, and wins lead back one step at a time. */
+  private followLink(link: Link): void { this.save.change((d) => { const trail = [...d.trail, ...(d.returnTo ? [d.returnTo] : []), link.to], i = trail.indexOf(link.from as GameId); d.trail = i >= 0 ? trail.slice(0, i) : trail.slice(0, -1); d.returnTo = i >= 0 ? d.trail.pop() ?? null : link.to; }); void this.goTo(link.from); }
 
   // ---- iris wipe, in the shape of a doughnut ----
   private irisK = 0;
@@ -153,8 +154,8 @@ export class Shell {
     if (this.busy || this.paused || this.where === 'hideout' || this.where === 'results') return;
     this.paused = true; this.module?.pause?.(); this.input.releaseAll(); if (!quiet) this.audio.play('back'); this.audio.voice.stop(); this.audio.music.intensity = 0.3;
     const veil = h('div', 'veil', '', this.ui.root), s = h('div', 'card sheet', '<h2 class="big">Hold it</h2>', veil), st = h('div', 'stack', '', s); this.sheet = veil; st.style.gridTemplateColumns = '1fr 1fr';
-    this.ui.button('Carry on', () => this.closeSheet(), 'pink', st); this.ui.button('Start over', () => { this.save.change((d) => { delete d.notes[`${this.where}.checkpoint`]; }); void this.goTo(this.where as PlaceId); }, 'plain', st);
-    this.ui.button('Hideout', () => { this.save.change((d) => { d.returnTo = null; }); void this.goTo('hideout'); }, 'plain', st); this.ui.button('Settings', () => settingsSheet(this.ui, this.save, this.audio, false), 'plain', st);
+    this.ui.button('Carry on', () => this.closeSheet(), 'pink', st); let sure = false; const over = this.ui.button('Start over', () => { if (!sure) { sure = true; over.textContent = 'Lose it all? Tap again'; return; } this.save.change((d) => { for (const k of RESTART(this.where)) delete d.notes[k]; }); void this.goTo(this.where as PlaceId); }, 'plain', st); over.dataset.act = 'restart';
+    this.ui.button('Hideout', () => { this.save.change((d) => { d.returnTo = null; d.trail = []; }); void this.goTo('hideout'); }, 'plain', st); this.ui.button('Settings', () => settingsSheet(this.ui, this.save, this.audio, false), 'plain', st);
   }
   closeSheet(): void { this.sheet?.remove(); this.sheet = null; if (this.paused) { this.paused = false; this.last = 0; this.audio.music.intensity = 1; this.module?.resume?.(); } }
 
@@ -170,4 +171,6 @@ export class Shell {
     };
   }
 }
+/** What "Start over" forgets. Each game keeps its place under its own checkpoint. */
+const RESTART = (where: Where): string[] => [`${where}.checkpoint`, ...(where === 'safecracker' ? ['safecracker.solved'] : [])];
 const safeStorage = (): Storage | null => { try { return window.localStorage; } catch { return null; } };

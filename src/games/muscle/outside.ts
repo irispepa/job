@@ -9,7 +9,7 @@ import { SPEC, type Robot } from './sim';
 import { STEP } from './rooms/passages';
 import type { World } from './world';
 
-const fake = (id: number, x: number, z: number): Robot => ({ id, type: 'greeter', x, z, yaw: 0, vx: 0, vz: 0, r: SPEC.greeter.r, h: SPEC.greeter.h, hp: 1, max: 1, tray: 0, state: 'chase', t: 0, cd: 0, side: 1, sideT: 0, seen: 0, dir: 0, move: 'hug', hitYet: false, stun: 0, exit: 0, phase: 1, plan: [], shots: 0, tx: 0, tz: 0, y: 0 });
+const fake = (id: number, x: number, z: number): Robot => ({ id, type: 'greeter', x, z, yaw: 0, vx: 0, vz: 0, r: SPEC.greeter.r, h: SPEC.greeter.h, hp: 1, max: 1, tray: 0, state: 'chase', t: 0, cd: 0, side: 1, sideT: 0, seen: 0, dir: 0, move: 'hug', hitYet: false, stun: 0, jam: 0, leap: false, px: 0, pz: 0, exit: 0, phase: 1, plan: [], shots: 0, tx: 0, tz: 0, y: 0 });
 /** Losing: carried out of the front door by the elbows, then asked how it went. */
 export class Outside {
   private t = 0; private readonly a: Robot; private readonly b: Robot; private answered = -1; private endAt = Infinity; private card: { close: () => void } | null = null; private dropped = false; private asked = false; private shutAt = Infinity; private readonly hp = new THREE.Vector3(); done = false; rating = 0;

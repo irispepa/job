@@ -17,6 +17,5 @@ test('portrait shows the turn-your-phone screen and comes back', async ({ page }
   const errors = await open(page); await page.setViewportSize({ width: 402, height: 874 }); await expect(page.locator('#rotate')).toBeVisible(); await expect(page.locator('#rotate')).toContainText('rotation lock'); await page.setViewportSize({ width: 874, height: 402 }); await expect(page.locator('#rotate')).toBeHidden(); clean(errors);
 });
 test('pause menu can retry and leave', async ({ page }) => {
-  const errors = await open(page); await page.evaluate(() => void window.__game!.go('driver')); await settle(page, 'driver'); await page.getByLabel('Pause').click(); await page.getByText('Start over').click(); await settle(page, 'driver'); await page.getByLabel('Pause').click(); await page.locator('.sheet').getByText('Hideout').click(); await settle(page, 'hideout'); clean(errors);
+  const errors = await open(page); await page.evaluate(() => void window.__game!.go('driver')); await settle(page, 'driver'); await page.getByLabel('Pause').click(); await act(page, 'restart'); await expect(page.locator('[data-act="restart"]')).toContainText('again'); await act(page, 'restart'); await settle(page, 'driver'); await page.getByLabel('Pause').click(); await page.locator('.sheet').getByText('Hideout').click(); await settle(page, 'hideout'); clean(errors);
 });
-void act;

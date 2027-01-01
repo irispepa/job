@@ -2,7 +2,7 @@
 export const DRIVER = {
   start: ['Mirrors, signal, neither. Off we go.', "I've driven this route in my head. We were airborne.", 'Seatbelts are for passengers who doubt me.', 'Eleven examiners said no. The road says maybe.'],
   night: ['Headlights are a crutch. Fine, they are on.', "It's dark. That's what horns are for.", 'I drive better at night. Nobody can see it.', 'Docks. Lovely. Plenty of things to miss.'],
-  drift: ['That was parallel parking, at speed.', 'I meant all of that.', 'The back is overtaking the front. Normal.', "I call that the ladies' chain.", 'Corners are just roads with opinions.'],
+  drift: ['That was parallel parking, at speed.', 'I meant all of that.', 'The back is overtaking the front. Normal.', 'Sideways is still a direction.', 'Corners are just roads with opinions.'],
   stand: ['Somebody left a doughnut stand in my lane.', 'I have a sprinkle in my ear. Worth it.', 'Breakfast. Handled.', 'That stand came out of nowhere. Again.', "I'll write them a lovely note."],
   wall: ['That wall was indicating left.', 'Tight squeeze. For the wall.', "It's a dent. Dents are aerodynamic.", "Who puts a city here?"],
   car: ['He should have been somewhere else. We agree now.', 'I had right of way. And left.', 'Exchanged details. At speed.', 'That one goes to dispute number ten.'],
@@ -39,7 +39,7 @@ export const LAW = {
 export const OWNER = ['Thank you for your custom.', 'Thank you for your custom. Do come through again.', 'That will be four hundred and twelve doughnuts.', 'No charge. I needed the sit down.'] as const;
 export const GATE = {
   shut: ["GATE'S SHUT! I KNOW A REMOTE! IT IS IN A SAFE!", 'SHUT! THAT GATE IS SHUT! I SAID IT QUIETLY!'],
-  long: ['FINE! THE LONG WAY! IT IS LONGER!', 'GO ROUND! I WILL SHOUT DIRECTIONS! LEFT!', 'SCENIC! LOVELY! HURRY UP!'],
+  long: ['FINE! THE LONG WAY! IT IS LONGER!', 'GO ROUND! I WILL SHOUT DIRECTIONS! ROUND!', 'SCENIC! LOVELY! HURRY UP!'],
   through: ['GATE OPEN! DUCKS! SO MANY DUCKS!', 'IN WE GO! MIND THE STATUES! DO NOT MIND THE STATUES!'],
 } as const;
 export const JUDGES = { names: ['Style', 'Landing', 'Regret'], sets: [['2.1', '1.4', 'NO'], ['3.8', '2.0', 'WHY'], ['4.4', '0.5', 'MY CAR']], bests: ['9.9', '9.8', 'LEGAL'] } as const;

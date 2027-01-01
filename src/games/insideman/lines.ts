@@ -3,7 +3,7 @@ export const CHEF = {
   start: ['Right. Let us cook like management is watching. It is.', 'I am a chef. I have always been a chef.', 'Today I plate for promotion.', 'Good morning, team. The team is me.'],
   second: ['Second shift. I have been noticed. By me.', 'Lasagna today. I see it as a ladder.', 'Let us take this lasagna offline. Into the oven.'],
   third: ['Final shift. I have ironed my ambition.', 'Flaming pudding. This is my five year plan.', 'If this goes well, I get a lanyard.'],
-  perfect: ['Exceeds expectations.', 'Put that in my annual review.', 'That plate has leadership potential.', 'Chef\'s kiss. Self-awarded.', 'Document that.', 'I would promote that plate.', 'Synergy. On a plate.', 'Somebody fetch HR. Good news for once.'],
+  perfect: ['Exceeds expectations.', 'Put that in my annual review.', 'That plate has leadership potential.', 'Chef\'s kiss. Self-awarded.', 'Document that.', 'I would promote that plate.', 'I will be citing that plate.', 'Somebody fetch HR. Good news for once.'],
   combo: ['I am basically middle management now.', 'My performance is trending upward.', 'This is a career-defining doughnut.', 'I can smell the corner office.'],
   served: ['Actioned.', 'Delivered. On brand.', 'Adequate. I will not be sleeping.', 'Next item on the agenda.'],
   burnt: ['That is not burnt. That is a bold direction.', 'Let us reframe the smoke.', 'I will take that learning to my grave.', 'It is charcoal-forward.'],
@@ -47,5 +47,5 @@ export const PHOTOS = {
 } as const;
 export const END = {
   win: { headlines: ['Promoted, somehow', 'Assistant to the Pass', 'Employee of the minute', 'Leadership has been plated'], quips: ['The disguise now has a pension.', 'He has asked us to book an appointment.', 'The mission is going well. He has no idea.', 'The badge has its own weather.'] },
-  lose: { headlines: ['Closed by clipboard', 'Three strikes, one chef', 'Kitchen nightmare, confirmed', 'Shut, with photographs'], quips: ['He has asked for the photos. For his portfolio.', 'The inspector described it as "a lot".', 'The soup of the day is evidence.', 'The rat has been promoted instead.'] },
+  lose: { headlines: ['Closed by clipboard', 'Three strikes, one chef', 'Closed until further soup', 'Shut, with photographs'], quips: ['He has asked for the photos. For his portfolio.', 'The inspector described it as "a lot".', 'The soup of the day is evidence.', 'The rat has been promoted instead.'] },
 } as const;

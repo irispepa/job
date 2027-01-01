@@ -8,6 +8,7 @@ for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) o[rest[i].sl
 const [width, height] = (o.size ?? '874x402').split('x').map(Number), dpr = Number(o.dpr ?? 1.5);
 const b = await (o.browser === 'chromium' ? chromium : webkit).launch(), p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: true });
 const logs = []; p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) logs.push(`${m.type()}: ${m.text().slice(0, 900)}`); }); p.on('pageerror', (e) => logs.push(`pageerror: ${e.message}\n${(e.stack ?? '').slice(0, 500)}`));
+if (o.notch !== '0') await p.addInitScript(() => { const set = () => { const s = document.documentElement?.style; if (s) { s.setProperty('--l', '62px'); s.setProperty('--r', '62px'); s.setProperty('--b', '21px'); } }; set(); document.addEventListener('DOMContentLoaded', set); });
 await p.goto(o.url ?? 'http://localhost:4316/job/'); await p.waitForFunction(() => window.__game, null, { timeout: 30000 });
 await p.evaluate(() => window.__game.manual(true)); await p.waitForFunction(() => !window.__game.busy(), null, { timeout: 60000 });
 await p.evaluate(() => window.__game.seed(7));

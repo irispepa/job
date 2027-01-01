@@ -16,7 +16,7 @@ const words = (s: string) => s.trim().split(/\s+/).length;
 
 describe('save', () => {
   it('survives a round trip', () => { const m = memory(), a = new Save(m); a.change((d) => { d.won.driver = true; d.cash = 320; d.favors.push('wifi'); d.notes['safecracker.solved'] = 4; d.worn.muscle = { outfit: 'opera', hat: 'goose' }; d.returnTo = 'driver'; }); expect(new Save(m).data).toEqual(a.data); });
-  it.each([null, '', 'nonsense', '[]', '{"version":99}', '{"version":1,"won":5,"cash":"lots","favors":["fake"],"worn":{"muscle":null},"last":{"game":"nope"}}'])('never crashes on %s', (t) => { const d = parseSave(t); expect(d.cash).toBe(0); expect(d.favors).toEqual([]); expect(d.won).toEqual(freshSave().won); expect(d.worn.muscle.outfit).toBe('default'); expect(d.last).toBeNull(); });
+  it.each([null, '', 'nonsense', '[]', '{"version":99}', '{"version":1,"returnTo":"the moon","trail":["moon",4]}', '{"version":1,"won":5,"cash":"lots","favors":["fake"],"worn":{"muscle":null},"last":{"game":"nope"}}'])('never crashes on %s', (t) => { const d = parseSave(t); expect(d.cash).toBe(0); expect(d.favors).toEqual([]); expect(d.won).toEqual(freshSave().won); expect(d.worn.muscle.outfit).toBe('default'); expect(d.last).toBeNull(); expect(d.returnTo).toBeNull(); expect(d.trail).toEqual([]); });
   it('reset keeps settings', () => { const s = new Save(memory()); s.change((d) => { d.settings.music = 0.1; d.cash = 9; }); s.reset(); expect(s.data.cash).toBe(0); expect(s.data.settings.music).toBe(0.1); });
   it('keeps playing when storage is blocked', () => { const s = new Save({ getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); }, removeItem: () => {} }); expect(() => s.change((d) => { d.cash = 5; })).not.toThrow(); });
 });

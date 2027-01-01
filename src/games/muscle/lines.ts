@@ -8,7 +8,7 @@ export const MUSCLE = {
   turretWon: ['There. Now nobody has to share.', 'I have turned it off. And over.', 'You may leave the table, love.'],
   asleep: ['Bless him. Nobody finishes nine portions.', 'Shh. Best behaviour I have seen all day.', 'Sleeping on a full stomach. Textbook.'],
   tip: ['Night night, petal.', 'There we are. Recovery position. Ish.', 'Mind the sauce, love.'],
-  boss: ['You will be the manager, then.', 'I would like to make a compliment.', 'You have let yourself get very big, dear.'],
+  boss: ['You will be the manager, then.', 'I would like to make a compliment.', 'Somebody has been skipping their vegetables, dear.'],
   beaten: ['You have been ever so helpful. Hold still.', 'Thank you, dear. This is the last of it.'],
   win: ['Thank you ever so much, everyone. Lovely tower.', 'That was delicious. My compliments to the floor.', 'Thank you for having me, loves. I let myself out.'],
   low: ['I am losing my patience, loves.', 'I need a sit down and a pudding.', 'My knees are filing a complaint.'],
@@ -48,4 +48,4 @@ export const OUT = {
   lose: { headlines: ['Politely removed', 'Shown the door', 'Out on your apron', 'Escorted with kindness'], quips: ['They held the door. Then they closed it.', 'Nobody has ever been ejected so warmly.', 'The pavement was very welcoming.', 'You left with a leaflet and a bruise.', 'Management thanks you for your visit.'] },
 } as const;
 export const WON = { headlines: ['Tower flattened', 'Everybody had seconds', 'Service with a wallop', 'Lunch is served'], quips: ['She thanked every one of them. Individually.', 'The carpets will never lie flat again. The robots will.', 'Nobody leaves the table until it is flat.', 'Guest Relations is now a rug.'] } as const;
-export const PROMPTS = { move: 'Left thumb: walk', look: 'Right thumb: look around', fire: 'Point at a robot. The ladle does the rest.', pan: 'Big robot, big tray. Tap the pan.', dodge: 'It glows amber? Step sideways.', dinner: 'School dinners restore your patience', finish: 'Walk up and thank him', hide: 'Hide behind the strongboxes when it glows', sleep: 'He is asleep. Stroll past.' } as const;
+export const PROMPTS = { move: 'Left thumb: walk', look: 'Right thumb: look around', fire: 'Point at a robot. The ladle does the rest.', pan: 'Big robot, big tray. Tap the pan.', ladle: 'Far away? Back to the ladle.', dodge: 'It glows amber? Step sideways.', dinner: 'School dinners restore your patience', finish: 'Walk up and thank him', hide: 'Hide behind the strongboxes when it glows', sleep: 'He is asleep. Stroll past.' } as const;

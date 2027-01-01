@@ -1,4 +1,4 @@
-import { GAME_IDS, type CrewId, type GameId, type PlaceId } from './types';
+import { GAME_IDS, type CrewId, type GameId } from './types';
 import { LINK_IDS, type LinkId } from '../links/links';
 
 export const SAVE_VERSION = 1;
@@ -23,7 +23,9 @@ export interface SaveData {
   settings: Settings;
   last: { game: GameId; won: boolean } | null;
   /** Set when the player jumped from one game to another for help. */
-  returnTo: PlaceId | null;
+  returnTo: GameId | null;
+  /** Earlier stops of a help trip that led to another help trip. */
+  trail: GameId[];
   finaleDone: boolean;
   /** Small per-game progress that must survive a reload, such as puzzles solved. */
   notes: Record<string, number>;
@@ -37,7 +39,7 @@ export const freshSave = (): SaveData => ({
   favors: [], seen: [], cash: 0, earned: 0, owned: [],
   worn: each(() => ({ outfit: 'default', hat: null })),
   settings: { sound: 0.9, music: 0.6, look: 1 },
-  last: null, returnTo: null, finaleDone: false, notes: {},
+  last: null, returnTo: null, trail: [], finaleDone: false, notes: {},
 });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -67,6 +69,7 @@ export function parseSave(text: string | null): SaveData {
   const d = overlay(fresh, raw);
   d.version = SAVE_VERSION;
   d.favors = d.favors.filter((f) => LINK_IDS.includes(f));
+  const isGame = (g: unknown): g is GameId => (GAME_IDS as readonly unknown[]).includes(g); if (!isGame(d.returnTo)) d.returnTo = null; d.trail = d.trail.filter(isGame); d.owned = d.owned.filter((x) => typeof x === 'string'); d.seen = d.seen.filter((x) => typeof x === 'string');
   const notes = isObject(raw.notes) ? raw.notes : {};
   for (const [k, v] of Object.entries(notes)) if (typeof v === 'number' && Number.isFinite(v)) d.notes[k] = v;
   if (d.last && !(isObject(d.last) && GAME_IDS.includes(d.last.game))) d.last = null;

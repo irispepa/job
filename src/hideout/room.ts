@@ -90,7 +90,7 @@ export function dressHideout(s: Scenery, decorated: boolean): { board: THREE.Mes
     // streamers over the beams, and confetti nobody will ever finish sweeping up
     for (let k = 0; k < 6; k++) { const x = [-4.9, -3.6, -2.3, 0.25, 4.4, 5.2][k], z = k % 2 ? -1.9 : -0.9, c = cs[k % 5]; s.add(tube(Array.from({ length: 22 }, (_, i) => [x + Math.cos(i * 1.1) * 0.075, h - 0.38 - i * (0.045 + (k % 3) * 0.012), z + Math.sin(i * 1.1) * 0.075] as V3), 0.014, 60, 4), { mat: 'paint', color: c, blocks: false }); }
     const bit = new THREE.PlaneGeometry(0.1, 0.062).rotateX(-Math.PI / 2); for (let i = 0; i < 260; i++) { const x = r.range(-w / 2 + 0.2, w / 2 - 0.2), z = r.range(-2.2, 3.2); s.add(bit, { mat: 'paint', color: i % 6 ? cs[i % 5] : P.cream, at: [x, 0.03 + r.range(0, 0.012), z], rot: [r.range(-0.12, 0.12), r.range(0, 6.3), r.range(-0.12, 0.12)], blocks: false, casts: false }); }
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.312), new THREE.MeshBasicMaterial({ map: drawn(1024, 164, sign('HAPPY NEW YEAR 2027', P.glaze, P.cream)) })); banner.name = 'banner'; banner.scale.setScalar(1.45); banner.position.set(-1.15, 3.42, -d / 2 + 0.14); banner.rotation.z = 0.02; s.group.add(banner);
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.312), new THREE.MeshBasicMaterial({ map: drawn(1024, 164, sign('HAPPY NEW YEAR 2027', P.glaze, P.cream)) })); banner.name = 'banner'; banner.scale.setScalar(1.45); banner.position.set(-0.75, 3.0, 0.75); banner.rotation.z = 0.02; s.group.add(banner);
   }
   return { board };
 }
