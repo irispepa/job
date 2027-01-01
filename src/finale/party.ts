@@ -28,7 +28,7 @@ export const FLOOR: Record<CrewId, [number, number]> = { muscle: [-2.15, 0.35], 
 const WIDE: Shot = { p: [0.5, 1.15, 8.3], t: [0.5, 3.5, -6], fov: 45, drift: [0, 0.02, -0.06] };
 /** Camera moves while the party looks after itself. */
 const ROAM: Shot[] = [
-  WIDE, { p: [-4.4, 1.5, 6.4], t: [1.2, 2.9, -5], fov: 44, drift: [0.35, 0.03, 0] }, { p: [0.5, 0.45, 5.4], t: [0.4, 2.7, -4], fov: 50, drift: [0, 0, -0.1] }, { p: [5.9, 1.9, 6.2], t: [-0.6, 2.7, -5], fov: 42, drift: [-0.32, 0, 0] }, { p: [0.5, 5.6, 10.4], t: [0.3, 2.9, -8], fov: 44, drift: [0, -0.12, -0.1] }, { p: [-1.6, 1.25, 4.4], t: [-0.3, 2.1, -4], fov: 46, drift: [0.3, 0, 0] },
+  WIDE, { p: [-4.4, 1.5, 6.4], t: [1.2, 2.9, -5], fov: 44, drift: [0.35, 0.03, 0] }, { p: [0.5, 0.45, 5.4], t: [0.4, 2.7, -4], fov: 50, drift: [0, 0, -0.1] }, { p: [5.9, 1.9, 6.2], t: [-0.6, 2.7, -5], fov: 42, drift: [-0.32, 0, 0] }, { p: [0.5, 2.9, 10.2], t: [0.3, 4.9, -8], fov: 46, drift: [0, -0.1, -0.1] }, { p: [-1.6, 1.25, 4.4], t: [-0.3, 2.1, -4], fov: 46, drift: [0.3, 0, 0] },
 ];
 const POW: Partial<Record<Shell, string>> = { crackle: 'fin.crackle', willow: 'fin.willow', doughnut: 'fin.chime', heart: 'fin.chime', star: 'fin.chime', year: 'fin.pow2', palm: 'fin.pow1', ring: 'fin.pow1' };
 const GIFT_SOUND: Record<CrewId, string> = { muscle: 'fin.ladle', safecracker: 'fin.safe', lookout: 'fin.router', insideman: 'fin.paper', driver: 'fin.stamp' };
@@ -83,9 +83,9 @@ export class Party {
 
   // ---- who came ----
   private *guests(): Scene {
-    const spots: Array<[number, number, number]> = [[-3.45, -0.35, 0.35], [-4.55, 0.85, 0.5], [2.9, -1.25, -0.1]];
+    const spots: Array<[number, number, number]> = [[-3.95, -0.12, 0.35], [-4.75, 0.95, 0.5], [2.9, -1.25, -0.1]];
     for (const [i, r] of this.robots.entries()) { const [x, z, yaw] = spots[i]; r.root.visible = true; this.pop(new THREE.Vector3(SAFE.x, 1, SAFE.z + 0.4), 40); this.ctx.audio.play('pop', { gain: 0.6 }); this.talk.also(this.roll(r.root, [[SAFE.x, 0.3, SAFE.z - 0.3], [SAFE.x - 0.1, 0, SAFE.z + 1.1], [x, 0, z]], yaw, 2.1)); yield { hold: 1.1 }; r.wave = 2.2; if (!this.quiet) this.say.say(this.mouths.robot[i], this.robotLines.draw(), { hold: 1, mute: this.ctx.audio.voice.who !== null }); r.talk = 1; yield { hold: 1.5 }; }
-    this.inspector.root.visible = true; this.ctx.audio.play('pop', { gain: 0.6, rate: 0.8 }); this.talk.also(this.roll(this.inspector.root, [[SAFE.x, 0.3, SAFE.z - 0.3], [SAFE.x, 0, SAFE.z + 1.2], [-3.35, 0, 1.35]], 0.35, 2.8)); yield { hold: 3.2 }; yield* this.stamp();
+    this.inspector.root.visible = true; this.ctx.audio.play('pop', { gain: 0.6, rate: 0.8 }); this.talk.also(this.roll(this.inspector.root, [[SAFE.x, 0.3, SAFE.z - 0.3], [SAFE.x, 0, SAFE.z + 1.2], [-3.08, 0, -0.1]], 0.25, 2.8)); yield { hold: 3.2 }; yield* this.stamp();
   }
   private *roll(o: THREE.Object3D, path: number[][], yaw: number, secs: number): Scene { const c = new THREE.CatmullRomCurve3(path.map(([x, y, z]) => new THREE.Vector3(x, y, z))), q = new THREE.Vector3(); for (let t = 0; t <= secs; t += 1 / 60) { const k = ease.inOut(clamp(t / secs)); c.getPoint(k, o.position); c.getTangent(Math.min(k, 0.999), q); o.rotation.y = lerp(Math.atan2(q.x, q.z), yaw, clamp(k * 3 - 2)); o.scale.setScalar(ease.back(clamp(t * 2.4))); yield { hold: 1 / 60 }; } o.rotation.y = yaw; o.scale.setScalar(1); }
   /** Everything passes tonight. */
