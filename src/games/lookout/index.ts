@@ -43,7 +43,7 @@ class Lookout implements GameModule, Host {
     Object.assign(stage.look, { bloom: 0.5, bloomThreshold: 1.25, vignette: 0.34, saturation: 1.07, contrast: 1.03 }); ctx.progress(0.15);
     this.feeds = new Feeds(ctx.rng.fork()); this.van = new Van(this.feeds.canvas, ctx.links.active); await this.van.build((k) => ctx.progress(0.15 + k * 0.4)); scene.add(this.van.group);
     this.phone = new Phone(this.game, this, worn.outfit === 'lifeguard' ? 'beach' : 'you'); ctx.progress(0.7); this.set = new Handset(this.phone.pad.canvas, worn.outfit); scene.add(this.set.root, this.fx.group); this.phone.draw(); this.set.tex.needsUpdate = true;
-    this.actor = new Actor('lookout', worn); this.actor.root.position.copy(SEAT); this.actor.root.rotation.y = Math.PI; this.actor.play('sit'); this.actor.overlay('phone'); scene.add(this.actor.root); const hair = new THREE.Mesh(part(ball(0.187, 18), '#2f6f73', FIN.matte, { at: [0, 0.16, -0.05], scale: [0.985, 1.06, 0.86] }), toyMaterial()); hair.castShadow = true; this.actor.rig.bones.head.add(hair); /* seen from behind, which nobody else ever is */ for (let i = 0; i < 20; i++) this.actor.update(1 / 60);
+    this.actor = new Actor('lookout', worn); this.actor.root.position.copy(SEAT); this.actor.root.rotation.y = Math.PI; this.actor.play('sit'); this.actor.overlay('phone'); scene.add(this.actor.root); const hair = this.hair = new THREE.Mesh(part(ball(0.187, 18), '#2f6f73', FIN.matte, { at: [0, 0.16, -0.05], scale: [0.985, 1.06, 0.86] }), toyMaterial()); hair.castShadow = true; this.actor.rig.bones.head.add(hair); /* seen from behind, which nobody else ever is */ for (let i = 0; i < 20; i++) this.actor.update(1 / 60);
     this.fit(); this.offs.push(stage.onResize(() => this.fit()), ctx.input.on('down', (t) => this.down(t)), ctx.input.on('move', (t) => this.move(t)), ctx.input.on('up', (t) => this.up(t)));
     this.hum = audio.loop('hum'); this.hum.set({ gain: 0.018, cutoff: 260, rate: 0.5 }); this.fx.warm(); this.set.warm(); audio.prepare(EARLY); this.enter(back || save.data.plays.lookout > 0); this.place();
   }
@@ -120,7 +120,7 @@ class Lookout implements GameModule, Host {
     const eye = this.phase === 'play' ? c : null; if (eye) { this.pov.position.copy(c.position); this.pov.quaternion.copy(c.quaternion); } else { const s = this.povShot(); this.pov.position.copy(s.p); this.pov.quaternion.setFromRotationMatrix(M.lookAt(s.p, s.at, UP)); } this.pov.position.add(A.set(0, -0.0055, -this.dist).applyQuaternion(this.pov.quaternion));
     r.position.lerpVectors(this.hold.position, this.pov.position, k); r.quaternion.slerpQuaternions(this.hold.quaternion, this.pov.quaternion, k); r.scale.setScalar(0.62 + 0.38 * k); this.set.face = 1 - k; r.updateMatrixWorld(); this.actor.root.visible = k < 0.62; this.van.update(1 / 60, this.painted, this.feeds.gag ? GAGS[this.feeds.gag.id].cam : this.phase === 'lost' && this.clock > 1.45 ? 5 : null); this.painted = false;
   }
-  private painted = true; /** The Lookout finally looks at something: you. */ private turned = false;
+  private hair: THREE.Mesh | null = null; private painted = true; /** The Lookout finally looks at something: you. */ private turned = false;
   /** Alarming things, on a timer. */
   private trouble(dt: number): void {
     const { ui, audio } = this.ctx, calm = this.tense > 0.2 || this.phone.held || this.phase !== 'play', r = this.feeds.update(dt, calm); this.painted ||= r.painted; this.quiet -= dt; if (r.began) { const q = GAGS[r.began]; audio.play('farBeep', { gain: 0.12, pan: -0.7 }); if (q.sound) audio.play(q.sound, { gain: 0.16, delay: q.at, pan: -0.7 }); if (this.phone.mode === 'walk' && !ui.speaking && this.quiet < 0) this.time.after(1.5, () => { if (this.phone.mode === 'walk' && this.phase === 'play') this.remark(r.began!); }, 'chat'); return; }
@@ -138,7 +138,7 @@ class Lookout implements GameModule, Host {
   }
 
   pause(): void { this.paused = true; this.hum?.set({ gain: 0 }); this.finger = null; this.set.lift(); this.phone.release(-1, -1, true); } resume(): void { this.paused = false; this.hum?.set({ gain: 0.018 }); }
-  unmount(): void { this.offs.forEach((f) => f()); this.hum?.stop(); this.time.clear(); this.actor?.dispose(); this.phone?.dispose(); this.rig?.dispose(); this.ctx.audio.music.intensity = 1; }
+  unmount(): void { this.offs.forEach((f) => f()); this.hum?.stop(); this.time.clear(); this.hair?.geometry.dispose(); this.actor?.dispose(); this.phone?.dispose(); this.rig?.dispose(); this.ctx.audio.music.intensity = 1; }
 
   /** Put the player somewhere, already in play. */
   private ready(): void { if (this.skip && this.phase === 'intro') this.skip(); if (this.phone.mode !== 'walk') { this.phone.mode = 'walk'; this.phone.fight = null; this.game.battle = null; } this.phone.dirty = true; }
