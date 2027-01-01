@@ -14,14 +14,14 @@ const mixPose = (a: Pose, b: Pose, k: number): Pose => a.map((v, i) => lerp(v, b
 type Keys = Array<[t: number, pose: Pose, e: (k: number) => number]>;
 const along = (keys: Keys, t: number): Pose => { let i = 0; while (i < keys.length - 1 && t >= keys[i + 1][0]) i++; if (i === keys.length - 1) return keys[i][1]; const [a, p] = keys[i], [b, q, e] = keys[i + 1]; return mixPose(p, q, e(clamp((t - a) / (b - a)))); };
 
-const LADLE: Pose = [0.3, -0.36, -0.58, 0.5, 0.14, 0.05], PAN: Pose = [0.36, -0.42, -0.5, 1.02, 0.2, -0.38], POT: Pose = [-0.4, -0.56, -0.66, 0.1, 0.2, 0.06];
+const LADLE: Pose = [0.37, -0.25, -0.62, 0.1, 0.2, 0.05], PAN: Pose = [0.42, -0.27, -0.58, 0.52, -0.06, -0.5], POT: Pose = [-0.47, -0.45, -0.82, 0.16, 0.2, 0.06];
 const A = WEAPON.ladle, B = WEAPON.pan;
 /** Cock, fling, dip for seconds, bring it back loaded. */
 const FLING: Keys = [[0, LADLE, ease.out], [A.at * 0.72, [0.34, -0.25, -0.42, 1.55, 0.02, 0.12], ease.out], [A.at + 0.03, [0.2, -0.34, -0.8, -0.5, 0.12, 0], ease.in], [A.at + 0.1, [0.19, -0.37, -0.82, -0.62, 0.12, -0.02], ease.out], [A.at + 0.21, [-0.06, -0.3, -0.56, -0.62, 0.55, 0.1], smooth], [A.at + 0.27, [-0.08, -0.36, -0.58, -0.35, 0.5, 0.3], ease.out], [A.time, LADLE, ease.back]];
 /** Up over the head, pause for a breath, then the whole kitchen comes down. */
-const SLAM: Keys = [[0, PAN, ease.out], [B.at * 0.62, [0.3, -0.06, -0.3, 2.25, 0.05, -0.16], ease.out], [B.at * 0.8, [0.29, -0.03, -0.28, 2.35, 0.04, -0.14], ease.linear], [B.at, [0.1, -0.36, -0.72, -0.16, 0.06, 0.02], ease.in], [B.at + 0.05, [0.1, -0.42, -0.74, -0.3, 0.06, 0.02], ease.out], [B.at + 0.17, [0.11, -0.4, -0.7, -0.22, 0.06, 0], ease.linear], [B.time, PAN, ease.inOut]];
+const SLAM: Keys = [[0, PAN, ease.out], [B.at * 0.62, [0.56, 0.0, -0.66, 1.66, 0.2, -0.2], ease.out], [B.at * 0.8, [0.57, 0.04, -0.62, 1.86, 0.2, -0.16], ease.linear], [B.at, [0.47, 0.1, -0.66, -0.06, 0.5, 0.2], ease.in], [B.at + 0.05, [0.47, -0.27, -0.7, -0.4, 0.5, 0.22], ease.out], [B.at + 0.22, [0.48, -0.26, -0.68, -0.34, 0.48, 0.2], ease.linear], [B.time, PAN, ease.inOut]];
 /** The big one. Times are slower because it is a much bigger robot. */
-const FINISH: Keys = [[0, PAN, ease.out], [0.5, [0.22, 0.06, -0.2, 2.55, 0, -0.1], ease.inOut], [0.86, [0.22, 0.12, -0.16, 2.7, 0, -0.1], ease.linear], [0.96, [0.06, -0.3, -0.74, -0.1, 0, 0], ease.in], [1.02, [0.06, -0.44, -0.78, -0.34, 0, 0], ease.out], [1.7, [0.06, -0.42, -0.74, -0.26, 0, 0], ease.linear], [2.3, PAN, ease.inOut]];
+const FINISH: Keys = [[0, PAN, ease.out], [0.5, [0.54, 0.02, -0.64, 1.7, 0.15, -0.2], ease.inOut], [0.86, [0.55, 0.08, -0.6, 1.95, 0.15, -0.16], ease.linear], [0.95, [0.48, 0.24, -0.72, 0.04, 0.5, 0.2], ease.in], [1.02, [0.48, -0.28, -0.74, -0.46, 0.5, 0.22], ease.out], [1.7, [0.5, -0.26, -0.7, -0.38, 0.48, 0.2], ease.linear], [2.3, PAN, ease.inOut]];
 export const FINISH_HIT = 0.95;
 
 /** Chunky mitt gripping a bar that runs along z. */
@@ -31,9 +31,9 @@ function mitt(color: string, fin: Finish, z: number, side: 1 | -1): THREE.Buffer
 /** Forearm from the wrist at the origin back along +z: gauntlet, cuff, sleeve. */
 function forearm(sleeve: string, cuff: string, glove: string, fin: Finish): THREE.BufferGeometry {
   const turn = (g: THREE.BufferGeometry) => g.rotateX(Math.PI / 2); return join([
-    part(turn(lathe([[0.06, -0.05], [0.083, 0.02], [0.088, 0.09], [0.108, 0.17], [0.122, 0.185], [0.112, 0.195], [0.07, 0.19]], 22, 1)), glove, fin), part(turn(ring(0.112, 0.014, 22, 8).rotateX(Math.PI / 2).translate(0, 0.182, 0)), glove, fin),
-    part(turn(drum(0.118, 0.085, 0.022, 22).translate(0, 0.235, 0)), cuff, FIN.cloth), part(ball(0.018, 8), P.mustard, FIN.brass, { at: [0.0, 0.118, 0.235] }),
-    part(turn(lathe([[0.1, 0.26], [0.135, 0.3], [0.15, 0.42], [0.162, 0.62], [0.19, 0.95], [0, 0.95]], 22, 2)), sleeve, FIN.cloth), ...[0.36, 0.5].map((y, i) => part(turn(ring(0.146 + i * 0.01, 0.012, 20, 6).rotateX(Math.PI / 2).translate(0, y, 0)), sleeve, FIN.cloth)),
+    part(turn(lathe([[0.06, -0.05], [0.083, 0.0], [0.088, 0.04], [0.112, 0.1], [0.124, 0.112], [0.114, 0.122], [0.07, 0.12]], 22, 1)), glove, fin), part(turn(ring(0.114, 0.013, 22, 8).rotateX(Math.PI / 2).translate(0, 0.11, 0)), glove, fin),
+    part(turn(drum(0.12, 0.085, 0.024, 22).translate(0, 0.165, 0)), cuff, FIN.cloth), part(ball(0.02, 8), P.mustard, FIN.brass, { at: [0.0, 0.118, 0.165] }),
+    part(turn(lathe([[0.1, 0.19], [0.15, 0.22], [0.172, 0.33], [0.18, 0.6], [0.2, 0.95], [0, 0.95]], 22, 2)), sleeve, FIN.cloth), ...[0.3, 0.42].map((y, i) => part(turn(ring(0.162 + i * 0.01, 0.014, 20, 6).rotateX(Math.PI / 2).translate(0, y, 0)), sleeve, FIN.cloth)),
   ]);
 }
 
@@ -72,9 +72,9 @@ export class Hands {
       const pose = act ? along(FLING, t) : LADLE; this.place(this.ladle, pose, bx, by + low, -s.r.x * 0.6); const dip = act ? Math.exp(-(((t - A.at - 0.22) / 0.05) ** 2)) : 0; this.place(this.pot, POT, bx * 0.8, by + low - dip * 0.05, s.r.x * 0.5 - dip * 0.1);
       if (act && t >= A.at && this.was < A.at) this.loaded = 0; if (act && t > A.at + 0.24) this.loaded = Math.min(1, this.loaded + dt * 14); if (!act) this.loaded = Math.min(1, this.loaded + dt * 14); if (act && this.was <= A.at + 0.24 && t > A.at + 0.24) s.wob.kick(6);
       const j = s.wob.x; this.heap.scale.set(this.loaded / Math.sqrt(j), this.loaded * j, this.loaded / Math.sqrt(j)); this.heap.visible = this.loaded > 0.03; if (act && t < A.at) { const k = smooth(t / A.at); this.heap.scale.y *= 1 - 0.28 * k; this.heap.scale.x *= 1 + 0.16 * k; }
-      this.aimArm(this.armR, this.ladle, 0.02, -0.05, 0.08, [0.78 + bx, -0.98 + low, 0.18]); this.aimArm(this.armL, this.pot, -0.26, -0.08, 0.14, [-0.86 + bx, -1.02 + low, 0.2]);
+      this.aimArm(this.armR, this.ladle, 0.02, -0.05, 0.08, [0.86 + bx, -0.66 + low, -0.3]); this.aimArm(this.armL, this.pot, -0.26, -0.08, 0.14, [-0.98 + bx, -0.74 + low, -0.42]);
     } else {
-      const pose = sim.over === 'win' ? along(FINISH, sim.endT) : act ? along(SLAM, t) : PAN; this.place(this.pan, pose, bx, by + low, -s.r.x * 0.6); this.aimArm(this.armR, this.pan, 0.02, -0.02, -0.04, [0.8 + bx, -0.92 + low, 0.2]); this.aimArm(this.armL, this.pan, -0.02, -0.02, 0.2, [-0.5 + bx, -1.05 + low, 0.16]);
+      const pose = sim.over === 'win' ? along(FINISH, sim.endT) : act ? along(SLAM, t) : PAN; this.place(this.pan, pose, bx, by + low, -s.r.x * 0.6); this.aimArm(this.armR, this.pan, 0.02, -0.02, -0.04, [0.9 + bx, -0.62 + low, -0.24]); this.aimArm(this.armL, this.pan, -0.02, -0.02, 0.2, [-0.1 + bx, -0.95 + low, -0.2]);
     }
     this.was = t;
   }

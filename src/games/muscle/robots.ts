@@ -52,7 +52,7 @@ class RobotView {
     this.flash = Math.max(0, this.flash - dt * 9); const E = this.mat.emissive; E.copy(big ? RED : AMBER).multiplyScalar(warn * 0.34); if (this.flash > 0) E.lerp(WHITE, this.flash * 0.85); this.mat.color.copy(this.tint);
   }
   /** Squash in progress. `k` 0 is the instant of contact, 1 is flat. `tip` lays it backwards first. */
-  crush(k: number, tip: number, axis: number): void { const B = this.bones, q = 1 - 0.3 * clamp(k * 20) - clamp(k) * 0.62; this.shock = 1; B.eyes.scale.setScalar(0.001); B.shock.scale.setScalar(1.35); B.root.scale.set(1.16 + k * 0.5, Math.max(0.08, q), 1.16 + k * 0.5); B.body.rotation.set(tip * Math.cos(axis), 0, -tip * Math.sin(axis)); B.head.rotation.set(-0.3, 0, 0.18); B.armL.rotation.set(-1.0, 0, 2.3); B.armR.rotation.set(-1.0, 0, -2.3); B.foreL.rotation.x = B.foreR.rotation.x = -0.4; this.mat.emissive.copy(WHITE).multiplyScalar(0.55 * (1 - k)); }
+  crush(k: number, tip: number, axis: number): void { const B = this.bones, q = 1 - 0.3 * clamp(k * 20) - clamp(k) * 0.62; this.shock = 1; B.eyes.scale.setScalar(0.001); B.shock.scale.setScalar(1.35); B.root.scale.set(1.16 + k * 0.5, Math.max(0.08, q), 1.16 + k * 0.5); B.body.rotation.set(tip * Math.cos(axis), 0, -tip * Math.sin(axis)); B.head.rotation.set(-0.3, 0, 0.18); B.armL.rotation.set(-1.0, 0, 2.3); B.armR.rotation.set(-1.0, 0, -2.3); B.foreL.rotation.x = B.foreR.rotation.x = -0.4; this.mat.emissive.copy(WHITE).multiplyScalar(0.26 * (1 - k)); }
 }
 
 interface Flat { type: RobotType; x: number; z: number; yaw: number; s: Spring; n: number; /** Head in flight. */ hx: number; hy: number; hz: number; vx: number; vy: number; vz: number; q: THREE.Quaternion; w: THREE.Vector3; rest: boolean; restQ: THREE.Quaternion; spring: number }
