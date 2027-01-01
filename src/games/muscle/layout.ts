@@ -69,8 +69,8 @@ export const COVER: ReadonlyArray<readonly [number, number, number]> = [[-3.6, -
 export const COVER_H = 1.5;
 export const TURRET = { x: 0, z: -62 };
 /** Where the operator has his lasagna, if somebody has made him one. */
-export const SLEEPER = { x: -2.5, z: -61.6 };
-export const SLEEPER_SOLID: Box = { x0: -3.3, x1: -1.7, z0: -62.6, z1: -60.7, h: 1.2 };
+export const SLEEPER = { x: -3.8, z: -61.4 };
+export const SLEEPER_SOLID: Box = { x0: -4.6, x1: -3, z0: -62.4, z1: -60.5, h: 1.2 };
 export const STAGE = { z: -90.8, w: 13 };
 export const PILLARS: ReadonlyArray<readonly [number, number]> = [[-5.6, -78], [5.6, -78], [-5.6, -86], [5.6, -86]];
 
@@ -125,7 +125,7 @@ export const SOLIDS: readonly Box[] = [
   box(M.x1, (M.z0 + M.z1) / 2, 0.14, M.z1 - M.z0, 3.9), box((M.x0 + M.door[0]) / 2, M.z1, M.door[0] - M.x0, 0.14, 3.9), box((M.x1 + M.door[1]) / 2, M.z1, M.x1 - M.door[1], 0.14, 3.9), box(-6.9, -34.2, 2.6, 1.3, 0.78),
   ...OFFICE_PLANTS.map(([x, z, k]) => box(x, z, 0.55 * k, 0.55 * k, 1)), ...CABINETS.flatMap(([x, z, n]) => Array.from({ length: n }, (_, i) => box(Math.abs(x) > 9 ? x : x + i * 0.56, Math.abs(x) > 9 ? z + i * 0.56 : z, 0.54, 0.54, 1.15))),
   // security
-  ...COVER.map(([x, z, w]) => box(x, z, w, 0.9, COVER_H)), box(-8.6, -49.6, 0.8, 3.4, 1), box(8.6, -47.9, 0.8, 2.6, 1), box(TURRET.x, TURRET.z - 0.3, 2.1, 1.9, 1.3), box(-5.2, -66.15, 4.6, 0.7, 1), box(5.2, -66.15, 4.6, 0.7, 1),
+  ...COVER.map(([x, z, w]) => box(x, z, w, 0.9, COVER_H)), box(-8.6, -49.6, 0.8, 3.4, 1), box(8.6, -47.9, 0.8, 2.6, 1), box(TURRET.x, TURRET.z - 0.2, 2.9, 2.7, 1.3), box(-5.2, -66.15, 4.6, 0.7, 1), box(5.2, -66.15, 4.6, 0.7, 1),
   // penthouse
   box(0, -92.6, 24, 3.4, 0.7), ...[-1, 1].flatMap((k) => [box(k * 11, -90.45, 0.75, 0.75, 7), box(k * 4.2, -70.7, 0.72, 0.72, 1), box(k * 11, -81.4, 1.15, 2.85, 0.9)]),
 ];

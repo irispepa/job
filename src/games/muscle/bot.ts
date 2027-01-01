@@ -30,7 +30,7 @@ export class Bot {
       look = [foe.x, foe.z]; tall = foe.h; const pan = p.weapon === 'pan', best = foe.type === 'boss' ? 7.5 : pan ? 1.9 : 6.5, dx = (foe.x - p.x) / d, dz = (foe.z - p.z) / d;
       if (!see) go(foe.x, foe.z); else { const f = clamp((d - best) * 0.8, -1, 1); wx = dx * f - dz * this.side * 0.8; wz = dz * f + dx * this.side * 0.8; }
     } else if (turret) {
-      look = [TURRET.x, TURRET.z]; const t = s.turret, danger = t.state === 'lock' || t.state === 'fire', see2 = clear(p.x, p.z, TURRET.x, TURRET.z + 1.3, s.solids, 1.45), far = Math.hypot(p.x, p.z - TURRET.z);
+      look = [TURRET.x, TURRET.z]; const t = s.turret, danger = t.state === 'lock' || t.state === 'fire', see2 = clear(p.x, p.z, TURRET.x, TURRET.z + 1.4, s.solids, 1.45), far = Math.hypot(p.x, p.z - TURRET.z);
       if ((danger && see2 && this.saw(-7, k.react, r.chance(k.dodge))) || p.hp < 45) this.hide = p.hp < 45 ? 2.5 : 0.8; this.hide -= DT;
       if (this.hide > 0) { let b: readonly [number, number, number] = COVER[0], e = 1e9; for (const q of COVER) { const g = Math.hypot(q[0] - p.x, q[1] + 1.1 - p.z); if (g < e) { e = g; b = q; } } if (e > 0.35) go(b[0], b[1] + 1.1); } else if (!see2 || far > 13) go(TURRET.x + 2, TURRET.z + 4); else { wx = this.side; wz = far > 6 ? -0.25 : 0; }
       if (!danger) this.seen.delete(-7);

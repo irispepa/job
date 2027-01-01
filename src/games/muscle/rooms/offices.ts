@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { glazePortrait, plant } from '../../../kit/props';
-import { ball, drum, lathe, ring, type V3 } from '../../../kit/geo';
+import { ball, drum, lathe, type V3 } from '../../../kit/geo';
 import { P } from '../../../kit/palette';
 import { glassMaterial } from '../../../kit/materials';
 import { CABINETS, ISLAND, ISLANDS, MEETING, OFFICE_PLANTS, ROOMS } from '../layout';
-import { RoomSet, flatDoughnut, label, poster } from './set';
+import { Rng } from '../../../core/rng';
+import { RoomSet, chamfer, flatDoughnut, label, poster } from './set';
 import { skyline } from './city';
 
 const R = ROOMS[1], W = R.w, D = R.d, H = R.h, Z = R.cz, NEAR = Z + D / 2, FAR = Z - D / 2;
@@ -69,5 +70,8 @@ export function dressOffices(s: RoomSet): void {
   // filing cabinets, plants and the copier corner
   for (const [x, z, n] of CABINETS) for (let i = 0; i < n; i++) { const along = Math.abs(x) > 9, px = along ? x : x + i * 0.56, pz = along ? z + i * 0.56 : z, dx = along ? -Math.sign(x) * 0.29 : 0, dz = along ? 0 : 0.29; s.solid(0.54, 1.15, 0.54, { mat: 'metal', color: [P.teal, '#d9784a', P.dusk][i % 3], at: [px, 0.575, pz], contact: true }); for (let q = 0; q < 3; q++) s.box(along ? 0.03 : 0.44, 0.3, along ? 0.44 : 0.03, { mat: 'metal', color: [P.mint, '#f0a06a', P.sky][i % 3], at: [px + dx * 0.97, 0.22 + q * 0.36, pz + dz * 0.97], r: 0.01, blocks: false }); }
   for (const [x, z, k] of OFFICE_PLANTS) plant(s, [x, 0, z], k, Math.round(x * 7 + z));
-  s.add(ring(0.9, 0.02, 24, 6), { mat: 'gold', color: P.mustard, at: [0, 0.01, NEAR - 1.2], rot: [Math.PI / 2, 0, 0], blocks: false });
+  // strip lights down the aisle, paper on the floor, bins that were nearly used
+  for (const [x, z] of [[-1.6, -17.6], [-1.6, -22.4], [3.2, -22.6], [-4.4, -27.6], [2.6, -30.4], [0.4, -34.6]] as const) { s.box(0.24, 0.09, 2.2, { mat: 'paint', color: cream, at: [x, H - 0.62, z], r: 0.03, blocks: false }); s.glow(chamfer(0.14, 0.04, 2.1, 0.01), '#d9fff0', 1.7, { at: [x, H - 0.68, z] }); for (const e of [-0.9, 0.9]) s.box(0.02, 0.5, 0.02, { mat: 'metal', color: P.ink, at: [x, H - 0.34, z + e], blocks: false }); s.lamp({ at: [x, H - 0.95, z], color: '#d8fbea', power: 5.5, range: 6.5, size: 0.8 }); }
+  const r = new Rng(21); for (let i = 0; i < 46; i++) { const g = new THREE.PlaneGeometry(0.21, 0.3), x = r.range(-8.6, 8.6), z = r.range(FAR + 1, NEAR - 1); if (ISLANDS.some((q) => Math.abs(x - q.x) < 1.8 && Math.abs(z - q.z) < 1)) continue; s.add(g, { mat: 'paint', color: r.pick([P.cream, P.white, P.blush, P.cream]), at: [x, 0.02 + i * 0.0004, z], rot: [-Math.PI / 2, 0, r.range(0, 6)], blocks: false, casts: false }); }
+  for (const [x, z] of [[-3.2, -18.3], [3.4, -20.2], [-1.9, -24.9], [3.9, -30.4]] as const) { s.add(lathe([[0, 0.02], [0.15, 0], [0.19, 0.34], [0.17, 0.34], [0.13, 0.05], [0, 0.05]], 14, 0), { mat: 'metal', color: P.tomato, at: [x, 0, z], contact: true }); for (let i = 0; i < 4; i++) s.add(ball(0.07, 6), { mat: 'paint', color: P.cream, at: [x + Math.cos(i * 2) * 0.07, 0.3, z + Math.sin(i * 2) * 0.07], blocks: false }); }
 }

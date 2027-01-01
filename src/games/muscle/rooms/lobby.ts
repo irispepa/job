@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { column, glazePortrait, lightShaft, plant, rope, sconce, sign } from '../../../kit/props';
-import { doughnut, drum, lathe, ring, type V3 } from '../../../kit/geo';
+import { doughnut, drum, join, lathe, ring, type V3 } from '../../../kit/geo';
 import { ROOMS } from '../layout';
 import { RoomSet, label } from './set';
 import { P } from '../../../kit/palette';
@@ -54,7 +54,8 @@ export function dressLobby(s: RoomSet): void {
   // the statue: a doughnut of unreasonable size on a plinth
   s.add(lathe([[0, 0], [1.5, 0], [1.5, 0.2], [1.32, 0.26], [1.2, 0.34], [1.14, 0.95], [1.28, 1.04], [1.28, 1.16], [0, 1.16]], 40, 1), { mat: 'glazed', color: P.cream, at: at(0, 0, 0.3), contact: true }); s.collide(2.6, 1.2, 2.6, at(0, 0.6, 0.3)); s.add(ring(1.19, 0.05, 40, 8), { mat: 'gold', color: P.mustard, at: at(0, 0.64, 0.3), rot: [Math.PI / 2, 0, 0], blocks: false });
   s.add(drum(0.12, 0.7, 0.02), { mat: 'gold', color: P.mustard, at: at(0, 1.45, 0.3) });
-  const big = new THREE.Mesh(doughnut(1.35, P.glaze, 3, 70).rotateX(Math.PI / 2), toyMaterial()); big.castShadow = big.receiveShadow = true; big.position.set(X, 3.0, Z + 0.3); big.name = 'statue'; s.group.add(big);
+  const big = new THREE.Mesh(join([doughnut(1.35, P.glaze, 3, 40).rotateX(Math.PI / 2), doughnut(1.35, P.glaze, 8, 40).rotateX(-Math.PI / 2)]), toyMaterial()); // iced on both sides, so it never turns its back
+  big.castShadow = big.receiveShadow = true; big.position.set(X, 3.0, Z + 0.3); big.name = 'statue'; s.group.add(big);
   big.updateMatrixWorld(); s.occluders.add(new THREE.Box3(new THREE.Vector3(X - 1.2, 1.9, Z), new THREE.Vector3(X + 1.2, 4.1, Z + 0.6)));
   // skylight over the statue
   s.glow(drum(1.5, 0.04, 0.01, 40), '#cfe2ff', 1.7, { at: at(0, h - 0.02, 0.3) }); s.add(ring(1.55, 0.12, 40, 8), { mat: 'gold', color: P.mustard, at: at(0, h - 0.04, 0.3), rot: [Math.PI / 2, 0, 0], blocks: false }); s.lamp({ at: at(0, h - 0.5, 0.3), color: '#bcd4ff', power: 13, range: 12, size: 1.1, dir: [0, -1, 0], cone: 62 });

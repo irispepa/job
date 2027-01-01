@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { glazePortrait, lightShaft } from '../../../kit/props';
+import { glazePortrait, lightShaft, sconce } from '../../../kit/props';
 import { ball, drum, lathe, ring } from '../../../kit/geo';
 import { P } from '../../../kit/palette';
 import { Rng } from '../../../core/rng';
@@ -19,7 +19,7 @@ const screen = (i: number) => (g: CanvasRenderingContext2D, w: number, h: number
 /** The vault: cold light through a grating, red lamps, a wall of little doors, and one very large pastry gun. */
 export function dressSecurity(s: RoomSet, lasagna: boolean): void {
   const steel = '#7f93c8', dark = '#3a4684', r = new Rng(4);
-  s.plane(W, D, [0, 0, Z], 'up', { mat: 'concrete', color: '#9aa0c8' }, 0.36); s.plane(W, D, [0, H, Z], 'down', { mat: 'concrete', color: '#3a4274' }, 0.7);
+  s.plane(W, D, [0, 0, Z], 'up', { mat: 'concrete', color: '#b5b0c8' }, 0.36); s.plane(W, D, [0, H, Z], 'down', { mat: 'concrete', color: '#3a4274' }, 0.7);
   s.plane(D, H, [-W / 2, H / 2, Z], 'e', { mat: 'panel', color: steel }, 0.45); s.plane(D, H, [W / 2, H / 2, Z], 'w', { mat: 'panel', color: steel }, 0.45); s.doorWall(W, H, FAR, 's', 2.5, 2.72, { mat: 'panel', color: steel });
   // round way in
   const a0 = Math.acos(0.841 / 1.72), arc = Array.from({ length: 41 }, (_, i) => { const a = Math.PI + a0 - (i / 40) * (Math.PI + 2 * a0); return new THREE.Vector2(Math.cos(a) * 1.72, Math.max(0, 1.5 + Math.sin(a) * 1.72)); });
@@ -39,16 +39,17 @@ export function dressSecurity(s: RoomSet, lasagna: boolean): void {
     const z = NEAR - 8.3 - i * 0.92 - (i > 3 ? 1.2 : 0), y = 0.5 + j * 0.78; if (k > 0 && Math.abs(z - R.hatches[0].z) < 1.5) continue; if (k < 0 && Math.abs(z - R.hatches[1].z) < 1.5) continue; const open = r.chance(0.1), c = r.pick(['#8ea0cf', '#8ea0cf', '#7d8fc2', '#d6b25e', '#9fb0da']);
     s.box(0.1, 0.68, 0.8, { mat: 'metal', color: open ? P.ink : c, at: [k * (W / 2 - 0.04), y, z], r: 0.03, blocks: false, casts: false }); if (open) s.box(0.66, 0.68, 0.06, { mat: 'metal', color: c, at: [k * (W / 2 - 0.36), y, z + 0.42], rot: [0, k * 0.25, 0], blocks: false }); else s.add(drum(0.08, 0.06, 0.02, 10), { mat: 'gold', color: P.mustard, at: [k * (W / 2 - 0.12), y, z - 0.22 * k], rot: [0, 0, Math.PI / 2], blocks: false, casts: false });
   }
-  for (const k of [-1, 1]) s.booth(R.hatches[k > 0 ? 0 : 1], dark, P.mustard);
+  for (const k of [-1, 1]) s.booth(R.hatches[k > 0 ? 0 : 1], '#b04a66', P.mustard); for (const k of [-1, 1]) for (const i of [0, 1, 2, 3, 4, 5]) sconce(s, [k * (W / 2 - 0.42), 2.75, NEAR - 0.6 - i * 4.15], -k * Math.PI / 2, '#ffb070', 5.5);
   // cover: steel strongboxes with hazard tops
   const stripes = (g: CanvasRenderingContext2D, w: number, h: number) => bars(g, w, h, P.mustard, P.ink);
   COVER.forEach(([x, z, w], i) => {
-    const c = ['#7a8cc4', '#b5566f', '#6f9fb0'][i % 3]; s.box(w, COVER_H - 0.16, 0.84, { mat: 'metal', color: c, at: [x, (COVER_H - 0.16) / 2, z], r: 0.09, contact: true }); s.box(w + 0.1, 0.18, 0.94, { mat: 'paint', color: P.cream, at: [x, COVER_H - 0.09, z], r: 0.07 });
-    const n = Math.round(w / 0.95); for (let q = 0; q < n; q++) for (const k of [-1, 1]) { const px = x - w / 2 + ((q + 0.5) * w) / n; s.box(w / n - 0.16, 0.9, 0.06, { mat: 'metal', color: i % 3 === 1 ? '#d27a90' : '#a5b5e0', at: [px, 0.7, z + k * 0.43], r: 0.03, blocks: false }); s.add(ring(0.12, 0.03, 16, 6), { mat: 'gold', color: P.mustard, at: [px, 0.74, z + k * 0.49], blocks: false }); }
+    const c = ['#b9c4e6', '#e2708a', '#62c0b0'][i % 3]; s.box(w, COVER_H - 0.16, 0.84, { mat: 'metal', color: c, at: [x, (COVER_H - 0.16) / 2, z], r: 0.09, contact: true }); s.box(w + 0.1, 0.18, 0.94, { mat: 'paint', color: P.cream, at: [x, COVER_H - 0.09, z], r: 0.07 });
+    const n = Math.round(w / 0.95); for (let q = 0; q < n; q++) for (const k of [-1, 1]) { const px = x - w / 2 + ((q + 0.5) * w) / n; s.box(w / n - 0.16, 0.9, 0.06, { mat: 'metal', color: ['#dfe6fa', '#f29ab0', '#93ddcc'][i % 3], at: [px, 0.7, z + k * 0.43], r: 0.03, blocks: false }); s.add(ring(0.12, 0.03, 16, 6), { mat: 'gold', color: P.mustard, at: [px, 0.74, z + k * 0.49], blocks: false }); }
     s.signs.add(w * 0.96, 0.13, [x, 0.14, z + 0.435], 0, stripes, 0.85, 90);
   });
   // the gun's own corner
-  s.add(lathe([[0, 0], [2.9, 0], [2.9, 0.1], [2.75, 0.16], [0, 0.16]], 40, 1), { mat: 'metal', color: dark, at: [TURRET.x, 0, TURRET.z], contact: false }); s.add(ring(2.78, 0.045, 48, 6), { mat: 'paint', color: P.ink, at: [TURRET.x, 0.15, TURRET.z], rot: [Math.PI / 2, 0, 0], blocks: false }); s.glow(ring(2.5, 0.03, 48, 6), P.tomato, 2.4, { at: [TURRET.x, 0.17, TURRET.z], rot: [Math.PI / 2, 0, 0] }); s.lamp({ at: [TURRET.x, 0.9, TURRET.z + 1.6], color: '#ff5a48', power: 9, range: 7.5, size: 0.6 }); s.lamp({ at: [TURRET.x, 2.6, TURRET.z - 2.4], color: '#ff7a60', power: 8, range: 8, size: 0.5 });
+  s.add(lathe([[0, 0], [1.75, 0], [1.75, 0.3], [1.6, 0.5], [0, 0.5]], 32, 1), { mat: 'metal', color: '#c75068', at: [TURRET.x, 0.02, TURRET.z], contact: false }); for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; s.add(ball(0.07, 8), { mat: 'gold', color: P.mustard, at: [TURRET.x + Math.cos(a) * 1.74, 0.33, TURRET.z + Math.sin(a) * 1.74], blocks: false }); }
+  s.add(lathe([[0, 0], [2.9, 0], [2.9, 0.1], [2.75, 0.16], [0, 0.16]], 40, 1), { mat: 'metal', color: dark, at: [TURRET.x, 0, TURRET.z], contact: false }); s.add(ring(2.78, 0.045, 48, 6), { mat: 'paint', color: P.ink, at: [TURRET.x, 0.15, TURRET.z], rot: [Math.PI / 2, 0, 0], blocks: false }); s.glow(ring(2.5, 0.03, 48, 6), P.tomato, 2.4, { at: [TURRET.x, 0.17, TURRET.z], rot: [Math.PI / 2, 0, 0] }); s.lamp({ at: [TURRET.x, 0.9, TURRET.z + 1.6], color: '#ff5a48', power: 14, range: 8.5, size: 0.6 }); s.lamp({ at: [TURRET.x, 2.6, TURRET.z - 2.4], color: '#ff7a60', power: 8, range: 8, size: 0.5 });
   // screens, in case the operator is bored
   const back = FAR + 0.5; for (const k of [-1, 1]) { s.box(5.6, 3.4, 0.5, { mat: 'metal', color: P.ink, at: [k * 5.2, 2.5, FAR + 0.25], r: 0.08 }); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const x = k * 5.2 - 2.15 + i * 1.07, y = 1.45 + j * 1.05; s.box(1.02, 1.0, 0.12, { mat: 'paint', color: ['#4a5690', '#56639e'][(i + j) % 2], at: [x, y, back + 0.04], r: 0.07, blocks: false }); s.signs.add(0.84, 0.72, [x, y + 0.04, back + 0.115], 0, screen(i * 3 + j + (k > 0 ? 7 : 0)), 1.5, 105); } s.lamp({ at: [k * 5, 2.4, FAR + 1.5], color: '#5fd0e0', power: 7, range: 8, size: 1 }); s.solid(4.6, 0.95, 0.6, { mat: 'metal', color: steel, at: [k * 5.2, 0.48, FAR + 0.85], r: 0.07, contact: true }); for (let i = 0; i < 12; i++) s.glow(drum(0.05, 0.03, 0.01, 10), r.pick([P.tomato, P.mustard, P.teal, P.glaze]), 1.8, { at: [k * 5.2 - 2 + i * 0.36, 0.97, FAR + 0.95 + (i % 2) * 0.1] }); }
   s.portal(FAR + 0.08, 2.5, 2.72, 1, '#ffd069', 'gold', 0.2); s.signs.add(2.2, 0.34, [0, 3.2, FAR + 0.36], 0, label('PENTHOUSE. WIPE FEET.', P.ink, P.blush), 1.4, 150);

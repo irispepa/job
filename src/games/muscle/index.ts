@@ -10,7 +10,7 @@ import { Bot, CLUMSY, TIDY } from './bot';
 import { Gunner } from './gunner';
 import { FINISH_HIT, Hands } from './hands';
 import { Hud } from './hud';
-import { DOORS, EYE, PROPS, ROOMS, SOLIDS, TURRET, type RobotType, type RoomId } from './layout';
+import { DOORS, EYE, PROPS, ROOMS, SLEEPER, SOLIDS, TURRET, type RobotType, type RoomId } from './layout';
 import { BOSS, MUSCLE, OUT, PROMPTS, ROBOT, WON } from './lines';
 import { Mess } from './mess';
 import { Outside } from './outside';
@@ -116,8 +116,8 @@ class Raid implements GameModule {
       case 'arrive': audio.play('ding', { gain: 0.9 }); feel.kick(0.8, 0, 0); break;
       case 'fight': this.fight(e.room); break;
       case 'turret': this.turretSays(e.state); break;
-      case 'turretHit': this.gunner.hit(); this.sfx('clang', TURRET.x, TURRET.z, e.weak ? 0.8 : 0.45, e.weak ? 0.8 : 1.2); this.sparks(TURRET.x, 1.5, TURRET.z + 0.8, 0, 1, e.weak ? 14 : 5); break;
-      case 'tip': this.gunner.topple(); audio.play('pop', { gain: 0.5, rate: 0.6 }); setTimeout(() => { if (!this.finished) { audio.play('splat', { gain: 0.9, rate: 0.7 }); audio.play('thud', { gain: 0.5 }); fx.burst({ kind: 'crumb', at: this.a.set(TURRET.x + 0.6, 0.9, TURRET.z - 1.4), count: 26, colors: [P.tomato, P.lemon, P.crust], speed: [1, 4], floor: 0.02, linger: 9 }); } }, 650); this.mutter('tip', MUSCLE.tip); break;
+      case 'turretHit': this.gunner.hit(); this.sfx('clang', TURRET.x, TURRET.z, e.weak ? 0.8 : 0.45, e.weak ? 0.8 : 1.2); this.sparks(TURRET.x, 2.2, TURRET.z + 1.1, 0, 1, e.weak ? 14 : 5); break;
+      case 'tip': this.gunner.topple(); audio.play('pop', { gain: 0.5, rate: 0.6 }); setTimeout(() => { if (!this.finished) { audio.play('splat', { gain: 0.9, rate: 0.7 }); audio.play('thud', { gain: 0.5 }); fx.burst({ kind: 'crumb', at: this.a.set(SLEEPER.x - 0.4, 0.9, SLEEPER.z + 0.2), count: 26, colors: [P.tomato, P.lemon, P.crust], speed: [1, 4], floor: 0.02, linger: 9 }); } }, 650); this.mutter('tip', MUSCLE.tip); break;
       case 'phase': this.phase(e.phase); break;
       case 'slam': feel.shake(0.55); feel.kick(-2.2, 0, 0.1); this.sfx('boom', e.x, e.z, 0.9); fx.ring(this.a.set(e.x, 0.08, e.z), SLAM_R * 1.15, P.blush, 0.4); fx.burst({ kind: 'puff', colors: DUST, at: this.a.set(e.x, 0.2, e.z), count: 14, spread: 1.4, speed: [2, 6], size: [0.3, 0.8] }); break;
       case 'crash': feel.shake(0.5); this.sfx('thud', e.x, e.z, 1); if (sim.boss) { this.robots.view(sim.boss.id)?.hit(0, 0, 0, 1.2); this.robots.view(sim.boss.id)?.jolt(-7); this.say(sim.boss.id, 'dizzy', BOSS.dizzy, true); fx.burst({ kind: 'star', at: this.a.set(e.x, 2.9, e.z), count: 9 }); } break;
@@ -158,9 +158,9 @@ class Raid implements GameModule {
     else if (room === 3) { ctx.audio.music.intensity = 0.3; const b = () => this.sim.boss; setTimeout(() => { const q = b(); if (q) this.say(q.id, 'intro', BOSS.intro, true); }, 1500); setTimeout(() => { if (!this.finished) this.mutter('boss', MUSCLE.boss); }, 4300); }
   }
   private turretSays(s: Sim['turret']['state']): void {
-    const { ctx } = this, say = (i: number) => { const l = ROBOT.turret[i]; this.pin(l, TURRET.x, 3.3, TURRET.z, i < 2 ? 'warn' : '', 1.4); if (!ctx.ui.speaking) ctx.audio.voice.speak('robot', l); this.bark = 1.8; };
-    if (s === 'lock') { this.sfx('alarm', TURRET.x, TURRET.z, 0.4, 1.4); say(0); } else if (s === 'cool') { this.sfx('whoosh', TURRET.x, TURRET.z, 0.6, 0.6); this.fx.burst({ kind: 'puff', colors: DUST, at: this.a.set(TURRET.x, 1.9, TURRET.z - 0.4), count: 10, speed: [0.5, 2] }); say(2); }
-    else if (s === 'broken') { ctx.feel.impact(0.9); ctx.feel.flash(0.3); this.sfx('boom', TURRET.x, TURRET.z, 1); this.sfx('clang', TURRET.x, TURRET.z, 1, 0.6); const at = this.a.set(TURRET.x, 1.6, TURRET.z + 0.5), d = this.b.set(0, 0.9, 0.4); this.mess.chunk('plate', at, d, 20, [P.cream, P.glaze, P.tomato, P.steel], 6, 1.6); this.mess.chunk('spring', at, d, 6, [P.steel], 6, 1.4); this.mess.chunk('gear', at, d, 8, [P.mustard, P.steel], 6, 1.5); this.fx.burst({ kind: 'sprinkle', at, count: 60, speed: [2, 8], floor: 0.02, linger: 18 }); this.sparks(TURRET.x, 1.8, TURRET.z + 0.6, 0, 1, 40); this.fx.burst({ kind: 'puff', colors: DUST, at, count: 18, speed: [1, 5] }); setTimeout(() => this.mutter('turretWon', MUSCLE.turretWon), 900); }
+    const { ctx } = this, say = (i: number) => { const l = ROBOT.turret[i]; this.pin(l, TURRET.x, 4.3, TURRET.z, i < 2 ? 'warn' : '', 1.4); if (!ctx.ui.speaking) ctx.audio.voice.speak('robot', l); this.bark = 1.8; };
+    if (s === 'lock') { this.sfx('alarm', TURRET.x, TURRET.z, 0.4, 1.4); say(0); } else if (s === 'cool') { this.sfx('whoosh', TURRET.x, TURRET.z, 0.6, 0.6); this.fx.burst({ kind: 'puff', colors: DUST, at: this.a.set(TURRET.x, 2.8, TURRET.z - 0.4), count: 10, speed: [0.5, 2] }); say(2); }
+    else if (s === 'broken') { ctx.feel.impact(0.9); ctx.feel.flash(0.3); this.sfx('boom', TURRET.x, TURRET.z, 1); this.sfx('clang', TURRET.x, TURRET.z, 1, 0.6); const at = this.a.set(TURRET.x, 2.3, TURRET.z + 0.5), d = this.b.set(0, 0.9, 0.4); this.mess.chunk('plate', at, d, 20, [P.cream, P.glaze, P.tomato, P.steel], 6, 1.6); this.mess.chunk('spring', at, d, 6, [P.steel], 6, 1.4); this.mess.chunk('gear', at, d, 8, [P.mustard, P.steel], 6, 1.5); this.fx.burst({ kind: 'sprinkle', at, count: 60, speed: [2, 8], floor: 0.02, linger: 18 }); this.sparks(TURRET.x, 1.8, TURRET.z + 0.6, 0, 1, 40); this.fx.burst({ kind: 'puff', colors: DUST, at, count: 18, speed: [1, 5] }); setTimeout(() => this.mutter('turretWon', MUSCLE.turretWon), 900); }
   }
   private phase(n: number): void {
     const b = this.sim.boss; if (!b) return; const v = this.robots.view(b.id); if (n === 1) { this.ctx.audio.music.intensity = 1; return; } const { feel } = this.ctx; feel.impact(0.8); feel.flash(0.25); this.sfx('clang', b.x, b.z, 1, 0.7); this.sfx('smash', b.x, b.z, 0.8); if (v) { v.hit(-Math.sin(b.yaw), -Math.cos(b.yaw), b.yaw, 1.3); if (n === 2) v.armour[0] = 0; else v.armour[1] = v.armour[2] = 0; }
@@ -168,7 +168,7 @@ class Raid implements GameModule {
   }
   private talk(dt: number): void {
     this.bark = Math.max(0, this.bark - dt); const { sim, ctx } = this;
-    if (sim.room === 2 && !sim.hall && sim.help && !sim.over && sim.ride <= 0) { this.snoreAt -= dt; if (this.snoreAt <= 0) { this.snoreAt = 2.7; const q = this.pan(TURRET.x, TURRET.z); ctx.audio.play('snore', { gain: 1.1 * q.gain, pan: q.pan, room: 0.5, rate: sim.turret.state === 'tipped' ? 0.8 : 1 }); } }
+    if (sim.room === 2 && !sim.hall && sim.help && !sim.over && sim.ride <= 0) { this.snoreAt -= dt; if (this.snoreAt <= 0) { this.snoreAt = 2.7; const q = this.pan(SLEEPER.x, SLEEPER.z); ctx.audio.play('snore', { gain: 1.1 * q.gain, pan: q.pan, room: 0.5, rate: sim.turret.state === 'tipped' ? 0.8 : 1 }); } }
     if (this.offerT > 0 && !this.offered && sim.hall) { // the calm spot: nothing moves until the call is done
       this.offerT -= dt; if (this.offerT <= 0) { this.offered = true; const link = ctx.links.link!; if (ctx.links.active) { void ctx.ui.sayOne(link.from, 'active', link.active).then(() => sim.openVault()); ctx.ui.toast('Lasagna delivered', 2.4); } else { void ctx.ui.sayOne(link.from, 'offer', link.offer, { urgent: true }); ctx.ui.help(link, () => { sim.openVault(); this.pin(ctx.ui.draw('door', ROBOT.door), 0, 2.5, DOORS.vault.z, '', 2.4); }); } } }
     if (this.bot && this.offered && ctx.ui.helpOpen) { ctx.ui.closeHelp(); sim.openVault(); }

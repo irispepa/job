@@ -130,10 +130,10 @@ export class Sim {
   private findTarget(): Target | null {
     const p = this.p, list: Target[] = []; let best: Target | null = null, score = Infinity; const reach = this.p.weapon === 'pan' ? 9 : 24;
     for (const r of this.robots) { if (r.state === 'flat') continue; list.push({ x: r.x, z: r.z, y: r.y, r: r.r, h: r.h, vx: r.vx, vz: r.vz, robot: r, kind: r.state === 'beaten' ? 'finish' : 'robot' }); }
-    const t = this.turret; if (this.room === 2 && !this.hall) { if (t.state === 'asleep') { if (Math.hypot(p.x - SLEEPER.x, p.z - SLEEPER.z) < 3.4) list.push({ x: SLEEPER.x, z: SLEEPER.z, y: 0.3, r: 0.6, h: 1.2, vx: 0, vz: 0, robot: null, kind: 'sleeper' }); } else if (t.state !== 'broken' && t.state !== 'tipped') list.push({ x: TURRET.x, z: TURRET.z, y: 0.5, r: 0.85, h: 1.7, vx: 0, vz: 0, robot: null, kind: 'turret' }); }
+    const t = this.turret; if (this.room === 2 && !this.hall) { if (t.state === 'asleep') { if (Math.hypot(p.x - SLEEPER.x, p.z - SLEEPER.z) < 3.4) list.push({ x: SLEEPER.x, z: SLEEPER.z, y: 0.3, r: 0.6, h: 1.2, vx: 0, vz: 0, robot: null, kind: 'sleeper' }); } else if (t.state !== 'broken' && t.state !== 'tipped') list.push({ x: TURRET.x, z: TURRET.z, y: 0.9, r: 1.1, h: 2.3, vx: 0, vz: 0, robot: null, kind: 'turret' }); }
     for (const q of list) {
       const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d > reach + q.r) continue; const off = Math.abs(wrapAngle(yawTo(p.x, p.z, q.x, q.z) - p.yaw)); if (off > 0.5 && !(d < 2.4 && off < 0.9)) continue;
-      const s = off + d * 0.012; if (s >= score) continue; if (q.kind === 'robot' && !this.visible(q)) continue; if (q.kind === 'turret' && !clear(p.x, p.z, q.x, q.z + 1.2, this.solids, 1.45)) continue; best = q; score = s;
+      const s = off + d * 0.012; if (s >= score) continue; if (q.kind === 'robot' && !this.visible(q)) continue; if (q.kind === 'turret' && !clear(p.x, p.z, q.x, q.z + 1.4, this.solids, 1.45)) continue; best = q; score = s;
     }
     return best;
   }
@@ -168,7 +168,7 @@ export class Sim {
       if (d - r.r > W.range || Math.abs(wrapAngle(yawTo(p.x, p.z, r.x, r.z) - p.yaw)) > W.arc + 0.3 / Math.max(d, 0.5)) continue; if (!clear(p.x, p.z, r.x, r.z, this.solids, 1.6)) continue;
       hit = true; this.damage(r, W.dmg, 'pan', dx / (d || 1), dz / (d || 1), tune);
     }
-    if (this.room === 2 && !this.hall && this.turret.hp > 0 && this.turret.state !== 'asleep' && Math.hypot(TURRET.x - p.x, TURRET.z - p.z) < W.range + 0.9) { hit = true; this.hurtTurret(W.dmg, tune); }
+    if (this.room === 2 && !this.hall && this.turret.hp > 0 && this.turret.state !== 'asleep' && Math.hypot(TURRET.x - p.x, TURRET.z - p.z) < W.range + 1.5) { hit = true; this.hurtTurret(W.dmg, tune); }
     PROPS.forEach((q, i) => { if (this.broken[i] || q.kind === 'pillar') return; const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d - q.r < W.range * 0.85 && (dx * fx + dz * fz) / (d || 1) > 0.6) { hit = true; this.smash(i, 4, fx, fz); } });
     this.emit({ t: 'swing', hit });
   }
@@ -239,12 +239,12 @@ export class Sim {
   // ---- turret ----
   private turretStep(): void {
     const t = this.turret, p = this.p; if (this.room !== 2 || this.hall) return; t.t += DT; if (t.state === 'asleep' || t.state === 'tipped' || t.state === 'broken') return;
-    const dx = p.x - TURRET.x, dz = p.z - TURRET.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), off = wrapAngle(want - t.yaw), see = clear(TURRET.x, TURRET.z + 1.3, p.x, p.z, this.solids, 1.45), turnTo = (rate: number) => { t.yaw = clamp(t.yaw + clamp(off, -rate * DT, rate * DT), -1.25, 1.25); };
+    const dx = p.x - TURRET.x, dz = p.z - TURRET.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz), off = wrapAngle(want - t.yaw), see = clear(TURRET.x, TURRET.z + 1.4, p.x, p.z, this.solids, 1.45), turnTo = (rate: number) => { t.yaw = clamp(t.yaw + clamp(off, -rate * DT, rate * DT), -1.25, 1.25); };
     const go = (s: Turret['state']) => { t.state = s; t.t = 0; this.emit({ t: 'turret', state: s }); };
     if (d < 2.6 && Math.abs(want) > 1.25) { /* behind the barrel: it can only look worried */ }
     if (t.state === 'sweep') { t.yaw += t.dir * 0.62 * DT; if (Math.abs(t.yaw) > 0.95) { t.yaw = clamp(t.yaw, -0.95, 0.95); t.dir = -t.dir; } if (this.active && see && Math.abs(off) < 0.13) go('lock'); }
     else if (t.state === 'lock') { turnTo(0.95); if (t.t > 0.95) { t.shots = 0; go('fire'); } }
-    else if (t.state === 'fire') { turnTo(0.36); while (t.shots < 11 && t.t > t.shots * 0.15) { t.shots++; const j = this.rng.range(-0.035, 0.035); this.addShot('glaze', TURRET.x + Math.sin(t.yaw) * 1.6, 1.3, TURRET.z + Math.cos(t.yaw) * 1.6, t.yaw + j, 13.5, 'turret', 9); this.emit({ t: 'shot', id: -1, kind: 'glaze' }); } if (t.t > 1.8) go('cool'); }
+    else if (t.state === 'fire') { turnTo(0.36); while (t.shots < 11 && t.t > t.shots * 0.15) { t.shots++; const j = this.rng.range(-0.035, 0.035); this.addShot('glaze', TURRET.x + Math.sin(t.yaw) * 2.3, 1.3, TURRET.z + Math.cos(t.yaw) * 2.3, t.yaw + j, 13.5, 'turret', 9); this.emit({ t: 'shot', id: -1, kind: 'glaze' }); } if (t.t > 1.8) go('cool'); }
     else if (t.state === 'cool' && t.t > 2.5) { t.dir = off > 0 ? 1 : -1; go('sweep'); }
   }
 
@@ -262,7 +262,7 @@ export class Sim {
         m.x += (m.vx * DT) / sub; m.y += (m.vy * DT) / sub; m.z += (m.vz * DT) / sub; const v = Math.hypot(m.vx, m.vz) || 1, dx = m.vx / v, dz = m.vz / v;
         for (const r of this.robots) { if (r.state === 'flat' || r.state === 'beaten' || m.y < r.y || m.y > r.y + r.h + 0.15 || (m.x - r.x) ** 2 + (m.z - r.z) ** 2 > (r.r + 0.2) ** 2) continue; m.live = false; this.stats.landed++; const was = r.tray; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, nx: -dx, ny: 0, nz: -dz, on: r.id, tray: r.type === 'bouncer' && was > 0 }); this.damage(r, WEAPON.ladle.dmg, 'ladle', dx, dz, tune); break; }
         if (!m.live) break;
-        if (this.room === 2 && this.turret.hp > 0 && this.turret.state !== 'asleep' && m.y > 0.3 && m.y < 2.5 && (m.x - TURRET.x) ** 2 + (m.z - TURRET.z) ** 2 < 1.15 ** 2) { m.live = false; this.stats.landed++; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, nx: -dx, ny: 0, nz: -dz, on: -1 }); this.hurtTurret(WEAPON.ladle.dmg, tune); break; }
+        if (this.room === 2 && this.turret.hp > 0 && this.turret.state !== 'asleep' && m.y > 0.3 && m.y < 3.8 && (m.x - TURRET.x) ** 2 + (m.z - TURRET.z) ** 2 < 1.55 ** 2) { m.live = false; this.stats.landed++; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, nx: -dx, ny: 0, nz: -dz, on: -1 }); this.hurtTurret(WEAPON.ladle.dmg, tune); break; }
         const q = this.hitProp(m.x, m.y, m.z, 0.12); if (q >= 0) { m.live = false; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, nx: -dx, ny: 0, nz: -dz, on: PROPS[q].kind === 'pillar' ? 0 : -2 }); this.smash(q, 1, dx, dz); break; }
         const w = this.wallHit(m.x, m.y, m.z, px, pz); if (w) { m.live = false; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, ...w, on: 0 }); }
       }
@@ -274,7 +274,7 @@ export class Sim {
     const p = this.p; let dead = 0;
     for (const s of this.shots) {
       if (!s.live) { dead++; continue; } s.t += DT; s.x += s.vx * DT; s.z += s.vz * DT; const v = Math.hypot(s.vx, s.vz) || 1, end = () => { s.live = false; this.emit({ t: 'shotGone', x: s.x, y: s.y, z: s.z, kind: s.kind }); };
-      if (s.back) { const r = this.robots.find((q) => q.state !== 'flat' && q.state !== 'beaten' && (s.x - q.x) ** 2 + (s.z - q.z) ** 2 < (q.r + 0.4) ** 2); if (r) { end(); this.damage(r, 2, 'return', s.vx / v, s.vz / v, tune); continue; } if (this.room === 2 && Math.hypot(s.x - TURRET.x, s.z - TURRET.z) < 1.2 && this.turret.hp > 0) { end(); this.hurtTurret(2, tune); continue; } }
+      if (s.back) { const r = this.robots.find((q) => q.state !== 'flat' && q.state !== 'beaten' && (s.x - q.x) ** 2 + (s.z - q.z) ** 2 < (q.r + 0.4) ** 2); if (r) { end(); this.damage(r, 2, 'return', s.vx / v, s.vz / v, tune); continue; } if (this.room === 2 && Math.hypot(s.x - TURRET.x, s.z - TURRET.z) < 1.7 && this.turret.hp > 0) { end(); this.hurtTurret(2, tune); continue; } }
       else if ((s.x - p.x) ** 2 + (s.z - p.z) ** 2 < 0.5 ** 2) { end(); this.hurt(s.dmg, s.x - s.vx * 0.1, s.z - s.vz * 0.1, s.by); continue; }
       const q = this.hitProp(s.x, s.y, s.z, 0.1); if (q >= 0) { end(); this.smash(q, 1, s.vx / v, s.vz / v); continue; }
       if (s.t > 4 || this.solids.some((b) => b.h > s.y && inside(b, s.x, s.z))) end();
