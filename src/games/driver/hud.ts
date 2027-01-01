@@ -30,7 +30,7 @@ export class Hud {
   /** Glaze Security has something to say. Politely. */
   hail(text: string, o: { who?: string; centre?: boolean } = {}): void { const { audio } = this.ctx; audio.play('hailer', { gain: 0.3 }); this.bot.className = `dr-bot ${o.centre ? 'shot' : ''}`; void this.bot.offsetWidth; this.bot.innerHTML = `<b>${o.who ?? 'Glaze Security'}</b>${text}`; this.bot.classList.add('on'); this.botLeft = Math.max(1.5, audio.voice.speak('robot', text) + 0.9); }
   hushBot(): void { this.botLeft = 0; this.bot.classList.remove('on'); }
-  title(text: string | null, end = false): void { this.caption?.remove(); this.caption = text ? h('div', `dr-caption ${end ? 'end' : ''}`, text, this.ctx.ui.layer) : null; }
+  title(text: string | null, end = false): void { if (text && this.caption?.textContent === text) return; this.caption?.remove(); this.caption = text ? h('div', `dr-caption ${end ? 'end' : ''}`, text, this.ctx.ui.layer) : null; }
   skippable(on: boolean): void { this.skip?.remove(); this.skip = on ? h('div', 'dr-skip', 'Tap to skip', this.ctx.ui.layer) : null; }
   card(title: string, line: string): El { const c = h('div', 'dr-card', `<div class="big">${title}</div><p>${line}</p>`, this.ctx.ui.layer); requestAnimationFrame(() => c.classList.add('on')); return c; }
 }
