@@ -47,6 +47,9 @@ Jan 1, 06:45: the 5-hour limit stopped both builders at about 04:45. Their work 
 - Soak: three rounds of every place at pixel ratio 2 on an M1 Mac held 60 fps with no growth in geometry or textures. Not a phone.
 - Checkpoints live in `notes['<game>.checkpoint']`. "Start over" in the pause menu clears it; retry after a loss keeps it.
 
+- Live build opened in WebKit from this Mac: hideout usable in about 2 s, Muscle playable in about 4 s, no errors. All files together are 540 KB compressed.
+- Deploys failed unnoticed from 07:25 to 08:20 on Jan 1 (a slow test on GitHub's machine). Push with `scripts/push.sh`, which waits and confirms.
+
 ## Cut or simplified
 - Safes 2 to 6 average about 20 to 60 simulated seconds each, against a brief of 1 to 3 minutes.
 - The Lookout takes about 6 to 7 simulated minutes, the Muscle about 3, the Driver about 4.
