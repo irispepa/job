@@ -11,6 +11,10 @@ Read this first if you are picking the work up. The brief is `prompt.md` (sectio
 | 4 Finish pass | To do |
 | 5 Review, twice | To do |
 
+## In flight
+- `game/muscle` and `game/safecracker`: started Jan 1 2027 by background agents in worktrees under `.claude/worktrees/`. If a run was cut off, continue from the last commit on those branches using `docs/GAME_BRIEF.md`.
+- After those: `game/driver` and `game/insideman`, then `game/lookout`. The Final Job (`src/finale/`) is a stub until the finish pass.
+
 ## Decisions
 - User approved: npm and Playwright WebKit downloads; commits and pushes to `main` here without asking, no force-push; resuming after usage limits and working right up to them.
 - User said: **sound must follow the silent switch.** `audioSession` is `ambient`.
