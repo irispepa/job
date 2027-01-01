@@ -286,7 +286,7 @@ class Safecracker implements GameModule {
 
   // ---- a robot thumb, for tests ----
   private botStep(dt: number): void {
-    const b = this.bot2; if (b.script.length) { b.script.shift()!(); return; } if ((b.wait -= dt) > 0 || !this.ready || this.touch) return; const a = advise(this.puzzle.level, this.puzzle.pieces, this.known); if (!a) return; b.wait = 0.55; this.press(a.move);
+    const b = this.bot2; if (this.ctx.ui.helpOpen) { this.ctx.ui.closeHelp(); this.asking = false; } if (b.script.length) { b.script.shift()!(); return; } if ((b.wait -= dt) > 0 || !this.ready || this.touch) return; const a = advise(this.puzzle.level, this.puzzle.pieces, this.known); if (!a) return; b.wait = 0.55; this.press(a.move);
   }
   private press(m: Move): void {
     const v = this.pieces[m.id], i = this.ctx.input, p = this.toScreen(v.px, v.py, 0.5), s = this.bot2.script; if (m.kind === 'turn') { s.push(() => i.down(-7, p.x, p.y), () => {}, () => {}, () => i.up(-7)); return; }

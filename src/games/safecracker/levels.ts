@@ -27,11 +27,11 @@ export const LEVELS: LevelDef[] = [
     '.*x....',
     '#.^...#'] },
   { id: 'clocks', teaches: 'do not wake the clocks', tray: 'mm', rows: [
-    '.o.o..o',
-    '.!.....',
-    '..#o.o.',
-    '../...\\',
-    '.!^*.!.'] },
+    '..*..!.',
+    '..o.o#.',
+    '.!/./..',
+    'o...!.o',
+    '..^..o.'] },
   { id: 'several', teaches: 'three locks at once', tray: 'sm', rows: [
     '>.X.o/.',
     '...o...',
@@ -39,11 +39,11 @@ export const LEVELS: LevelDef[] = [
     '...o...',
     '##.*\\*o'] },
   { id: 'combo', teaches: 'everything together', tray: 'smm', hard: true, rows: [
-    '..\\...o',
-    '....*/*',
-    'o#o.o.#',
-    '>.o..o.',
-    '!.....!'] },
+    '..*o.v.',
+    '.#\\o.o!',
+    '#...o.!',
+    '.o.o...',
+    '.*/....'] },
   { id: 'finale', teaches: 'everything, and more of it', tray: 'smm', hard: true, rows: [
     '!o.o.o.',
     '*..X..*',
