@@ -66,7 +66,7 @@ class Kitchen implements GameModule {
   // ---- shifts ----
   private begin(shift: number, from: Sim | null): void {
     const { ctx } = this; this.sim = new Sim(ctx.rng.fork(), shift, ctx.links.active, from?.stats); this.dishes.clear(); this.hud.clear(); this.hud.show(true); this.hud.violations(0); this.held = this.touch = null; this.kit.unlock(shift); this.kit.lasagna.set(5 + shift * 2); ctx.save.change((d) => { d.notes[NOTE] = shift; }); this.boss.calm(); this.mode = 'play'; this.sim.gentle = shift === 0 && !ctx.save.hasSeen(TUT); this.tut.step = this.sim.gentle ? 1 : 0; ctx.audio.music.intensity = 0.65 + shift * 0.15; this.slip = 22;
-    if (ctx.links.active) { this.later.after(0.25, () => { void ctx.ui.sayOne(ctx.links.link!.from, 'active', ctx.links.link!.active); ctx.ui.toast('The inspector owes you one'); }); this.later.after(3.4, () => this.say([CHEF.start, CHEF.second, CHEF.third][shift], true)); } else this.later.after(0.3, () => this.say([CHEF.start, CHEF.second, CHEF.third][shift], true));
+    if (ctx.links.active) { this.later.after(0.25, () => { const now = this.sim; void ctx.ui.sayOne(ctx.links.link!.from, 'active', ctx.links.link!.active).then(() => { if (this.sim === now && this.mode === 'play') this.say([CHEF.start, CHEF.second, CHEF.third][shift]); }); ctx.ui.toast('The inspector owes you one'); }); } else this.later.after(0.3, () => this.say([CHEF.start, CHEF.second, CHEF.third][shift], true));
   }
   /** Between shifts: what is new, in pictures, and one button. */
   private board(next: number): void {
@@ -210,7 +210,7 @@ class Kitchen implements GameModule {
     // fire, blue and otherwise
     this.flames.begin(dt); for (const s of ['hob0', 'hob1'] as const) if (sim.power && has(s)) this.flames.ring(SPOTS[s].x, TOP + 0.045, BACK, 0.2, 0.085, 9, true); if (sim.power) for (let i = 0; i < 7; i++) this.flames.tongue(SPOTS.oven0.x - 0.24 + i * 0.205, TOP + 0.04, WALL + 0.2, 0.3 + (i % 2) * 0.1, i); this.blaze = Math.max(0, this.blaze - dt * 1.3);
     for (const i of sim.items) if (i.recipe === 'pudding' && (MENU.pudding.steps.length === i.step || (i.state === 'work' && i.spot === 'torch' && this.blaze > 0))) { const q = this.dishes.at(i.id, this.b), g = 1 + this.blaze * 1.6; for (let n = 0; n < 3; n++) this.flames.tongue(q.x + (n - 1) * 0.09, q.y + 0.27, q.z + 0.06, (0.24 + (n === 1 ? 0.1 : 0)) * g, n + i.id, n !== 1); } if (this.kit && sim.man.job?.verb === 'flambe' && sim.man.t > 0.25) { const [x, y, z] = kit.torchTip; this.flames.tongue(x - 0.06, y - 0.16, z, 0.2, 5, true); }
-    if (e?.kind === 'fire') { const p = SPOTS[e.spot]; if (e.state === 'on') this.flames.fire(p.x, p.y + 0.06, p.z + 0.1, Math.min(1, e.t * 3) * (1 + 0.5 * (1 - e.left / e.max))); else if (e.state === 'handled') this.flames.fire(p.x, p.y + 0.06, p.z + 0.1, 0.75); } this.flames.end();
+    if (e?.kind === 'fire') { const s = SPOTS[e.spot], out = e.spot.startsWith('oven'), p = { x: s.x, y: s.y, z: s.z + (out ? 0.5 : 0) }; if (e.state === 'on') this.flames.fire(p.x, p.y + 0.06, p.z + 0.1, Math.min(1, e.t * 3) * (1 + 0.5 * (1 - e.left / e.max))); else if (e.state === 'handled') this.flames.fire(p.x, p.y + 0.06, p.z + 0.1, 0.75); } this.flames.end();
     // vapour
     this.steamT += dt; if (this.steamT > 0.13) { this.steamT = 0; const n = Math.floor(this.t / 0.13); for (const s of COOKERS) { const i = sim.at(s); if (!i || (i.state !== 'cook' && i.state !== 'burnt')) continue; const ph = sim.phase(i), p = SPOTS[s]; if (ph === 'smoke' || ph === 'burnt') this.steam.puff(p.x, p.y + 0.4, p.z + 0.1, 0.5, 0.62, '#3a2c42', 1, 1.2); else if (n % 2) this.steam.puff(p.x, p.y + (s.startsWith('hob') ? 0.46 : 0.34), p.z, 0.36, 0.3); } if (n % 5 === 0) this.steam.puff(-4.9 + Math.sin(n) * 0.4, kit.lasagna.height + 0.1, -0.1, 0.5, 0.2); if (n % 7 === 0) this.steam.puff(SPOTS.sink.x, TOP + 0.1, SPOTS.sink.z, 0.34, 0.14); if (e?.kind === 'fire') { const p = SPOTS[e.spot]; this.steam.puff(p.x, p.y + 0.3, p.z, 0.55, 0.5, '#4a3a52', 1.1, 1.3); } } this.steam.update(dt);
     // pads under whatever can take what you are holding, or needs a tap
@@ -232,6 +232,8 @@ class Kitchen implements GameModule {
   /** Press a station the way a thumb would, through the real screen. */
   private press(k: Spot | 'rat'): void { const p = k === 'rat' ? { x: this.ratX(), y: TOP + 0.24, z: RAT.z } : k === 'glaze' ? { x: SPOTS.glaze.x, y: SPOTS.glaze.y + 0.28, z: WALL + 0.3 } : { x: SPOTS[k].x, y: SPOTS[k].y + 0.16, z: SPOTS[k].z + 0.04 }, q = this.screen(p.x, p.y, p.z); this.ctx.input.tap(q.x, q.y); }
 
+  /** A phone call can leave a running loop dead, so start it afresh. */
+  resume(): void { this.sizzle?.stop(); this.sizzle = this.ctx.audio.loop('sizzle'); }
   pause(): void { this.drop(); this.sizzle?.set({ gain: 0 }); }
   unmount(): void { this.later.clear(); this.offs.forEach((f) => f()); this.sizzle?.stop(); this.chef.actor.dispose(); this.boss.dispose(); this.kit.dispose(); forgetFood(); }
 
