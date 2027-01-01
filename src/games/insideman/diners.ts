@@ -34,11 +34,12 @@ const MOOD = {
 };
 export type DinerMood = keyof typeof MOOD;
 
+const DY = 0.8, DZ = -2.32;
 interface Diner { root: THREE.Group; head: THREE.Group; lean: Spring; nod: Spring; mood: DinerMood; wow: number; happy: number; look: number; phase: number }
 export class Diners {
   readonly group = new THREE.Group(); readonly list: Diner[] = []; private readonly eyes = {} as Record<DinerMood, THREE.InstancedMesh>; private readonly M = new THREE.Matrix4(); private t = 0;
   constructor() {
-    const mat = toyMaterial(); SEATS.forEach((x, i) => { const root = new THREE.Group(), h = new THREE.Group(), b = new THREE.Mesh(join([body(i), arms(i)]), mat); h.position.set(0, 0.46, 0.02); h.add(new THREE.Mesh(head(i), mat)); root.add(b, h); root.position.set(x, 0.97, -2.5); this.group.add(root); this.list.push({ root, head: h, lean: new Spring(0, 0, 130, 11), nod: new Spring(0, 0, 180, 10), mood: 'calm', wow: 0, happy: 0, look: 0, phase: i * 1.7 }); });
+    const mat = toyMaterial(); SEATS.forEach((x, i) => { const root = new THREE.Group(), h = new THREE.Group(), b = new THREE.Mesh(join([body(i), arms(i)]), mat); h.position.set(0, 0.46, 0.02); h.add(new THREE.Mesh(head(i), mat)); root.add(b, h); root.position.set(x, DY, DZ); this.group.add(root); this.list.push({ root, head: h, lean: new Spring(0, 0, 130, 11), nod: new Spring(0, 0, 180, 10), mood: 'calm', wow: 0, happy: 0, look: 0, phase: i * 1.7 }); });
     for (const m of Object.keys(MOOD) as DinerMood[]) { const e = new THREE.InstancedMesh(MOOD[m](), mat, 4); e.frustumCulled = false; this.eyes[m] = e; this.group.add(e); }
   }
   /** Everybody leans in for a good slam. The one being served is overcome. */
@@ -48,7 +49,7 @@ export class Diners {
   update(dt: number, worry: readonly number[], eating: readonly number[], dark: boolean): void {
     this.t += dt; const count = { calm: 0, happy: 0, wow: 0, cross: 0 }; this.list.forEach((d, i) => {
       d.wow = Math.max(0, d.wow - dt); d.happy = Math.max(0, d.happy - dt); const w = worry[i], eat = eating[i] > 0, t = this.t * 1.2 + d.phase; d.lean.target = d.wow > 0 ? 0.3 : eat ? 0.16 + Math.sin(this.t * 13 + i) * 0.03 : w > 0.6 ? 0.14 : 0.02; d.lean.step(dt); d.nod.target = eat && d.wow <= 0 ? Math.sin(this.t * 13 + i) * 0.16 : 0; d.nod.step(dt); if (d.wow <= 0) d.look = damp(d.look, Math.sin(t * 0.6) * 0.35 * (w > 0.5 ? 0.2 : 1), 3, dt);
-      const shake = w > 0.72 ? Math.sin(this.t * 34) * 0.012 * w : 0; d.root.rotation.x = d.lean.x; d.root.position.x = SEATS[i] + shake; d.root.position.y = 0.97 + Math.sin(t) * 0.006; d.root.position.z = -2.5 + d.lean.x * 0.3; d.head.rotation.set(d.nod.x + d.lean.x * -0.4, d.look, Math.sin(t * 0.8) * 0.05);
+      const shake = w > 0.72 ? Math.sin(this.t * 34) * 0.012 * w : 0; d.root.rotation.x = d.lean.x; d.root.position.x = SEATS[i] + shake; d.root.position.y = DY + Math.sin(t) * 0.006; d.root.position.z = DZ + d.lean.x * 0.3; d.head.rotation.set(d.nod.x + d.lean.x * -0.4, d.look, Math.sin(t * 0.8) * 0.05);
       d.mood = d.wow > 0 ? 'wow' : d.happy > 0 || eat ? 'happy' : dark ? 'wow' : w > 0.62 ? 'cross' : 'calm'; d.root.updateMatrixWorld(true); this.eyes[d.mood].setMatrixAt(count[d.mood]++, this.M.makeTranslation(0, 0.19, 0.212).premultiply(d.head.matrixWorld));
     });
     for (const m of Object.keys(this.eyes) as DinerMood[]) { this.eyes[m].count = count[m]; this.eyes[m].visible = count[m] > 0; this.eyes[m].instanceMatrix.needsUpdate = true; }

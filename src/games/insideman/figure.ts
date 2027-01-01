@@ -49,7 +49,7 @@ const inspectorParts = (k: Kit, b: Build): void => {
   k.put('hat', lathe([[0, 0], [0.13, 0], [0.2, 0.012], [0.215, 0.035], [0.2, 0.03], [0.138, 0.03], [0.14, 0.1], [0.115, 0.175], [0.06, 0.21], [0, 0.215]], 26, 0), P.slate, FIN.cloth, { at: [0, -0.07, 0], rot: [0.03, 0, 0] }); k.put('hat', ring(0.139, 0.016, 24, 6).rotateX(Math.PI / 2), P.ink, FIN.gloss, { at: [0, -0.025, 0] });
   face(k, b, { skin: PALE, lid: '#d8b8a4', brow: SUIT2, browSize: [0.082, 0.018, 0.022], mouthW: 0.085, mouthH: 0.05, teeth: 'none', pupilR: 0.36 });
 };
-export const STAND: Pose = { armL: [38, 8, 14], foreL: [84], handL: [0, 0, 0], armR: [30, 10, 10], foreR: [70], chest: [-3, 0, 0], head: [6, 0, 0], legL: [0, 2, 6], legR: [0, 2, 6] };
+export const STAND: Pose = { armL: [22, 12, 10], foreL: [72], handL: [0, 0, 0], armR: [30, 10, 10], foreR: [70], chest: [-3, 0, 0], head: [6, 0, 0], legL: [0, 2, 6], legR: [0, 2, 6] };
 const SIT: Pose = { legL: [86, 7, 4], legR: [86, 10, 4], shinL: [84], shinR: [78], armR: [44, 2, 24], foreR: [92], armL: [10, 26, 0], foreL: [34], spine: [14, 0, 0], neck: [16, 0, 0], head: [20, 0, 0], move: [0, -0.33, 0] };
 const POSES = {
   stand: STAND, look: { ...STAND, head: [2, 26, 0], chest: [-3, 12, 0] }, write: { ...STAND, armR: [52, -12, 20], foreR: [86], head: [24, 8, 0], neck: [10, 0, 0] },

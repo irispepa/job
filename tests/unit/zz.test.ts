@@ -1,4 +1,0 @@
-import { it } from 'vitest';
-import { run } from '/Users/irispepa/Projects/the-job/.claude/worktrees/agent-ae8a2e31f61d0a7d9/tests/unit/insideman.balance';
-import { TIDY } from '/Users/irispepa/Projects/the-job/.claude/worktrees/agent-ae8a2e31f61d0a7d9/src/games/insideman/bot';
-it('b', () => { for (const [n, o] of [['plain', {}], ['help', { help: true }], ['tidy', { skill: TIDY }]] as const) { const r = Array.from({ length: 50 }, (_, i) => run(i + 1, o)); const lost = [0, 0, 0], why: Record<string, number> = {}; for (const q of r) { if (!q.won) lost[q.shift]++; for (const h of q.all) why[h.why] = (why[h.why] ?? 0) + 1; } const av = (f: (q: typeof r[0]) => number) => (r.reduce((a, q) => a + f(q), 0) / r.length).toFixed(1); console.log(n, 'win', r.filter((q) => q.won).length, 'lost at', lost, why, 'served', av((q) => q.stats.served), 'perfect', av((q) => q.stats.perfect), 'best', av((q) => q.stats.best), 'over', new Set(r.map((q) => q.over))); } });
