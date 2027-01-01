@@ -49,7 +49,7 @@ export class Dial {
   drag(marks: number): void { if (this.held) this.pull += marks; }
   release(): void { if (!this.held) return; this.held = false; this.vel = clamp(this.speed, -90, 90); this.pull = 0; }
   /** Undo the lean so picking the dial up never makes it hop. */
-  private bias(): number { let lo = -TUNE.magnet, hi = TUNE.magnet; const want = this.error; if (Math.abs(want) >= TUNE.magnet) return 0; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (m - lean(m) < want) lo = m; else hi = m; } const e = (lo + hi) / 2; return e - want; }
+  private bias(): number { let lo: number = -TUNE.magnet, hi: number = TUNE.magnet; const want = this.error; if (Math.abs(want) >= TUNE.magnet) return 0; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (m - lean(m) < want) lo = m; else hi = m; } const e = (lo + hi) / 2; return e - want; }
 
   step(dt: number): void {
     const before = this.reading;
