@@ -39,7 +39,7 @@ export class Fx {
     let p = this.pools.get(kind); if (p) return p;
     const spec = SPECS[kind], geo = clean(spec.geo());
     const mat = spec.lit ? new THREE.MeshStandardMaterial({ roughness: 0.75, side: kind === 'confetti' ? THREE.DoubleSide : THREE.FrontSide, envMapIntensity: 0.7 }) : new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-    const mesh = new THREE.InstancedMesh(geo, mat, spec.max); mesh.frustumCulled = false; mesh.castShadow = kind === 'crumb' || kind === 'sprinkle';
+    const mesh = new THREE.InstancedMesh(geo, mat, spec.max); mesh.frustumCulled = false; mesh.castShadow = false;
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(spec.max * 3).fill(1), 3); mesh.count = 0;
     p = { mesh, bits: Array(spec.max).fill(null), next: 0, spec }; this.pools.set(kind, p); this.group.add(mesh); return p;
   }

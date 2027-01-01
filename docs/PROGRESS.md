@@ -17,9 +17,9 @@ Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was c
 | Game | Branch | State |
 |---|---|---|
 | Safecracker | `game/safecracker` | Merged to `main` |
-| Muscle | `game/muscle` | Being built |
+| Muscle | `game/muscle` | Merged to `main` |
 | Driver | `game/driver` | Being built |
-| Inside Man | `game/insideman` | Waiting |
+| Inside Man | `game/insideman` | Being built |
 | Lookout | `game/lookout` | Waiting |
 | Final Job | none yet | Stub in `src/finale/` until the finish pass |
 
@@ -32,6 +32,11 @@ Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was c
 - Board order and suggested route are the same: Muscle 1, Safecracker 2, Driver 0, Lookout 2, Inside Man 7. Each helps the next, and the Inside Man helps the Muscle.
 - Tone curve is Khronos neutral, in our own small post chain (`src/core/stage.ts`). Characters are one rigid-skinned mesh per head and body.
 - `.claude/` stays out of the public repo.
+
+## For the finish pass
+- Safecracker: safes 1 to 5 probably take under a minute each; the brief asks for 1 to 3. Consider harder middle safes.
+- Muscle: the turret room causes nearly all losses without help; the first two rooms cause none.
+- Checkpoints live in `notes['<game>.checkpoint']`. "Start over" in the pause menu clears it; retry after a loss keeps it.
 
 ## Cut or simplified
 Nothing yet.

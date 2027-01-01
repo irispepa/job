@@ -25,7 +25,7 @@ test('a bot plays the whole tower without help and gets paid', async ({ page }) 
 });
 test('the boss can be flattened, and winning grants the faceplate', async ({ page }) => {
   const errors = await start(page); await call(page, 'win'); for (let i = 0; i < 60 && (await page.evaluate(() => window.__game!.where())) === 'muscle'; i++) await step(page, 20); await settle(page, 'results');
-  const d = await page.evaluate(() => window.__game!.save.data); expect(d.won.muscle).toBe(true); expect(d.favors).toContain('faceplate'); expect(d.cash).toBeGreaterThanOrEqual(150); expect(d.notes['muscle.room']).toBe(0); clean(errors);
+  const d = await page.evaluate(() => window.__game!.save.data); expect(d.won.muscle).toBe(true); expect(d.favors).toContain('faceplate'); expect(d.cash).toBeGreaterThanOrEqual(150); expect(d.notes['muscle.checkpoint']).toBe(0); clean(errors);
 });
 test('losing ends on the doorstep with a survey @short', async ({ page }) => {
   const errors = await start(page); await step(page, 30); await call(page, 'lose'); await step(page, 170); const star = page.getByLabel('2 stars'); await expect(star).toBeVisible(); await page.waitForTimeout(500); const box = (await star.boundingBox())!; expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);

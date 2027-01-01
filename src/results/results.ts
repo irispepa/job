@@ -35,15 +35,18 @@ export class Results implements GameModule {
   }
   private card(): void {
     const { info, ctx } = this, { result: r, game } = info, ui = ctx.ui, box = h('div', `result ${r.won ? 'won' : 'lost'}`, '', ui.layer); box.style.setProperty('--accent', ACCENT[game].main);
-    h('div', 'tag', r.won ? `${CREW[game].role}: done` : `${CREW[game].role}: not quite`, box); h('h1', 'big', r.headline, box); h('p', 'quip', r.quip, box);
-    if (r.stars !== undefined && r.won) { const s = h('div', 'stars', '', box); for (let i = 0; i < 3; i++) { const e = h('span', i < r.stars ? 'on' : '', '★', s); if (i < r.stars) this.time.after(0.5 + i * 0.22, () => { e.classList.add('hit'); ctx.audio.play('star', { rate: 1 + i * 0.12 }); ctx.feel.shake(0.12); }); } }
+    const head = h('div', 'head', '', box); h('div', 'tag', r.won ? `${CREW[game].role}: done` : `${CREW[game].role}: not quite`, head); h('h1', 'big', r.headline, box); h('p', 'quip', r.quip, box);
+    if (r.stars !== undefined && r.won) { const s = h('div', 'stars', '', head); for (let i = 0; i < 3; i++) { const e = h('span', i < r.stars ? 'on' : '', '★', s); if (i < r.stars) this.time.after(0.5 + i * 0.22, () => { e.classList.add('hit'); ctx.audio.play('star', { rate: 1 + i * 0.12 }); ctx.feel.shake(0.12); }); } }
     const st = h('div', 'stats', '', box); for (const x of r.stats.slice(0, 4)) h('div', '', `<b>${x.value}</b>${x.label}`, st); if (r.cash) { const c = h('div', 'pay', '<b>$0</b>earned', st).querySelector('b')!; this.time.after(0.7, () => { ctx.audio.play('cash'); this.time.tween(0.6, (k) => { c.textContent = `$${Math.round(r.cash * k)}`; }, ease.out); }); }
-    if (info.first) { const d = h('div', 'digit', `Safe digit <b>${DIGITS[game]}</b>`, box); this.time.after(1.1, () => { d.classList.add('hit'); ctx.audio.play('stamp'); ctx.feel.shake(0.25); }); }
-    if (info.favor) { const f = h('div', 'favor', `<b>Favor earned:</b> ${info.favor.favor}. Helps ${CREW[info.favor.to].role}.`, box); this.time.after(1.5, () => f.classList.add('hit')); }
+    const prize = h('div', 'prize', '', box);
+    if (info.first) { const d = h('div', 'digit', `Safe digit <b>${DIGITS[game]}</b>`, prize); this.time.after(1.1, () => { d.classList.add('hit'); ctx.audio.play('stamp'); ctx.feel.shake(0.25); }); }
+    if (info.favor) { const f = h('div', 'favor', `<b>Favor earned:</b> ${info.favor.favor}. Helps ${CREW[info.favor.to].role}.`, prize); this.time.after(1.5, () => f.classList.add('hit')); }
     const row = h('div', 'go', '', box);
     if (!r.won) { ui.button('Again!', info.retry, 'pink', row).dataset.act = 'retry'; ui.button('Hideout', () => info.go('hideout'), 'plain', row).dataset.act = 'hideout'; }
     else if (info.back) { ui.button(`Back to ${CREW[info.back as GameId].role}`, () => info.go(info.back!), 'pink', row).dataset.act = 'back'; ui.button('Hideout', () => info.go('hideout'), 'plain', row).dataset.act = 'hideout'; }
     else { ui.button('Hideout', () => info.go('hideout'), 'pink', row).dataset.act = 'hideout'; ui.button('Play again', info.retry, 'plain', row).dataset.act = 'retry'; }
+    if (!prize.childElementCount) prize.remove();
+    const room = ctx.stage.height - 20, tall = box.scrollHeight; if (tall > room) box.style.zoom = String(Math.max(0.8, room / tall));
   }
   update(dt: number): void {
     this.time.update(dt); this.actor.update(dt); this.fx.update(dt); const w = this.ctx.scene.getObjectByName('burst') as THREE.Mesh; (w.material as THREE.ShaderMaterial).uniforms.t.value += dt * 0.6;

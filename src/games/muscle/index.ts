@@ -23,7 +23,7 @@ import { SOUNDS } from './sounds';
 import { World, type PlaceName } from './world';
 
 const DUST = ['#b99c8c', '#a2837f', '#c7ab95'];
-const LOOK = 0.0053, NOTE = 'muscle.room', UP = new THREE.Vector3(0, 1, 0);
+const LOOK = 0.0053, NOTE = 'muscle.checkpoint', UP = new THREE.Vector3(0, 1, 0);
 
 /** The raid: reads thumbs, steps the rules, and turns what happened into light, noise and gravy. */
 class Raid implements GameModule {

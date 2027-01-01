@@ -24,7 +24,7 @@ export interface TestHandle {
   where(): Where; busy(): boolean; go(place: PlaceId): Promise<void>;
   /** Stop real time; `step` then drives the game. */ manual(on: boolean): void; step(frames: number, render?: boolean): void;
   save: Save; links: Links; tuning: Tuning; input: Input; feel: Feel; stage: Stage; ui: Ui; audio: Audio;
-  module(): GameModule | null; debug(): Record<string, (...args: never[]) => unknown>; win(id: GameId): void; grant(id: LinkId): void; seed(n: number): void; stats(): Record<string, number>; frames: number[]; errors: string[];
+  module(): GameModule | null; debug(): Record<string, (...args: never[]) => unknown>; win(id: GameId): void; /** End the current game with this result. */ finish(r: GameResult): void; grant(id: LinkId): void; seed(n: number): void; stats(): Record<string, number>; frames: number[]; errors: string[];
 }
 
 /** Boots the game, owns the loop, moves between places and looks after saving, pausing and loading. */
@@ -146,7 +146,7 @@ export class Shell {
     if (this.busy || this.paused || this.where === 'hideout' || this.where === 'results') return;
     this.paused = true; this.module?.pause?.(); this.input.releaseAll(); if (!quiet) this.audio.play('back'); this.audio.voice.stop(); this.audio.music.intensity = 0.3;
     const veil = h('div', 'veil', '', this.ui.root), s = h('div', 'card sheet', '<h2 class="big">Hold it</h2>', veil), st = h('div', 'stack', '', s); this.sheet = veil; st.style.gridTemplateColumns = '1fr 1fr';
-    this.ui.button('Carry on', () => this.closeSheet(), 'pink', st); this.ui.button('Start over', () => void this.goTo(this.where as PlaceId), 'plain', st);
+    this.ui.button('Carry on', () => this.closeSheet(), 'pink', st); this.ui.button('Start over', () => { this.save.change((d) => { delete d.notes[`${this.where}.checkpoint`]; }); void this.goTo(this.where as PlaceId); }, 'plain', st);
     this.ui.button('Hideout', () => { this.save.change((d) => { d.returnTo = null; }); void this.goTo('hideout'); }, 'plain', st); this.ui.button('Settings', () => settingsSheet(this.ui, this.save, this.audio, false), 'plain', st);
   }
   closeSheet(): void { this.sheet?.remove(); this.sheet = null; if (this.paused) { this.paused = false; this.last = 0; this.audio.music.intensity = 1; this.module?.resume?.(); } }
@@ -157,6 +157,7 @@ export class Shell {
     window.__game = {
       where: () => s.where, busy: () => s.busy, go: (p) => s.goTo(p), manual: (on) => { s.manual = on; s.last = 0; }, step: (n, render = true) => { for (let i = 0; i < n; i++) s.step(); if (render) s.draw(); },
       save: s.save, links: s.links, tuning: s.tuning, input: s.input, feel: s.feel, stage: s.stage, ui: s.ui, audio: s.audio, module: () => s.module, debug: () => s.module?.debug ?? {},
+      finish: (r) => { void s.finish(s.where as GameId, r); },
       win: (id) => { s.save.change((d) => { d.won[id] = true; }); s.links.grantFrom(id); }, grant: (id) => s.links.grant(id), seed: (n) => { s.seed = n; },
       stats: () => ({ ...s.stage.stats, geometries: s.stage.renderer.info.memory.geometries, textures: s.stage.renderer.info.memory.textures, programs: s.stage.renderer.info.programs?.length ?? 0 }), frames: s.frames, errors: s.errors,
     };
