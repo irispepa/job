@@ -23,11 +23,11 @@ const flame = (at: [number, number, number], s: number): THREE.Mesh => mesh(join
 
 /** Little pictures of the food itself, used on tickets and menu boards. */
 export function makeIcons(ctx: GameContext): (r: Recipe, look?: Look) => string {
-  const scene = new THREE.Scene(); new LightRig(scene, ctx.stage, { key: '#fff0d0', keyPower: 3.4, keyFrom: [2, 4, 4], sky: '#eef3ff', ground: '#d98a7a', fill: 1.7, haze: P.cream, hazeNear: 50, hazeFar: 90, shadowSize: 1 }, 256); scene.background = null; scene.fog = null;
+  const scene = new THREE.Scene(), rig = new LightRig(scene, ctx.stage, { key: '#fff0d0', keyPower: 3.4, keyFrom: [2, 4, 4], sky: '#eef3ff', ground: '#d98a7a', fill: 1.7, haze: P.cream, hazeNear: 50, hazeFar: 90, shadowSize: 1 }, 256); scene.background = null; scene.fog = null;
   const cam = new THREE.PerspectiveCamera(20, 53 / 47, 0.1, 20), m = mesh(food('tower', 'raw')), plate = mesh(plateGeo()); scene.add(m, plate); const cache = new Map<string, string>();
   const shoot = (r: Recipe, look: Look): string => { const g = food(r, look); m.geometry = g; g.computeBoundingBox(); const b = g.boundingBox!, c = b.getCenter(new THREE.Vector3()), onPlate = look === 'served', size = Math.max(b.max.x - b.min.x, (b.max.y - b.min.y) * 1.05, onPlate ? 0.66 : 0); plate.visible = onPlate; plate.position.y = -0.03; cam.position.set(0, c.y + size * 1.15, size * 2.75); cam.lookAt(0, c.y - (onPlate ? 0.02 : 0), 0); cam.updateMatrixWorld(); return ctx.stage.snapshot(scene, cam, 159, 141); };
   const jobs: Array<[Recipe, Look]> = [['tower', 'raw'], ['tower', 'done'], ['soup', 'raw'], ['soup', 'cut'], ['lasagna', 'raw'], ['lasagna', 'cut'], ['lasagna', 'done'], ['pudding', 'raw'], ['pudding', 'done'], ['tower', 'served'], ['soup', 'served'], ['lasagna', 'served'], ['pudding', 'served']]; for (const [r, l] of jobs) cache.set(`${r}:${l}`, shoot(r, l));
-  plate.geometry.dispose(); return (r, look = 'served') => cache.get(`${r}:${look}`) ?? cache.get(`${r}:served`)!;
+  plate.geometry.dispose(); rig.dispose(); return (r, look = 'served') => cache.get(`${r}:${look}`) ?? cache.get(`${r}:served`)!;
 }
 
 type Kind = keyof typeof PHOTOS; export interface Shot { kind: Kind; recipe: Recipe | null }

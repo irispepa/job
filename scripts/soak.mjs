@@ -1,0 +1,10 @@
+// Switch places over and over in real time and watch for leaks and slow frames. node scripts/soak.mjs [rounds]
+import { chromium } from 'playwright-core';
+const rounds = Number(process.argv[2] ?? 4), b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--js-flags=--expose-gc'] }), p = await b.newPage({ viewport: { width: 874, height: 402 }, deviceScaleFactor: 2, hasTouch: true }); const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+await p.goto(process.argv[3] ?? 'http://localhost:4316/job/'); await p.waitForFunction(() => window.__game && !window.__game.busy()); await p.mouse.click(400, 20);
+for (let r = 0; r < rounds; r++) for (const g of ['muscle', 'safecracker', 'driver', 'lookout', 'insideman', 'finale', 'hideout']) {
+  const t = Date.now(); await p.evaluate((x) => { window.__game.go(x); }, g); await p.waitForFunction((x) => !window.__game.busy() && window.__game.where() === x, g, { timeout: 60000 }); const load = Date.now() - t;
+  const q = await p.evaluate(async (x) => { const G = window.__game; if (G.debug().auto) G.debug().auto(true, x === 'muscle' ? true : undefined); await new Promise((d) => setTimeout(d, 600)); G.frames.length = 0; const gaps = []; let last = performance.now(), on = true; const tick = (n) => { gaps.push(n - last); last = n; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick); await new Promise((d) => setTimeout(d, 5000)); on = false; window.gc?.(); const s = [...gaps].sort((a, c) => c - a), s2 = G.stats(); return { fps: Math.round(1000 / (gaps.reduce((a, c) => a + c, 0) / gaps.length)), worst: Math.round(s[1]), over25: gaps.filter((v) => v > 25).length, geo: s2.geometries, tex: s2.textures, prog: s2.programs, heap: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) }; }, g);
+  console.log(`r${r} ${g.padEnd(12)} load ${String(load).padStart(5)}ms  ${JSON.stringify(q)}`);
+}
+console.log('errors:', errors.length, [...new Set(errors)].slice(0, 5)); await b.close();
