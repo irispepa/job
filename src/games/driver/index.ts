@@ -18,6 +18,7 @@ import { GATE_AT } from './dress';
 import { MOODS, buildSky } from './sky';
 import { Clutter } from './clutter';
 import { Skids, VanView } from './vanview';
+import { Smoke } from './smoke';
 import { Mishap, fakeVan } from './mishap';
 import { Hud } from './hud';
 import { cop, forgetModels, robot } from './models';
@@ -29,7 +30,7 @@ const SAVED = 'driver.checkpoint', SUN = new THREE.Vector3(-34, 11, 20), MOON = 
 
 class Driver implements GameModule {
   private ctx!: GameContext; private rig!: LightRig; private fx = new Fx(['crumb', 'spark', 'puff', 'sprinkle', 'confetti']); private time = new Timeline(); private phase: Phase = 'intro'; private chase: 0 | 1 = 0; private clock = 0; private t = 0;
-  private world = new THREE.Group(); private city!: City; private sky!: THREE.Group; private sim!: Sim; private clutter!: Clutter; private van!: VanView; private skids!: Skids; private cops: THREE.Group[] = []; private rider!: THREE.Mesh; private gates: Array<{ leaf: THREE.Mesh; lamps: THREE.Mesh; open: number; want: number; y: number }> = []; private streaks!: THREE.InstancedMesh;
+  private world = new THREE.Group(); private city!: City; private sky!: THREE.Group; private sim!: Sim; private clutter!: Clutter; private van!: VanView; private skids!: Skids; private reek!: Smoke; private cops: THREE.Group[] = []; private rider!: THREE.Mesh; private gates: Array<{ leaf: THREE.Mesh; lamps: THREE.Mesh; open: number; want: number; y: number }> = []; private streaks!: THREE.InstancedMesh;
   // hands
   private steerBy: Touch | null = null; private base = 0; private second: Touch | null = null; private button = false; private offs: Array<() => void> = []; private taught = { steer: 0, drift: 0 };
   // camera
@@ -41,13 +42,13 @@ class Driver implements GameModule {
   async mount(ctx: GameContext): Promise<void> {
     this.ctx = ctx; const { scene, save, ui, audio, input } = ctx; defineSounds(audio); this.chase = (save.data.notes[SAVED] ?? 0) >= 1 ? 1 : 0; scene.add(this.world); ctx.camera.near = 0.25; ctx.camera.far = 430; ctx.feel.scale = 1.6;
     Object.assign(ctx.stage.look, { bloom: 0.5, bloomThreshold: 1.35, vignette: 0.34, saturation: 1.1 }); this.city = new City(cityMap(this.chase), ctx.links.active); await this.city.build((k) => ctx.progress(k * 0.7));
-    this.van = new VanView(save.data.worn, this.chase === 1); ctx.progress(0.85); scene.add(this.van.root, this.fx.group); this.skids = new Skids(); scene.add(this.skids.mesh); this.streaks = speedLines(); scene.add(this.streaks); this.hud = new Hud(ctx, (on) => { this.button = on; }); this.stageSet();
+    this.van = new VanView(save.data.worn, this.chase === 1); ctx.progress(0.85); scene.add(this.van.root, this.fx.group); this.skids = new Skids(); scene.add(this.skids.mesh); this.reek = new Smoke(this.city.map.mood); scene.add(this.reek.mesh); this.streaks = speedLines(); scene.add(this.streaks); this.hud = new Hud(ctx, (on) => { this.button = on; }); this.stageSet();
     this.offs.push(input.on('down', (t) => this.down(t)), input.on('up', (t) => this.up(t))); this.engine = audio.loop('engine'); this.screech = audio.loop('screech'); this.siren = audio.loop('siren'); this.wind = audio.loop('wind'); audio.prepare(['standHit', 'bump', 'knock', 'wood', 'doorOff', 'boostOn', 'plop', 'crunch', 'smash', 'splat']); this.fx.group.children.forEach((m) => { m.castShadow = false; }); this.fx.warm(); this.clutter.warm(); this.enter(); ui.prompt(null);
   }
   /** Fill the world with one chase. */
   private stageSet(): void {
     const { ctx } = this, map = this.city.map, mood = MOODS[map.mood], night = map.mood === 'night'; this.rig?.dispose(); this.rig = new LightRig(ctx.scene, ctx.stage, mood, 1536); Object.assign(ctx.stage.look, { exposure: night ? 1.14 : 1.02, bloom: night ? 0.62 : 0.46 });
-    this.sky = buildSky(map.mood, night ? MOON : SUN); this.sim = new Sim(this.chase, ctx.links.active, ctx.rng.int(1, 9999), ctx.tuning); this.clutter = new Clutter(this.sim, this.fx); this.world.add(this.city.group, this.sky, this.clutter.group); this.van.mend(); this.bot.mind = new Thumb(3, this.bot.mind.skill); this.cops = this.sim.cops.map((c) => { const g = new THREE.Group(), m = new THREE.Mesh(cop(c.kind), toyMaterial()); m.castShadow = true; g.add(m); g.userData.kind = c.kind; this.world.add(g); return g; }); this.rider = new THREE.Mesh(robot({ hat: 'cap', body: P.white, trim: P.glaze, up: true }), toyMaterial()); this.rider.castShadow = true; this.rider.visible = this.chase === 1; this.world.add(this.rider);
+    this.sky = buildSky(map.mood, night ? MOON : SUN); this.sim = new Sim(this.chase, ctx.links.active, ctx.rng.int(1, 9999), ctx.tuning); this.clutter = new Clutter(this.sim, this.fx); this.world.add(this.city.group, this.sky, this.clutter.group); this.van.mend(); this.reek.mood(map.mood); this.bot.mind = new Thumb(3, this.bot.mind.skill); this.cops = this.sim.cops.map((c) => { const g = new THREE.Group(), m = new THREE.Mesh(cop(c.kind), toyMaterial()); m.castShadow = true; g.add(m); g.userData.kind = c.kind; this.world.add(g); return g; }); this.rider = new THREE.Mesh(robot({ hat: 'cap', body: P.white, trim: P.glaze, up: true }), toyMaterial()); this.rider.castShadow = true; this.rider.visible = this.chase === 1; this.world.add(this.rider);
     const p = this.city.parking(), M = map.main, spot = M.spot(p.s, p.d); for (const [x, k, c] of [[5.5, 'mini', 1], [-5.4, 'van', 3]] as const) this.clutter.parked.push({ kind: k, x: spot.x + Math.cos(spot.h) * x, y: spot.y + 0.14, z: spot.z - Math.sin(spot.h) * x, h: spot.h, color: c }); this.makeGates();
   }
   private makeGates(): void {
@@ -73,7 +74,7 @@ class Driver implements GameModule {
     if (this.phase === 'intro') { S.gap = Math.max(S.gap, 15 + this.t * 17); if (this.t > 0.75) { this.swing.target = 0; this.low.target = 0; } if (this.t > 1.9) { this.phase = 'chase'; this.hud.show(true); this.teach('steer'); } }
     this.lessons(dt); this.clutter.eye.copy(this.ctx.camera.position); this.clutter.update(sd); this.van.update(sd, v, this.clutter); this.law(sd); this.gateWork(dt); this.smoke(sd); this.place(dt); this.chatter(dt); this.noise(dt); this.hud.update(dt, S.gap, S.prog / S.map.finish, stageOf(v.hp), clamp(v.charge / 1.25), v.drifting, this.steerBy ? this.steerBy.x : null, this.steerBy?.y ?? 0, this.base);
   }
-  always(dt: number): void { const sd = this.phase === 'ask' ? 0 : dt * (this.ctx.feel.freezeFrames > 0 ? 0.12 : this.slow); this.fx.update(sd); }
+  always(dt: number): void { const sd = this.phase === 'ask' ? 0 : dt * (this.ctx.feel.freezeFrames > 0 ? 0.12 : this.slow); this.fx.update(sd); this.reek?.update(sd, this.ctx.camera.position); }
 
   // ---- what just happened ----
   private hear(): void {
@@ -89,7 +90,7 @@ class Driver implements GameModule {
       case 'driftOn': audio.play('whoosh', { gain: 0.25, rate: 0.8 }); this.taught.drift = Math.max(this.taught.drift, 1); break;
       case 'driftOff': if (e.boost > 0) { audio.play('boostOn', { gain: 0.35 + e.boost * 0.45, rate: 0.9 + e.boost * 0.25 }); feel.punch(4 + e.boost * 5); feel.kick(0.5, 0, 0.16 * e.boost); this.van.pitch.kick(1.6); this.flame(e.boost); if (e.boost > 0.9) { this.hud.pop('Full boost'); if (rng.chance(0.45)) this.say('drift', DRIVER.drift); } } break;
       case 'jump': audio.play('whoosh', { gain: 0.6, rate: 0.7 }); this.van.pitch.kick(1); if (rng.chance(0.6)) this.say('jump', DRIVER.jump); break;
-      case 'land': audio.play('thud', { gain: 0.8 }); feel.shake(0.3); feel.kick(-1.2); this.van.bob.kick(-3.6); if (e.air > 0.5) this.hud.pop('Airborne'); for (const s of [1, -1] as const) this.fx.burst({ kind: 'puff', at: this.van.tyre(s, v, new THREE.Vector3()), count: 5, size: [0.4, 1], colors: [P.cream, P.paper] }); break;
+      case 'land': audio.play('thud', { gain: 0.8 }); feel.shake(0.3); feel.kick(-1.2); this.van.bob.kick(-3.6); if (e.air > 0.5) this.hud.pop('Airborne'); for (const s of [1, -1] as const) this.reek.cough(this.van.tyre(s, v, V), Math.cos(v.vh) * v.v * 0.6, 0.5, -Math.sin(v.vh) * v.v * 0.6, 6, 1); break;
       case 'hurt': this.van.shed(e.to, this.clutter, this.world, v); audio.play('doorOff', { gain: 0.8 }); feel.shake(0.2); if (e.to === 2 || e.to === 3) this.time.after(1, () => { const [who, text] = rng.pick(DOORLESS); void ui.say(who, text); }); break;
       case 'recover': audio.play('boing', { gain: 0.5 }); this.van.bob.kick(4); this.say('recover', DRIVER.recover); break;
       case 'gain': if (e.why !== 'Near miss' && e.why !== 'Doughnuts' && e.metres >= 4 && this.clock > this.nextPop && e.why !== 'Drift' && e.why !== 'Flight') { this.nextPop = this.clock + 1; this.hud.pop(e.why); } break;
@@ -144,9 +145,9 @@ class Driver implements GameModule {
 
   // ---- rubber and smoke ----
   private smoke(dt: number): void {
-    const v = this.sim.van, slide = v.drifting || v.boost > 0.35, mark = (v.drifting || Math.abs(v.slip) > 0.22) && v.air <= 0; for (const [i, s] of [[0, 1], [1, -1]] as const) { const at = this.van.tyre(s, v, V); at.y = v.y + 0.028; this.skids.lay(i as 0 | 1, mark ? at : null); } this.smokeT -= dt; if (slide && v.air <= 0 && this.smokeT <= 0) { this.smokeT = 0.028; const k = clamp(v.charge / 1.25), hot = k > 0.95, night = this.chase === 1; for (const s of [1, -1] as const) this.fx.burst({ kind: 'puff', at: this.van.tyre(s, v, new THREE.Vector3()), count: 2, jitter: 0.16, dir: new THREE.Vector3(-Math.cos(v.h), 0.5, Math.sin(v.h)), spread: 0.6, speed: [1, 4], size: [0.26, 0.72 + k * 0.45], life: [0.35, 0.8], colors: hot ? [P.blush, P.glaze, '#e8c8d8'] : night ? ['#8f8ad8', '#a8a0e0'] : ['#d8c4cc', '#c9b4c4', '#e6d2cc'] }); if (k > 0.35) this.fx.burst({ kind: 'spark', at: this.van.tyre(this.ctx.rng.sign() as 1 | -1, v, new THREE.Vector3()), count: 1, colors: hot ? [P.glaze] : [P.lemon], dir: new THREE.Vector3(-Math.cos(v.h), 0.7, Math.sin(v.h)), speed: [3, 8] }); }
+    const v = this.sim.van, slide = v.drifting || v.boost > 0.35, mark = (v.drifting || Math.abs(v.slip) > 0.22) && v.air <= 0; for (const [i, s] of [[0, 1], [1, -1]] as const) { const at = this.van.tyre(s, v, V); at.y = v.y + 0.028; this.skids.lay(i as 0 | 1, mark ? at : null); } const k = clamp(v.charge / 1.25), hot = k > 0.95; for (const [i, s] of [[0, 1], [1, -1]] as const) this.reek.lay(i, slide && v.air <= 0 ? this.van.tyre(s, v, V) : null, v, v.drifting ? k : clamp(v.boost)); this.smokeT -= dt; if (slide && v.air <= 0 && this.smokeT <= 0) { this.smokeT = 0.028; if (k > 0.35) this.fx.burst({ kind: 'spark', at: this.van.tyre(this.ctx.rng.sign() as 1 | -1, v, new THREE.Vector3()), count: 1, colors: hot ? [P.glaze] : [P.lemon], dir: new THREE.Vector3(-Math.cos(v.h), 0.7, Math.sin(v.h)), speed: [3, 8] }); }
   }
-  private flame(k: number): void { const v = this.sim.van, at = new THREE.Vector3(v.x - Math.cos(v.h) * 2.3, v.y + 0.5, v.z + Math.sin(v.h) * 2.3), dir = new THREE.Vector3(-Math.cos(v.h), 0.15, Math.sin(v.h)); this.fx.burst({ kind: 'spark', at, count: Math.round(10 + k * 26), dir, spread: 0.35, speed: [6, 16], size: [0.05, 0.1], colors: [P.lemon, P.glaze, P.mustard] }); this.fx.burst({ kind: 'puff', at, count: 7, dir, spread: 0.4, speed: [3, 8], size: [0.5, 1.2], colors: [P.cream, P.blush] }); }
+  private flame(k: number): void { const v = this.sim.van, at = new THREE.Vector3(v.x - Math.cos(v.h) * 2.3, v.y + 0.5, v.z + Math.sin(v.h) * 2.3), dir = new THREE.Vector3(-Math.cos(v.h), 0.15, Math.sin(v.h)); this.fx.burst({ kind: 'spark', at, count: Math.round(10 + k * 26), dir, spread: 0.35, speed: [6, 16], size: [0.05, 0.1], colors: [P.lemon, P.glaze, P.mustard] }); this.reek.cough(at, dir.x * 5 + Math.cos(v.vh) * v.v * 0.6, 0.6, dir.z * 5 - Math.sin(v.vh) * v.v * 0.6, 9, 1.1); }
 
   // ---- camera ----
   private place(dt: number, snap = 0): void {
