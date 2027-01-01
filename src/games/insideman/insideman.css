@@ -33,3 +33,5 @@
 .im-slides { position: absolute; inset: 0; background: #1b0f24; overflow: hidden; z-index: 42; }
 .im-photo { position: absolute; left: 50%; top: 50%; width: min(66%, 560px); background: #fffaf0; border: 3px solid var(--ink); padding: 10px 10px 0; box-shadow: 0 10px 0 rgba(0, 0, 0, 0.35); } .im-photo img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; max-height: calc(100vh - 110px); } .im-photo em { display: block; height: 42px; font: 700 13px/42px var(--text); color: #7a6a88; text-align: left; }
 .im-photo .cap { position: absolute; left: 50%; bottom: 26px; white-space: nowrap; font-family: var(--big); font-weight: 800; font-size: 34px; line-height: 0.95; color: var(--tomato); border: 5px solid var(--tomato); border-radius: 9px; padding: 8px 14px 5px; background: rgba(255, 250, 240, 0.93); }
+/* Hints sit on the counter front, clear of the food. */
+.layer.im .prompt { bottom: calc(var(--b) - 7px); font-size: 16px; padding: 6px 16px 7px; }

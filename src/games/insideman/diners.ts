@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FIN, ball, cyl, drum, join, lathe, part, rbox, ring, slab, tube, type Finish } from '../../kit/geo';
+import { FIN, ball, cyl, join, lathe, part, rbox, ring, slab, tube, type Finish } from '../../kit/geo';
 import { P } from '../../kit/palette';
 import { toyMaterial } from '../../kit/materials';
 import { Spring, damp } from '../../core/math';
@@ -56,4 +56,3 @@ export class Diners {
   }
   warm(): void { for (const e of Object.values(this.eyes)) { e.count = 1; e.visible = true; } }
 }
-export { drum };

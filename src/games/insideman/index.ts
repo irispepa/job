@@ -95,7 +95,7 @@ class Kitchen implements GameModule {
   /** The held dish as it will be once it is off the heat. */
   private after(i: Item): Item { return i.hot ? { ...i, step: i.step + 1 } : i; }
   private up(t: Touch): void {
-    if (t !== this.touch || !this.held) return; const i = this.held, far = this.dishes.dragging, o = SPOTS[i.from], q = this.screen(o.x, o.y + 0.14, o.z), home = Math.hypot(q.x - t.x, q.y - t.y) < 44; this.held = this.touch = null; this.dishes.toss(i); this.dishes.dragging = false; if (t.cancelled) this.sim.drop(i, null); else if (!far) this.sim.drop(i, 'auto'); else { if (this.over) this.tut.drag++; this.sim.drop(i, this.over ?? (home && t.travel < 40 ? 'auto' : null)); } this.over = null; this.drain();
+    if (t !== this.touch || !this.held) return; const i = this.held, far = this.dishes.dragging, o = SPOTS[i.from], q = this.screen(o.x, o.y + 0.14, o.z), home = Math.hypot(q.x - t.x, q.y - t.y) < 44; this.held = this.touch = null; this.dishes.toss(i); this.dishes.dragging = false; if (t.cancelled) this.sim.drop(i, null); else if (!far || i.state === 'burnt') this.sim.drop(i, 'auto'); else { if (this.over) this.tut.drag++; this.sim.drop(i, this.over ?? (home && t.travel < 40 ? 'auto' : null)); } this.over = null; this.drain();
   }
   private drop(): void { if (this.held) { this.sim.drop(this.held, null); this.held = this.touch = null; this.dishes.dragging = false; this.over = null; this.drain(); } }
   private ratX(): number { const e = this.sim.trouble; return e ? RAT.from + (RAT.to - RAT.from) * (1 - e.left / e.max) : RAT.from; }
@@ -131,7 +131,7 @@ class Kitchen implements GameModule {
       case 'clean': this.learned('sink'); this.sound('star', SPOTS.sink.x, 0.35); fx.burst({ kind: 'star', at: this.a.set(SPOTS.sink.x, TOP + 0.3, SPOTS.sink.z), count: 9, size: [0.06, 0.13] }); break;
       case 'topple': this.sound('smash', SPOTS.sink.x, 1); feel.shake(0.4); feel.freeze(3); fx.burst({ kind: 'crumb', at: this.a.set(SPOTS.sink.x, TOP + 0.35, SPOTS.sink.z), count: 46, colors: [P.white, P.white, P.glaze], speed: [1.5, 5], size: [0.04, 0.12], floor: TOP + 0.02, linger: 2 }); break;
       case 'violation': this.caught(e.why, e.recipe, e.n); break;
-      case 'favor': this.forgiven(e.why, e.recipe); break;
+      case 'favor': this.forgiven(); break;
       case 'trouble': this.brewing(e.kind, e.spot); break;
       case 'trouble-on': this.struck(e.kind, e.spot); break;
       case 'trouble-end': this.settled(e.kind, e.spot, e.good); break;
@@ -165,11 +165,11 @@ class Kitchen implements GameModule {
     this.later.after(1.15, () => this.sound('munch', x, 0.35)); if (this.tut.step) { this.tut.step = 0; ctx.save.markSeen(TUT); ctx.ui.prompt(null); this.hud.point(null); this.later.after(1.4, () => this.tip('order', PROMPTS.order, 5)); }
   }
   private caught(why: Why, recipe: Recipe | null, n: number): void {
-    const { ctx } = this; void recipe; this.boss.violation(() => { const q = this.screen(3.9, 1.95, -0.3); this.sound('stamp', 4, 1); ctx.feel.freeze(4); ctx.feel.shake(0.3); ctx.feel.kick(-0.8, -0.5, 0); this.hud.violations(n); this.hud.stamp(captionOf({ kind: why, recipe }), q.x - 168, q.y + 40, false, 1.5); }); this.sound('whoosh', 4, 0.4, 0.8);
+    const { ctx } = this; this.boss.violation(() => { const q = this.screen(3.9, 1.95, -0.3); this.sound('stamp', 4, 1); ctx.feel.freeze(4); ctx.feel.shake(0.3); ctx.feel.kick(-0.8, -0.5, 0); this.hud.violations(n); this.hud.stamp(captionOf({ kind: why, recipe }), q.x - 168, q.y + 40, false, 1.5); }); this.sound('whoosh', 4, 0.4, 0.8);
     this.later.after(0.75, () => { if (this.mode === 'play' || this.mode === 'over') this.other('The Inspector', INSPECTOR[why], '#525a73', 'mutter'); }); if (why === 'late' || why === 'wrong') { const o = DINER[why]; this.later.after(0.05, () => this.other('A robot executive', o, '#5b4a9c', 'bleep')); }
     if (n < RULES.violations) { this.later.after(3.4, () => { if (this.mode === 'play') this.say({ burnt: CHEF.burnt, late: CHEF.late, wrong: CHEF.wrong, plates: CHEF.plates, rat: CHEF.ratlost, fire: CHEF.firelost }[why], true); }); this.later.after(1.9, () => { if (this.mode === 'play') this.offer(() => { this.mode = 'play'; }); }); }
   }
-  private forgiven(why: Why, _r: Recipe | null): void { void why; this.sound('wretch', 4, 0.5); this.boss.shrug(() => { const q = this.screen(3.9, 1.5, -0.3); this.sound('stamp', 4, 0.9, 1.15); this.ctx.feel.freeze(3); this.ctx.feel.shake(0.14); this.hud.stamp('I saw<br>nothing', q.x - 128, q.y - 10, true, 2.1); }); this.later.after(0.5, () => this.other('The Inspector', INSPECTOR.favor, '#14574f', 'mutter')); this.later.after(4.2, () => { if (this.mode === 'play') this.say(CHEF.mercy, true); }); }
+  private forgiven(): void { this.sound('wretch', 4, 0.5); this.boss.shrug(() => { const q = this.screen(3.9, 1.5, -0.3); this.sound('stamp', 4, 0.9, 1.15); this.ctx.feel.freeze(3); this.ctx.feel.shake(0.14); this.hud.stamp('I saw<br>nothing', q.x - 128, q.y - 10, true, 2.1); }); this.later.after(0.5, () => this.other('The Inspector', INSPECTOR.favor, '#14574f', 'mutter')); this.later.after(4.2, () => { if (this.mode === 'play') this.say(CHEF.mercy, true); }); }
 
   // ---- trouble ----
   private brewing(kind: EventKind, spot: Spot): void { if (kind === 'rat') this.sound('squeak', -4, 0.5); else if (kind === 'fire') this.sound('warn', SPOTS[spot].x, 0.4, 0.8); else if (kind === 'power') this.sound('zap', 3.5, 0.3); else { this.kit.glazeOut(true); this.kit.glaze.act('rest'); this.sound('boing', 2.4, 0.4); } }

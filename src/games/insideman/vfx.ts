@@ -3,7 +3,7 @@ import { P } from '../../kit/palette';
 import { blobTexture } from '../../kit/textures';
 import { ring } from '../../kit/geo';
 import { Rng } from '../../core/rng';
-import { clamp } from '../../core/math';
+
 
 const BILL = /* glsl */ `vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec2 sc = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)); mv.xy += position.xy * sc; gl_Position = projectionMatrix * mv;`;
 /** Cooking clocks. One quad each, drawn in a shader so they stay crisp and cost one call for the lot. */
@@ -58,4 +58,3 @@ export class Pads {
   add(x: number, y: number, z: number, size = 1, hot = false, sx = 1): void { if (this.n >= this.max) return; const s = size * (1 + Math.sin(this.t * 9) * (hot ? 0.03 : 0.06)) * (hot ? 1.14 : 1); this.M.makeScale(s * sx, s * (hot ? 1.6 : 1), s).setPosition(x, y, z); this.mesh.setMatrixAt(this.n, this.M); this.mesh.setColorAt(this.n++, this.C.set(hot ? P.lemon : P.cream).multiplyScalar(hot ? 2 : 1.25)); }
   end(): void { this.mesh.count = this.n; this.mesh.visible = this.n > 0; this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor!.needsUpdate = true; }
 }
-export const ramp = (x: number, a: number, b: number): number => clamp((x - a) / (b - a));

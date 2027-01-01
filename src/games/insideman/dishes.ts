@@ -14,8 +14,8 @@ interface Served { mesh: THREE.Mesh; seat: number; t: number; sq: Spring; ring: 
 export class Dishes {
   readonly group = new THREE.Group(); private readonly views = new Map<number, View>(); private readonly pool: View[] = []; private readonly served: Served[] = []; private readonly plates: THREE.InstancedMesh; private readonly M = new THREE.Matrix4(); private readonly p = new THREE.Vector3(); private readonly slot = new THREE.Vector3(); private readonly falling: Array<{ v: View; t: number }> = []; private t = 0;
   /** Where the finger wants the held dish. */
-  readonly hand = new THREE.Vector3(); dragging = false; private readonly lift = [new Spring(0, 0, 200, 14)];
-  constructor(private readonly kit: Machines) { this.plates = new THREE.InstancedMesh(plateGeo(), toyMaterial(), 8); this.plates.frustumCulled = false; this.plates.castShadow = this.plates.receiveShadow = true; this.group.add(this.plates); void this.lift; }
+  readonly hand = new THREE.Vector3(); dragging = false;
+  constructor(private readonly kit: Machines) { this.plates = new THREE.InstancedMesh(plateGeo(), toyMaterial(), 8); this.plates.frustumCulled = false; this.plates.castShadow = this.plates.receiveShadow = true; this.group.add(this.plates); }
   /** Where a dish sits at a station. */
   place(spot: Spot, out = new THREE.Vector3()): THREE.Vector3 { const s = SPOTS[spot]; if (spot.startsWith('fryer')) return out.set(s.x, this.kit.basketY(spot) - 0.06, BACK + 0.03); if (spot.startsWith('hob')) return out.set(s.x, TOP + 0.085, BACK); if (spot.startsWith('oven')) return out.set(s.x, TOP + 0.06, BACK + 0.04); if (spot.startsWith('board')) return out.set(s.x, TOP + 0.045, s.z); if (spot.startsWith('fount')) return out.set(s.x, TOP + 0.045, s.z); if (spot === 'torch') return out.set(s.x, TOP + 0.06, s.z); return out.set(s.x, s.y + 0.14, s.z); }
   private make(item: Item, k: number): View {
@@ -42,7 +42,7 @@ export class Dishes {
     for (const v of [...this.views.values()]) {
       const i = v.item; if (!live.has(i.id)) { this.free(v); continue; } const look = lookOf(i, k); if (look !== v.look) { if (v.look !== 'raw') v.sq.kick(-4); v.look = look; v.mesh.geometry = v.hull.geometry = food(i.recipe, look); }
       v.sq.step(dt); let sx = 1; const r = v.root; r.rotation.set(0, 0, 0); let s = 1, tilt = 0;
-      if (i.state === 'held' || (i.state === 'burnt' && this.dragging && i.hot && false)) { if (this.dragging) { this.p.copy(this.hand); } else { this.place(i.from, this.p); this.p.y += 0.2; } const px = r.position.x; r.position.lerp(this.p, 1 - Math.exp(-42 * dt)); tilt = clamp((px - r.position.x) * 3.2, -0.5, 0.5); s = 1.12; }
+      if (i.state === 'held') { if (this.dragging) { this.p.copy(this.hand); } else { this.place(i.from, this.p); this.p.y += 0.2; } const px = r.position.x; r.position.lerp(this.p, 1 - Math.exp(-42 * dt)); tilt = clamp((px - r.position.x) * 3.2, -0.5, 0.5); s = 1.12; }
       else if (i.state === 'fly') { const q = clamp(i.t / RULES.fly), e = q * q * (3 - 2 * q); this.target(i, this.slot); r.position.lerpVectors(v.from, this.slot, e); r.position.y += Math.sin(q * Math.PI) * (0.35 + v.from.distanceTo(this.slot) * 0.09); r.rotation.y = e * 5.2; s = lerp(1.1, 1, q); sx = 1 - Math.sin(q * Math.PI) * 0.12; }
       else { s = /^(board|fount|torch|pass)/.test(i.spot) ? 1.14 : 1; this.target(i, this.slot); r.position.copy(this.slot); if (i.state === 'cook') { const hot = clamp(i.cook / 3); r.position.y += Math.sin(this.t * (i.spot.startsWith('fryer') ? 13 : 7) + i.id) * 0.008 * hot; r.rotation.z = Math.sin(this.t * 9 + i.id) * 0.02 * hot; } if (i.state === 'ready') r.position.y += Math.max(0, Math.sin(this.t * 6 + i.id)) * 0.03; }
       if (v.flip > 0) { v.flip = Math.max(0, v.flip - dt * 3.4); const q = 1 - v.flip; r.position.y += Math.sin(q * Math.PI) * 0.5; r.rotation.x = q * Math.PI * 2; if (!v.flip) v.sq.kick(-6); }
