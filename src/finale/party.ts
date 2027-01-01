@@ -41,7 +41,7 @@ export class Party {
   readonly script = new Script(); private readonly talk = new Script(); readonly mouths: { robot: Mouth[]; inspector: Mouth; owner: Mouth }; private readonly rng: Rng; private readonly cheers: Bag<Said>; private readonly robotLines: Bag<string>;
   on = false; /** Seconds and beats since the bang. */ t = 0; beat = 0; private lastBeat = -1; /** Seconds of show already scripted are over; now it just goes on. */ free = false; lookedUp = false; given: CrewId[] = []; private upVoice = 0; private nextSong = 0; private ownerIn = false; private ownerHappy = false; private readonly solo = new Map<CrewId, number>(); taps = 0; quiet = false; private stamps = 0;
 
-  constructor(private readonly ctx: GameContext, private readonly garage: Garage, private readonly cast: Cast, private readonly lens: Lens, private readonly say: Bubbles, private readonly rig: LightRig, private readonly spot: THREE.SpotLight, white: THREE.Texture, private readonly actors: THREE.Group) {
+  constructor(private readonly ctx: GameContext, private readonly garage: Garage, private readonly cast: Cast, private readonly lens: Lens, private readonly say: Bubbles, private readonly rig: LightRig, private readonly spot: THREE.SpotLight, white: THREE.Texture) {
     this.rng = ctx.rng.fork(); this.white = white; this.cheers = new Bag(CHEERS, this.rng); this.robotLines = new Bag(PARTY.robots, this.rng); this.sign.group.position.set(0.5, 3.0, -9.6); this.sign.group.scale.setScalar(0.74);
     this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), contactMaterial(), 5); this.blobs.frustumCulled = false; this.blobs.renderOrder = 1; this.disco.root.position.set(-4.9, 6.5, -3.6);
     this.group.add(this.night.group, this.works.mesh, this.paper.group, this.loons.mesh, this.sign.group, this.disco.root, this.blobs, this.fx.group); for (const g of [...this.robots, this.inspector, this.owner]) this.group.add(g.root); for (const id of ORDER) { const g = gift(id, ctx.ui.portrait(id)); g.visible = false; this.gifts.set(id, g); this.group.add(g); } this.bun.visible = false; this.group.add(this.bun);
@@ -169,5 +169,5 @@ export class Party {
   /** Calm down enough for somebody to read the bill. */
   sum(): void { this.script.stop(); this.talk.stop(); this.free = true; this.quiet = true; this.ctx.audio.music.intensity = 0.8; if (!this.sign.on) { for (let i = 0; i < this.sign.count; i++) this.sign.raise(i); this.sign.light(); } this.cast.look(null); this.cast.wind = 0; this.solo.clear(); for (const id of ORDER) { this.cast.put(id, ...FLOOR[id], 0); this.solo.set(id, 1e9); this.cast.play(id, MANNERS[id].dance, { speed: onBeat(MANNERS[id].dance) }); } }
   get guestsIn(): number { return [...this.robots, this.inspector, this.owner].filter((g) => g.root.visible).length; }
-  dispose(): void { this.inspector.dispose(); this.owner.dispose(); this.white.dispose(); this.dots.dispose(); void this.actors; }
+  dispose(): void { this.inspector.dispose(); this.owner.dispose(); this.white.dispose(); this.dots.dispose(); }
 }
