@@ -1,0 +1,58 @@
+import * as THREE from 'three';
+import { Rng } from '../../core/rng';
+import { FIN, ball, drum, join, lathe, part, rbox, tube } from '../../kit/geo';
+import { P } from '../../kit/palette';
+import { toyMaterial } from '../../kit/materials';
+import type { Mash, Shot } from './sim';
+
+const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
+export type Chunk = 'spring' | 'gear' | 'plate' | 'bolt';
+const CHUNKS: Record<Chunk, () => THREE.BufferGeometry> = {
+  spring: () => part(tube(Array.from({ length: 22 }, (_, i) => [Math.cos(i * 1.2) * 0.05, i * 0.011 - 0.11, Math.sin(i * 1.2) * 0.05] as [number, number, number]), 0.009, 44, 5), P.steel, FIN.steel),
+  gear: () => join([part(drum(0.08, 0.03, 0.008, 14), P.white, FIN.brass), ...Array.from({ length: 8 }, (_, i) => part(rbox(0.034, 0.03, 0.04, 0.006, 1), P.white, FIN.brass, { at: [Math.cos((i / 8) * 6.283) * 0.088, 0, Math.sin((i / 8) * 6.283) * 0.088], rot: [0, -(i / 8) * 6.283, 0] })), part(drum(0.028, 0.034, 0.005, 10), P.ink, FIN.rubber)]),
+  plate: () => part(lathe([[0, 0], [0.12, 0.01], [0.15, 0.045], [0.13, 0.05], [0, 0.024]], 7, 0), P.white, [0.3, 0.3, 0]),
+  bolt: () => join([part(drum(0.022, 0.09, 0.005, 8), P.white, FIN.steel), part(drum(0.042, 0.03, 0.008, 6), P.white, FIN.steel, { at: [0, 0.05, 0] })]),
+};
+interface Bit { p: THREE.Vector3; v: THREE.Vector3; q: THREE.Quaternion; w: THREE.Vector3; size: number; rest: boolean; r: number }
+interface Splat { m: THREE.Matrix4; t: number; size: number; on: THREE.Object3D | null; life: number; slide: number }
+const MAX_BITS = 70, MAX_SPLATS = 90, MAX_MASH = 12, MAX_SHOTS = 40;
+
+/** Food in flight, food at rest, incoming post, and all the bits that fall off. Every kind is one pooled draw call. */
+export class Mess {
+  readonly group = new THREE.Group(); private readonly mash: THREE.InstancedMesh; private readonly splat: THREE.InstancedMesh; private readonly stamps: THREE.InstancedMesh; private readonly glaze: THREE.InstancedMesh; private readonly chunks = new Map<Chunk, { mesh: THREE.InstancedMesh; bits: Array<Bit | null>; next: number }>(); private splats: Splat[] = []; private readonly rng = new Rng(99); private readonly lane: THREE.Mesh; private readonly circle: THREE.Mesh; private t = 0;
+  private readonly M = new THREE.Matrix4(); private readonly N = new THREE.Matrix4(); private readonly Q = new THREE.Quaternion(); private readonly V = new THREE.Vector3(); private readonly S = new THREE.Vector3(); private readonly D = new THREE.Vector3(); private readonly E = new THREE.Euler();
+  constructor() {
+    const toy = toyMaterial(), mk = (g: THREE.BufferGeometry, n: number, cast = false, name = '') => { const m = new THREE.InstancedMesh(g, toy, n); m.count = 0; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.name = name; this.group.add(m); return m; };
+    this.mash = mk(join([part(ball(0.17, 12), '#ffedb8', FIN.matte), part(ball(0.1, 8), '#fff6d8', FIN.matte, { at: [0.08, 0.07, 0.03] }), part(ball(0.09, 8), '#fff6d8', FIN.matte, { at: [-0.07, -0.04, 0.08] })]), MAX_MASH, true, 'mash');
+    const blob = (): THREE.BufferGeometry => { const g = new THREE.SphereGeometry(1, 30, 6, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z), k = 1 + r * r * (0.2 * Math.sin(a * 5 + 1) + 0.16 * Math.sin(a * 8) + 0.1 * Math.sin(a * 3 + 2)); p.setXYZ(i, x * k, y * 0.16 * (1 + 0.25 * Math.sin(x * 7) * Math.cos(z * 6)), z * k); } g.computeVertexNormals(); return g; };
+    this.splat = mk(join([part(blob(), '#ffe9ae', FIN.vinyl, { scale: [0.24, 0.3, 0.24] }), ...[[0.3, 0.1, 0.045], [-0.24, 0.22, 0.035], [0.1, -0.31, 0.04], [-0.3, -0.16, 0.028]].map(([x, z, r]) => part(ball(r, 8), '#ffe9ae', FIN.vinyl, { at: [x, 0, z], scale: [1, 0.35, 1] }))]), MAX_SPLATS, false, 'splats');
+    this.stamps = mk(join([part(rbox(0.3, 0.22, 0.1, 0.03, 2), P.crust, FIN.vinyl, { at: [0, 0, -0.05] }), part(rbox(0.3, 0.22, 0.07, 0.02, 2), P.tomato, [0.5, 0, 0.8], { at: [0, 0, 0.03] }), part(rbox(0.19, 0.035, 0.02, 0.006, 1), P.cream, [0.5, 0, 0.6], { at: [0, 0.035, 0.07] }), part(rbox(0.19, 0.035, 0.02, 0.006, 1), P.cream, [0.5, 0, 0.6], { at: [0, -0.035, 0.07] }), part(ball(0.06, 10), P.tomato, FIN.gloss, { at: [0, 0, -0.15] })]), MAX_SHOTS, true, 'stamps');
+    this.glaze = mk(join([part(ball(0.15, 14), P.glaze, [0.12, 0, 0.75]), ...Array.from({ length: 7 }, (_, i) => part(ball(0.028, 6), [P.cream, P.lemon, P.sky][i % 3], [0.4, 0, 0.5], { at: [Math.cos(i * 2.4) * 0.13, Math.sin(i * 1.7) * 0.11, Math.sin(i * 2.4) * 0.12] }))]), MAX_SHOTS, false, 'glaze');
+    for (const k of Object.keys(CHUNKS) as Chunk[]) { const mesh = mk(CHUNKS[k](), MAX_BITS, k === 'plate', `bits-${k}`); mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BITS * 3).fill(1), 3); this.chunks.set(k, { mesh, bits: Array(MAX_BITS).fill(null), next: 0 }); }
+    const warn = (frag: string) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { k: { value: 0 }, c: { value: new THREE.Color(P.tomato).multiplyScalar(1.5) } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec2 v; uniform float k; uniform vec3 c; void main(){ ${frag} }` });
+    const lg = new THREE.PlaneGeometry(2.3, 12); lg.rotateX(-Math.PI / 2); lg.translate(0, 0, 6.6); this.lane = new THREE.Mesh(lg, warn('float y = 1.0 - v.y; float chev = step(0.5, fract(y * 9.0 - abs(v.x - 0.5) * 1.6 - k * 2.0)); float edge = smoothstep(0.42, 0.47, abs(v.x - 0.5)); float fill = step(y, k * 1.05); gl_FragColor = vec4(c, (0.16 + edge * 0.6 + chev * 0.28 * fill) * smoothstep(1.0, 0.8, y) * smoothstep(0.0, 0.12, k));'));
+    this.circle = new THREE.Mesh(new THREE.CircleGeometry(1, 44).rotateX(-Math.PI / 2), warn('float r = length(v - 0.5) * 2.0; float edge = smoothstep(0.86, 0.92, r) * smoothstep(1.0, 0.96, r); float fill = step(r, k); gl_FragColor = vec4(c, 0.16 + edge * 0.75 + fill * 0.3);')); for (const m of [this.lane, this.circle]) { m.visible = false; m.renderOrder = 2; m.position.y = 0.03; this.group.add(m); }
+  }
+  clear(): void { this.splats = []; for (const c of this.chunks.values()) { c.bits.fill(null); c.mesh.count = 0; } }
+  /** Mash that stays where it lands. `n` points off the surface. */
+  stick(at: THREE.Vector3, n: THREE.Vector3, size: number, on: THREE.Object3D | null = null): void {
+    this.Q.setFromUnitVectors(UP, n).multiply(new THREE.Quaternion().setFromAxisAngle(UP, this.rng.range(0, 6.28))); const m = new THREE.Matrix4().compose(this.V.copy(at).addScaledVector(n, 0.012 + this.rng.next() * 0.01), this.Q, this.S.setScalar(1)); if (on) m.premultiply(this.N.copy(on.matrixWorld).invert());
+    this.splats.push({ m, t: 0, size: size * this.rng.range(0.85, 1.2), on, life: on ? 5 : Infinity, slide: Math.abs(n.y) < 0.5 && !on ? this.rng.range(0.1, 0.35) : 0 }); if (this.splats.length > MAX_SPLATS) this.splats.shift();
+  }
+  unstick(from: THREE.Object3D): void { this.splats = this.splats.filter((s) => s.on !== from); }
+  chunk(kind: Chunk, at: THREE.Vector3, dir: THREE.Vector3, n: number, colors: readonly string[], speed = 4, size = 1): void {
+    const c = this.chunks.get(kind)!, r = this.rng, col = new THREE.Color(); for (let i = 0; i < n; i++) { const k = c.next; c.next = (c.next + 1) % MAX_BITS; c.bits[k] = { p: new THREE.Vector3(at.x + r.range(-0.15, 0.15), at.y + r.range(-0.1, 0.2), at.z + r.range(-0.15, 0.15)), v: new THREE.Vector3(r.range(-1, 1) + dir.x * 1.3, r.range(0.5, 1.9) + dir.y, r.range(-1, 1) + dir.z * 1.3).multiplyScalar(speed * r.range(0.4, 1)), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(r.range(0, 6), r.range(0, 6), 0)), w: new THREE.Vector3(r.range(-14, 14), r.range(-14, 14), r.range(-14, 14)), size: size * r.range(0.8, 1.3), rest: false, r: kind === 'plate' ? 0.03 : kind === 'spring' ? 0.05 : 0.03 }; c.mesh.setColorAt(k, col.set(r.pick(colors as string[]))); c.mesh.count = Math.max(c.mesh.count, k + 1); } c.mesh.instanceColor!.needsUpdate = true;
+  }
+  telegraphLane(x: number, z: number, yaw: number, k: number): void { this.lane.visible = k >= 0; if (k < 0) return; this.lane.position.set(x, 0.03, z); this.lane.rotation.y = yaw; (this.lane.material as THREE.ShaderMaterial).uniforms.k.value = k; }
+  telegraphCircle(x: number, z: number, r: number, k: number): void { this.circle.visible = k >= 0; if (k < 0) return; this.circle.position.set(x, 0.035, z); this.circle.scale.setScalar(r); (this.circle.material as THREE.ShaderMaterial).uniforms.k.value = k; }
+  warm(): void { this.lane.visible = this.circle.visible = true; for (const m of [this.mash, this.splat, this.stamps, this.glaze, ...[...this.chunks.values()].map((c) => c.mesh)]) { m.count = 1; m.setMatrixAt(0, this.M.identity()); } }
+
+  update(dt: number, mash: readonly Mash[], shots: readonly Shot[], from: THREE.Vector3): void {
+    this.t += dt; let n = 0;
+    for (const m of mash) { if (!m.live || n >= MAX_MASH) continue; const k = Math.min(1, m.t / 0.16), v = this.D.set(m.vx, m.vy, m.vz), sp = v.length(); this.Q.setFromUnitVectors(UP, v.divideScalar(sp)); this.V.set(m.x, m.y, m.z); if (k < 1) this.V.lerp(from, (1 - k) * 0.55); const w = 1 + Math.sin(m.t * 40) * 0.1; this.mash.setMatrixAt(n++, this.M.compose(this.V, this.Q, this.S.set(w, 1.45, 1 / w))); } this.mash.count = n; this.mash.instanceMatrix.needsUpdate = true;
+    let a = 0, b = 0; for (const s of shots) { if (!s.live) continue; const yaw = Math.atan2(s.vx, s.vz); this.V.set(s.x, s.kind === 'glaze' ? s.y + Math.max(0, 0.35 - s.t * 0.5) : s.y, s.z); if (s.kind === 'stamp') { if (a >= MAX_SHOTS) continue; this.Q.setFromEuler(this.E.set(Math.sin(s.t * 9) * 0.25, yaw, s.back ? s.t * 22 : Math.sin(s.t * 7) * 0.5, 'YXZ')); const q = Math.min(1, 0.5 + s.t * 5); this.stamps.setMatrixAt(a++, this.M.compose(this.V, this.Q, this.S.setScalar(1.25 * q))); } else { if (b >= MAX_SHOTS) continue; this.Q.setFromAxisAngle(FWD, s.t * 10 + s.id); this.glaze.setMatrixAt(b++, this.M.compose(this.V, this.Q, this.S.set(1, 1, 1.25))); } }
+    this.stamps.count = a; this.glaze.count = b; this.stamps.instanceMatrix.needsUpdate = this.glaze.instanceMatrix.needsUpdate = true;
+    let i = 0; this.splats = this.splats.filter((s) => s.t < s.life); for (const s of this.splats) { s.t += dt; const pop = s.t < 0.07 ? 0.5 + s.t * 11 : 1 + 0.27 * Math.exp(-(s.t - 0.07) * 14) * Math.cos((s.t - 0.07) * 40), fade = Math.min(1, (s.life - s.t) * 3), k = s.size * pop * fade; if (s.slide > 0 && s.t > 0.3 && s.t < 4) s.m.elements[13] -= s.slide * 0.12 * dt; this.M.copy(s.m); if (s.on) this.M.premultiply(s.on.matrixWorld); this.N.makeScale(k, k * (s.t < 0.1 ? 1.8 : 1), k); this.splat.setMatrixAt(i++, this.M.multiply(this.N)); } this.splat.count = i; this.splat.instanceMatrix.needsUpdate = true;
+    for (const { mesh, bits } of this.chunks.values()) { if (!mesh.count) continue; for (let k = 0; k < mesh.count; k++) { const q = bits[k]; if (!q) { mesh.setMatrixAt(k, this.M.makeScale(0, 0, 0)); continue; } if (!q.rest) { q.v.y -= 14 * dt; q.p.addScaledVector(q.v, dt); this.Q.setFromEuler(this.E.set(q.w.x * dt, q.w.y * dt, q.w.z * dt)); q.q.premultiply(this.Q); if (q.p.y < q.r) { q.p.y = q.r; if (q.v.y < -1) { q.v.y *= -0.38; q.v.x *= 0.6; q.v.z *= 0.6; q.w.multiplyScalar(0.55); } else { q.rest = true; } } } mesh.setMatrixAt(k, this.M.compose(q.p, q.q, this.S.setScalar(q.size))); } mesh.instanceMatrix.needsUpdate = true; }
+  }
+}
