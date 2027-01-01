@@ -6,11 +6,11 @@ import type { Mood } from './maps';
 
 /** Two evenings from one palette. */
 export const MOODS: Record<Mood, RigMood> = {
-  sunset: { key: '#ffbd80', keyPower: 5.6, keyFrom: [-34, 27, 20], sky: '#b9c8ff', ground: '#b0607a', fill: 1.6, haze: '#f2a798', hazeNear: 46, hazeFar: 205, shadowSize: 34, environment: 0.5 },
-  night: { key: '#9db4ff', keyPower: 1.9, keyFrom: [26, 36, -18], sky: '#7a86e8', ground: '#6a3a80', fill: 1.15, haze: '#3f3a86', hazeNear: 36, hazeFar: 190, shadowSize: 34, environment: 0.42 },
+  sunset: { key: '#ffbd80', keyPower: 5.6, keyFrom: [-34, 27, 20], sky: '#b9c8ff', ground: '#b0607a', fill: 1.6, haze: '#f2a798', hazeNear: 46, hazeFar: 192, shadowSize: 34, environment: 0.5 },
+  night: { key: '#b0b8f6', keyPower: 1.5, keyFrom: [26, 36, -18], sky: '#7a86e8', ground: '#6a3a80', fill: 1.15, haze: '#3f3a86', hazeNear: 36, hazeFar: 174, shadowSize: 34, environment: 0.42 },
 };
 const SKY = {
-  sunset: { top: '#4a68c8', mid: '#e79ab4', low: '#ffcf94', sun: '#ffe9b0', glow: '#ff8a5a', far: '#c9708e', near: '#a8587e', stars: 0, cloud: '#ffd0c0' },
+  sunset: { top: '#4a68c8', mid: '#e79ab4', low: '#ffcf94', sun: '#ffe9b0', glow: '#ff8a5a', far: '#dd94a4', near: '#c47c98', stars: 0, cloud: '#ffd0c0' },
   night: { top: '#161a4a', mid: '#3a3488', low: '#8a4a9a', sun: '#fff0d4', glow: '#6a6ad8', far: '#3a3480', near: '#2a2668', stars: 1, cloud: '#6a4a9a' },
 } as const;
 
@@ -27,7 +27,7 @@ export function buildSky(mood: Mood, toward: THREE.Vector3): THREE.Group {
         gl_FragColor = vec4(c, 1.0); }` }));
   dome.renderOrder = -10; dome.frustumCulled = false; g.add(dome);
   const r = new Rng(night ? 9 : 3), rows: Array<[number, number, string]> = [[270, 0.8, S.far], [225, 1, S.near]]; const pos: number[] = [], color: number[] = [], index: number[] = []; const quad = (a0: number, a1: number, R: number, y0: number, y1: number, k: THREE.Color) => { const o = pos.length / 3; for (const [a, y] of [[a0, y0], [a1, y0], [a1, y1], [a0, y1]]) { pos.push(Math.cos(a) * R, y, Math.sin(a) * R); color.push(k.r, k.g, k.b); } index.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-  for (const [R, tall, c] of rows) { const base = col(c).clone(), lit = col(night ? '#ffc98a' : '#ffd9a0').clone(); for (let a = 0; a < 6.283;) { const w = r.range(0.035, 0.085), h = r.range(12, 34) * tall * (r.chance(0.12) ? 1.7 : 1); quad(a, a + w, R, -60, h, base); if (r.chance(0.4)) quad(a + w * 0.3, a + w * 0.7, R, h, h + r.range(3, 8), base); for (let i = 0; i < (night ? 7 : 3); i++) { const q = a + w * r.range(0.1, 0.8), y = r.range(4, h - 3); quad(q, q + 0.006, R - 1, y, y + 1.6, lit); } a += w * r.range(0.8, 1.05); } }
+  for (const [R, tall, c] of rows) { const base = col(c).clone(), lit = col(night ? '#ffc98a' : '#ffd9a0').clone(); for (let a = 0; a < 6.283;) { const w = r.range(0.035, 0.085), h = r.range(12, 34) * tall * (r.chance(0.12) ? 1.7 : 1); quad(a, a + w, R, -60, h, base); if (r.chance(0.4)) quad(a + w * 0.3, a + w * 0.7, R, h, h + r.range(3, 8), base); for (let i = 0; i < (night ? 7 : 1); i++) { const q = a + w * r.range(0.1, 0.8), y = r.range(4, h - 3); quad(q, q + 0.006, R - 1, y, y + 1.6, lit); } a += w * r.range(0.8, 1.05); } }
   // Glaze Tower on the horizon, wearing its doughnut
   const t = night ? 2.4 : 1.1, k = col(S.near).clone(), R = 220; for (const [w, y0, y1] of [[0.1, -20, 46], [0.07, 46, 72], [0.045, 72, 92]]) quad(t - w / 2, t + w / 2, R - 3, y0, y1, k); for (let i = 0; i < 22; i++) quad(t - 0.04 + (i % 5) * 0.02, t - 0.034 + (i % 5) * 0.02, R - 4, 6 + Math.floor(i / 5) * 9, 11 + Math.floor(i / 5) * 9, col('#ffd28a').clone()); const pink = col(P.glaze).clone().multiplyScalar(night ? 1.3 : 0.85); for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283, b = ((i + 1) / 20) * 6.283, o = pos.length / 3; for (const [q, e] of [[a, 7], [b, 7], [b, 15], [a, 15]]) { const u = t + (Math.cos(q) * e) / R; pos.push(Math.cos(u) * (R - 4), 106 + Math.sin(q) * e, Math.sin(u) * (R - 4)); color.push(pink.r, pink.g, pink.b); } index.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); geo.setIndex(index); const city = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); city.renderOrder = -9; city.frustumCulled = false; g.add(city); return g;

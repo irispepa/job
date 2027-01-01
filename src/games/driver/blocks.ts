@@ -49,6 +49,8 @@ export function house(m: Mason, W: number, D: number, L: Look, o: { floors?: num
     if (style === 3) for (const s of [1, -1]) m.box('toy', 0.34, wh, 0.07, [x + s * (ww / 2 + 0.32), y, 0.05], door, FIN.matte, { skip: 'kb' });
   }
   if (floors > 1 && r.chance(0.5)) { const f = r.int(1, floors - 1), y = G + f * F + 0.1, w = r.range(2.6, Math.min(5, W - 1)), x = r.range(-1, 1) * (W - w - 0.6) * 0.5; m.box('plaster', w, 0.18, 1.3, [x, y, 0.65], trim, FIN.matte, { cut: 0.04 }); m.box('toy', w, 0.07, 0.07, [x, y + 0.95, 1.25], P.ink, FIN.steel); for (let i = 0; i <= Math.floor(w / 0.42); i++) m.box('toy', 0.04, 0.8, 0.04, [x - w / 2 + 0.05 + i * 0.42, y + 0.18, 1.25], P.ink, FIN.steel, { skip: 'btk' }); for (const s of [1, -1]) m.box('toy', 0.05, 0.05, 1.2, [x + s * (w / 2 - 0.03), y + 0.95, 0.65], P.ink, FIN.steel); if (r.chance(0.6)) for (let i = 0; i < 4; i++) { const c = r.pick([P.glaze, P.cream, P.sky, P.lemon, P.tomato]), q = x - w / 2 + 0.5 + i * (w / 4.4); m.quad('toy', [q - 0.26, y + 0.25, 1.33], [q + 0.26, y + 0.25, 1.33], [q + 0.26, y + 0.98, 1.3], [q - 0.26, y + 0.98, 1.3], c, FIN.cloth); } }
+  // a mural for whoever can see the end wall
+  if (H > 9 && r.chance(0.5)) for (const s of [1, -1]) { m.push(s * (W / 2 + 0.03), 0, -Math.min(D / 2, 4.4), s * Math.PI / 2); m.sign(5.4, 5.4, [0, H - 3.6, 0], L.signs.poster(r.int(0, 3)), night ? 0.8 : 0.85); m.pop(); }
   // street level
   if (shop) {
     const sw = W - 0.7, k = n.shop++, glow = night ? r.pick(['#ff9f4a', '#ff6fa4', '#5fc8d0', '#ffc050']) : r.pick(['#ffa84e', '#ffb45a', '#ff9a58']); m.box('toy', sw, 3.35, 0.3, [0, 0, 0.1], door, FIN.vinyl, { skip: 'kb', cut: 0.05 }); const dx = r.sign() * (sw / 2 - 1.0), gx = -Math.sign(dx) * 0.95, gw = sw - 2.7;

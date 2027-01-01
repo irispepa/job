@@ -33,7 +33,7 @@ export const stageOf = (hp: number): number => STAGES.filter((s) => hp <= s).len
 
 export class Sim {
   readonly map: CityMap; readonly things: Thing[]; readonly cars: Car[]; readonly events: Ev[] = []; readonly cops: Cop[]; private readonly rng: Rng; private readonly roads: Path[]; private readonly byRoad: Thing[][];
-  readonly van: Van = { road: 0, s: 8, d: 0, v: 12, rel: 0, x: 0, y: 0, z: 0, h: 0, vh: 0, steer: 0, slip: 0, drifting: false, dir: 1, charge: 0, boost: 0, boostPower: 0, air: 0, vy: 0, up: 0, hp: 100, grip: 1, ghost: 0, pitch: 0 };
+  readonly van: Van = { road: 0, s: 34, d: 0, v: 12, rel: 0, x: 0, y: 0, z: 0, h: 0, vh: 0, steer: 0, slip: 0, drifting: false, dir: 1, charge: 0, boost: 0, boostPower: 0, air: 0, vy: 0, up: 0, hp: 100, grip: 1, ghost: 0, pitch: 0 };
   time = 0; /** Metres between us and the nearest of them. */ gap = 46; /** 0 to 1: how boxed in we are. */ box = 0; private debt = 0; private lunge = 11; private slowT = 0; private lastProg = 0; private wallHold = 0; private scrapeT = 0; private solidHold = 0; private boxing = false; private gateSaid = false; private shaken = 0;
   state: 'run' | 'won' | 'lost' = 'run'; why: 'boxed' | 'wrecked' = 'boxed'; readonly laws = new Map<string, number>(); knocked = 0; near = 0; top = 0; stands = 0; worst = 999;
   private readonly f: Frame = { x: 0, y: 0, z: 0, h: 0, k: 0, w: 0, road: 0 }; private readonly g: Frame = { ...this.f }; private idx = [0, 0, 0];
