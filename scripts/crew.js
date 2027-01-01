@@ -1,0 +1,5 @@
+const {Actor}=await import("/job/src/characters/actor.ts"); const ids=["muscle","safecracker","lookout","insideman","driver"];
+const r=g.stage.render.bind(g.stage); g.stage.render=(sc,c)=>{window.__sc=sc; window.__cam=c; r(sc,c)}; g.step(1); const scene=window.__sc;
+scene.traverse(o=>{ if(o.name==="head"||o.name==="body") o.visible=false}); g.ui.root.style.display="none"; window.__actors=[];
+ROWS.forEach((row,j)=>ids.forEach((id,i)=>{ const q=row(id,i); const a=new Actor(id,{outfit:q.outfit??"default",hat:q.hat??null}); a.root.position.set((i-2)*1.3+(q.dx??0),-j*2.45,0); a.root.rotation.y=q.ry??0; if(q.mood)a.mood=q.mood; if(q.clip)a.play(q.clip,{restart:true}); scene.add(a.root); window.__actors.push(a); for(let k=0;k<(q.f??60);k++)a.update(1/60); }));
+const H=ROWS.length; window.__cam.position.set(0,1.0-(H-1)*1.22,5.6*H+1.5); window.__cam.lookAt(0,1.0-(H-1)*1.22,0); window.__cam.fov=2*Math.atan((H*1.25)/(5.6*H+1.5))*180/Math.PI; window.__cam.aspect=innerWidth/innerHeight; window.__cam.updateProjectionMatrix(); g.step(1);
