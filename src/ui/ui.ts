@@ -52,7 +52,7 @@ export class Ui {
   }
   /** Say one of several lines, never the same one twice running. */
   sayOne(who: CrewId, key: string, lines: readonly string[], o?: SayOpts): Promise<void> { return this.say(who, this.draw(key, lines), o); }
-  draw(key: string, lines: readonly string[]): string { let b = this.bags.get(key); if (!b) this.bags.set(key, (b = new Bag(lines, this.rng))); return b.draw(); }
+  draw(key: string, lines: readonly string[]): string { const id = `${key}|${lines.join('|')}`; let b = this.bags.get(id); if (!b) this.bags.set(id, (b = new Bag(lines, this.rng))); return b.draw(); } // the lines are part of the key: every game has an "offer", and they are not the same one
   get speaking(): CrewId | null { return this.now?.who ?? null; }
   hush(): void { this.queue.forEach((q) => q.done()); this.queue = []; if (this.now) this.now.left = 0; }
 

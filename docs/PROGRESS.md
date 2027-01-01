@@ -9,7 +9,7 @@ Read this first if you are picking the work up. The brief is `prompt.md` (sectio
 | 2 Rough pass, five games | Done. Order: Muscle + Safecracker, then Driver + Inside Man, then Lookout. Two at a time at most. Each on branch `game/<id>` in its own worktree, editing only `src/games/<id>/` and its tests |
 | 3 Integrate | Done: `tests/e2e/path.spec.ts` plays fresh save to party and back to the decorated hideout, with a reload |
 | 4 Finish pass | Final Job, balance and hideout done and merged |
-| 5 Review, twice | Round 1 done and fixed (`docs/REVIEW.md`). Round 2 running: `docs/REVIEW-2.md` |
+| 5 Review, twice | Round 1 done and fixed (`docs/REVIEW.md`). Round 2 done (`docs/REVIEW-2.md`): both majors fixed, minors under way |
 
 ## In flight
 Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was cut off, continue from the last commit on that branch using `docs/GAME_BRIEF.md`.

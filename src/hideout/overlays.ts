@@ -4,7 +4,7 @@ import { HATS } from '../characters/hats';
 import type { CrewId, GameContext, GameId } from '../core/types';
 import type { Worn } from '../core/save';
 import { DIGITS, ORDER } from '../core/combination';
-import { nextJob } from '../core/route';
+import { suggestion } from '../core/route';
 import { LINKS, LINK_IDS } from '../links/links';
 import { h, ICON } from '../ui/ui';
 import { slider } from '../ui/settings';
@@ -15,7 +15,7 @@ const CLOSE = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke="#
 
 /** The Plan: five jobs, who helps whom, and how much of the combination we have. */
 export function planBoard(ctx: GameContext, pick: (id: GameId) => void, finale: () => void): HTMLElement {
-  const { ui, save } = ctx, d = save.data, el = h('div', 'board', '', ui.layer), W = el.clientWidth, H = el.clientHeight, links = new Links(save), next = nextJob(d.won);
+  const { ui, save } = ctx, d = save.data, el = h('div', 'board', '', ui.layer), W = el.clientWidth, H = el.clientHeight, links = new Links(save), next = suggestion(d);
   const spot: Record<GameId, [number, number]> = { muscle: [0.2, 0.27], safecracker: [0.5, 0.21], driver: [0.8, 0.27], lookout: [0.72, 0.77], insideman: [0.28, 0.77] }, xy = (id: GameId): [number, number] => [spot[id][0] * W, spot[id][1] * H];
   let strings = ''; for (const id of LINK_IDS) { const l = LINKS[id], [x1, y1] = xy(l.from), [x2, y2] = xy(l.to), on = links.has(id), tone = on ? '#159c93' : '#d9261c', mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + 12; strings += `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="rgba(36,20,47,.4)" stroke-width="4" transform="translate(2 4)"/><path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="${on ? '#159c93' : '#d9261c'}" stroke-width="4" ${on ? '' : 'stroke-dasharray="11 6"'}/>`; const q = 0.68, ax = (1 - q) ** 2 * x1 + 2 * q * (1 - q) * mx + q * q * x2, ay = (1 - q) ** 2 * y1 + 2 * q * (1 - q) * my + q * q * y2, dir = (Math.atan2((1 - q) * (my - y1) + q * (y2 - my), (1 - q) * (mx - x1) + q * (x2 - mx)) * 180) / Math.PI; strings += `<path d="M-9 -10 L11 0 L-9 10 Z" fill="${tone}" stroke="#24142f" stroke-width="2.5" stroke-linejoin="round" transform="translate(${ax} ${ay}) rotate(${dir})"/>`; }
   const tags: Record<string, [number, number, number]> = { faceplate: [0.35, 0.16, -3], garage: [0.65, 0.16, 3], wifi: [0.845, 0.57, 4], inspector: [0.5, 0.88, -1], lasagna: [0.155, 0.57, -4] };

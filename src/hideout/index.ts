@@ -21,7 +21,7 @@ import { h, ICON } from '../ui/ui';
 import { settingsSheet } from '../ui/settings';
 import { bigSafe, dressHideout, vanGeometry, vanSign } from './room';
 import { AFTER, ALL_DONE, BICKER, ON_TAP, SAFE_LINES } from './lines';
-import { nextJob } from '../core/route';
+import { nextJob, suggestion } from '../core/route';
 import { planBoard, tuningMenu, wardrobe } from './overlays';
 import './hideout.css';
 
@@ -65,8 +65,8 @@ class Hideout implements GameModule {
     const { ui, save } = this.ctx; ui.clear(); this.tags.clear(); this.card = this.overlay = null; this.bubble = null;
     const t = h('div', 'hide-title big', 'The Job', ui.layer); t.addEventListener('click', () => { const now = performance.now(); this.taps = now - this.tapAt < 700 ? this.taps + 1 : 1; this.tapAt = now; if (this.taps >= 5) { this.taps = 0; tuningMenu(this.ctx, () => { this.drawBoard(); this.hud(); }); } });
     const top = h('div', 'hide-top', '', ui.layer); h('div', 'cash', `$${save.data.cash}`, top); ui.round(ICON.board, 'The Plan', () => this.openPlan(), top); ui.round(ICON.hanger, 'Outfits', () => this.openWardrobe(), top); ui.round(ICON.gear, 'Settings', () => settingsSheet(ui, save, this.ctx.audio, true, () => this.ctx.goTo('hideout')), top);
-    const next = nextJob(save.data.won); for (const id of ORDER) this.tags.set(id, h('div', `nametag${save.data.won[id] ? ' done' : ''}${next === id ? ' next' : ''}`, CREW[id].role.replace('The ', ''), ui.layer));
-    this.nextBtn = h('div', 'hide-next', '', ui.layer); const b = next ? ui.button(`${save.wins ? 'Next job' : 'Start here'}: ${CREW[next].role}`, () => this.pick(next), 'pink', this.nextBtn) : ui.button(save.data.finaleDone ? 'Open the safe again' : 'The Final Job', () => this.ctx.goTo('finale'), 'pink', this.nextBtn); b.dataset.act = 'next';
+    const next = suggestion(save.data), errand = save.data.tripTo === next ? save.data.returnTo : null; for (const id of ORDER) this.tags.set(id, h('div', `nametag${save.data.won[id] ? ' done' : ''}${next === id ? ' next' : ''}`, CREW[id].role.replace('The ', ''), ui.layer));
+    this.nextBtn = h('div', 'hide-next', '', ui.layer); const b = next ? ui.button(`${errand ? `Get help for ${CREW[errand].role}` : `${save.wins ? 'Next job' : 'Start here'}: ${CREW[next].role}`}`, () => this.pick(next), 'pink', this.nextBtn) : ui.button(save.data.finaleDone ? 'Open the safe again' : 'The Final Job', () => this.ctx.goTo('finale'), 'pink', this.nextBtn); b.dataset.act = 'next';
   }
   private chrome(on: boolean): void { for (const e of [this.nextBtn, ...this.tags.values(), ...this.ctx.ui.layer.querySelectorAll<HTMLElement>('.hide-top, .hide-title')]) e.style.visibility = on ? '' : 'hidden'; }
   private tap(x: number, y: number): void {
@@ -80,7 +80,7 @@ class Hideout implements GameModule {
     const { ui, save, audio } = this.ctx; this.closeCard(false); this.hush(); this.chrome(false); const a = this.crew.get(id)!, hd = a.rig.bones.head.getWorldPosition(new THREE.Vector3()), into = linkInto(id), from = linkFrom(id), ready = save.data.favors.includes(into.id); audio.play('whoosh', { gain: 0.4 });
     this.goal = { p: new THREE.Vector3(hd.x + 0.78, hd.y + 0.12, hd.z + 3.7), t: new THREE.Vector3(hd.x + 0.75, hd.y - 0.2, hd.z), fov: 34 }; this.clearView(id, hd.x, hd.z); a.play(MANNERS[id].moves[0], { then: SPOTS[id].clip, restart: true }); a.boing(-4); if (id === 'lookout') a.play('sit');
     const c = (this.card = h('div', 'card crewcard', `<h2 class="big">${CREW[id].role}</h2><p>${CREW[id].blurb}</p><div class="facts"><div>Certain the safe holds <b>${CREW[id].thinks}</b>.</div><div class="${ready ? 'ready' : ''}">${ready ? `<b>Help ready:</b> ${into.effect}.` : `Easier with <b>${CREW[into.from].role}</b>: ${into.effect.charAt(0).toLowerCase()}${into.effect.slice(1)}.`}</div><div>Winning helps <b>${CREW[from.to].role}</b>.</div></div>`, ui.layer)); c.style.setProperty('--accent-dark', ACCENT[id].dark); c.dataset.crew = id;
-    const row = h('div', 'row', '', c); ui.button(save.data.won[id] ? 'Play again' : 'Play', () => { if (!save.data.returnTo || save.data.returnTo === id) save.change((d) => { d.returnTo = null; d.trail = []; }); this.ctx.goTo(id); }, 'pink play', row).dataset.act = 'play'; ui.round(ICON.hanger, 'Outfits', () => { this.closeCard(); this.openWardrobe(id); }, row); ui.round('<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke="#24142f" stroke-width="5" stroke-linecap="round"/></svg>', 'Close', () => this.closeCard(), c).classList.add('x');
+    const row = h('div', 'row', '', c); ui.button(save.data.won[id] ? 'Play again' : 'Play', () => { if (save.data.tripTo !== id) save.change((d) => { d.returnTo = null; d.tripTo = null; d.trail = []; }); this.ctx.goTo(id); }, 'pink play', row).dataset.act = 'play'; ui.round(ICON.hanger, 'Outfits', () => { this.closeCard(); this.openWardrobe(id); }, row); ui.round('<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke="#24142f" stroke-width="5" stroke-linecap="round"/></svg>', 'Close', () => this.closeCard(), c).classList.add('x');
     this.time.after(0.25, () => this.say(id, ui.draw(`tap.${id}`, ON_TAP[id])), 'pick'); this.chat = 9;
   }
   /** Anyone who would block the shot steps out of it. */
