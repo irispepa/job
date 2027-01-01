@@ -7,8 +7,8 @@ Read this first if you are picking the work up. The brief is `prompt.md` (sectio
 |---|---|
 | 1 Foundation | Done |
 | 2 Rough pass, five games | Done. Order: Muscle + Safecracker, then Driver + Inside Man, then Lookout. Two at a time at most. Each on branch `game/<id>` in its own worktree, editing only `src/games/<id>/` and its tests |
-| 3 Integrate | Done up to the Final Job: `tests/e2e/path.spec.ts` plays fresh save to the Final Job's door, with a reload |
-| 4 Finish pass | Running: Final Job on `game/finale`, balance fixes on `polish/balance`. Then hideout, characters, whole-game look and sound |
+| 3 Integrate | Done: `tests/e2e/path.spec.ts` plays fresh save to party and back to the decorated hideout, with a reload |
+| 4 Finish pass | Running: balance fixes on `polish/balance` (agent), hideout polish on `main` (orchestrator). Then whole-game look and sound |
 | 5 Review, twice | To do |
 
 ## In flight
@@ -21,7 +21,7 @@ Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was c
 | Driver | `game/driver` | Merged to `main` |
 | Inside Man | `game/insideman` | Merged to `main` |
 | Lookout | `game/lookout` | Merged to `main` |
-| Final Job | `game/finale` | Being built in `src/finale/` |
+| Final Job | `game/finale` | Merged to `main` |
 
 ## Decisions
 - User approved: npm and Playwright WebKit downloads; commits and pushes to `main` here without asking, no force-push; resuming after usage limits and working right up to them.

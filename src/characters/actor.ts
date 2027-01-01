@@ -140,6 +140,6 @@ export class Actor {
     M.scale.set(0.72 + 0.34 * Math.abs(f.smile) + (1 - Math.abs(f.smile)) * 0.1 - open * 0.08, 0.2 + open * 0.95 + Math.abs(f.smile) * 0.14, 1);
     this.talk = damp(this.talk, 0, 22, dt);
   }
-  dispose(): void { this.head.geometry.dispose(); this.body.geometry.dispose(); this.hat?.geometry.dispose(); this.rig.skeleton.dispose(); this.root.removeFromParent(); }
+  dispose(): void { this.root.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); /* body, head, hat and anything in their hands */ this.rig.skeleton.dispose(); this.root.removeFromParent(); }
 }
 const Q = new THREE.Quaternion();

@@ -21,7 +21,8 @@ test('a scripted player goes from a fresh save through all five games, with a re
     if (i === 2) { await page.reload(); await page.waitForFunction(() => !!window.__game); await page.evaluate(() => window.__game!.manual(true)); await settle(page); }
     const d = await page.evaluate(() => window.__game!.save.data); expect(d.favors).toEqual(FAVORS.slice(0, i + 1)); expect(ROUTE.filter((r) => d.won[r])).toEqual(ROUTE.slice(0, i + 1));
   }
-  console.log(log.join('\n')); await page.getByLabel('The Plan').click(); await expect(page.locator('.board .combo')).toHaveText(DIGITS); await expect(page.locator('.board .tagl.ready')).toHaveCount(5); await act(page, 'finale'); await settle(page, 'finale'); clean(errors);
+  console.log(log.join('\n')); await page.getByLabel('The Plan').click(); await expect(page.locator('.board .combo')).toHaveText(DIGITS); await expect(page.locator('.board .tagl.ready')).toHaveCount(5); await act(page, 'finale'); await settle(page, 'finale');
+  await page.evaluate(() => { (window.__game!.debug() as unknown as Hooks).auto(true); }); let n = 0; for (; n < 1200 && !(await page.locator('[data-act="count"]').count()); n++) await step(page, 20); log.push(`finale: party reached in ${Math.round(n / 3)}s`); await page.waitForTimeout(500); await act(page, 'count'); await step(page, 200); await expect(page.locator('.fin-sum h1')).toBeVisible(); await page.screenshot({ path: 'shots/path-summary.png' }); await act(page, 'hideout'); await settle(page, 'hideout'); await step(page, 60); await expect(page.locator('[data-act="next"]')).toContainText('again'); expect(await page.evaluate(() => window.__game!.save.data.finaleDone)).toBe(true); console.log(log.at(-1)); clean(errors);
 });
 test('each favor is granted by its game, survives a reload and goes round in one loop', async ({ page }) => {
   const errors = await open(page);

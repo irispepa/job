@@ -13,6 +13,7 @@ import { Ui, h, ICON } from '../ui/ui';
 import { Links } from '../links/registry';
 import type { Link, LinkId } from '../links/links';
 import { Portraits } from '../characters/portraits';
+import { nextJob } from './route';
 import { Results, type ResultInfo } from '../results/results';
 import { settingsSheet } from '../ui/settings';
 
@@ -94,7 +95,7 @@ export class Shell {
     this.iris.querySelector('.big')!.textContent = L.title; this.iris.querySelector('p')!.textContent = L.lines[Math.floor(Math.random() * L.lines.length)]; this.bar.style.width = '0%';
     await this.irisTo(0); if (token !== this.token) return; this.iris.classList.add('hold');
     try {
-      const make = await PLACES[place](); if (token !== this.token) return;
+      const make = await PLACES[place]().catch((e: unknown) => this.stale(e)); if (token !== this.token) return;
       await this.swap(place, make()); if (token !== this.token) return;
     } catch (err) {
       console.error(err); this.errors.push(String(err)); this.unmount();
@@ -103,6 +104,12 @@ export class Shell {
       return;
     }
     this.iris.classList.remove('hold'); this.busy = false; this.draw(); await this.irisTo(1);
+    if (place === 'hideout' && !this.manual) { const next = nextJob(this.save.data.won) ?? 'finale'; setTimeout(() => void PLACES[next]().catch(() => {}), 1500); } // fetch the likely next place while they look around
+  }
+  /** A download failed, usually because a newer version was published while this one was open. Reload once to pick it up. */
+  private stale(e: unknown): never | Promise<never> {
+    const key = 'the-job.reloaded', last = Number(sessionStorage.getItem(key) ?? 0); if (__TEST__ || Date.now() - last < 30_000) throw e;
+    sessionStorage.setItem(key, String(Date.now())); location.reload(); return new Promise(() => {});
   }
   private unmount(): void {
     this.busy = true; const m = this.module; this.module = null; try { m?.unmount(); } catch (e) { console.error(e); }
