@@ -27,7 +27,7 @@ export const TIME: Record<BattleEvent['k'] | 'think' | 'open' | 'text', number> 
 
 /** One fight, wild or otherwise. The player always moves first: it is that sort of app. */
 export class Battle {
-  us = 0; them = 0; need: 'act' | 'pick' | 'over' = 'act'; result: 'won' | 'lost' | 'hired' | 'fled' | null = null; tries = 0; turns = 0;
+  us = 0; them = 0; need: 'act' | 'pick' | 'over' = 'act'; result: 'won' | 'lost' | 'hired' | 'fled' | null = null; tries = 0; turns = 0; /** Test hook: the next offer is accepted. */ sure = false;
   readonly gloom = { us: false, them: false }; readonly brace = { us: false, them: false }; private readonly seen: Set<number>; private readonly mended = new Set<Wretch>();
   constructor(readonly team: Wretch[], readonly foes: Wretch[], readonly rival: Rival | null, private readonly rng: Rng, private readonly rate: () => number) { this.us = Math.max(0, team.findIndex((w) => w.hp > 0)); this.seen = new Set([this.us]); }
   /** Moves that can be used now. Mending works once per fight. */
@@ -53,7 +53,7 @@ export class Battle {
     this.turns++;
     if (c.do === 'run') { if (this.rival) return out; this.finish('fled', out); return out; }
     if (c.do === 'hire') {
-      if (this.rival) return out; const p = hireChance(this.foe, this.rate(), this.tries), ok = this.rng.chance(p); this.tries++;
+      if (this.rival) return out; const p = hireChance(this.foe, this.rate(), this.tries), ok = this.rng.chance(p) || this.sure; this.tries++;
       out.push({ k: 'offer', ok, wobbles: ok ? 2 : this.rng.int(1, 2) }); if (ok) { this.reward(out, 0.8); this.finish('hired', out); return out; }
     } else if (c.do === 'swap') { if (!this.canSwap(c.i)) return out; this.us = c.i; this.seen.add(c.i); this.gloom.us = this.brace.us = false; out.push({ k: 'send', side: 'us', i: c.i }); }
     else { if (!this.usable(this.me, c.i)) { this.turns--; return out; } const move = movesOf(this.me)[c.i]; this.strike('us', move, out); if (this.foe.hp <= 0) { this.down(out); return out; } }

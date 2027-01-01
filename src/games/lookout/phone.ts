@@ -1,7 +1,7 @@
 import { clamp, ease } from '../../core/math';
 import { Rng } from '../../core/rng';
 import { beast, emptyShelf, small } from './beasts';
-import { SPECS, type Rival } from './cast';
+import { SPECS, type Rival, type Species } from './cast';
 import { dropLetters, text, width } from './font';
 import { FightView, strikeSets, warmFrames } from './fightview';
 import { HEALED, PROPS_SAY, QUIT, REVIEWS, SHORT_STAFFED, SIGNS, SIGN_LOADED, TALK, TRAINED } from './lines';
@@ -48,6 +48,8 @@ export class Phone {
     this.talk(r, t.hello, r.id === 'nan' ? 'smug' : 'calm', { yes: () => { this.chat = null; this.startFight(() => g.challenge(r)); }, no: () => { this.host.play('chipTap', { gain: 0.4 }); this.chat = null; this.mode = 'walk'; } });
   }
   private startFight(make: () => void): void { this.mode = 'walk'; this.finger = null; this.host.hint(null); this.wipe(() => { const g = this.game, place = g.x >= EDGE ? 'nice' : g.y < 8 && g.x < 21 ? 'canteen' : 'street'; make(); const b = g.battle!; this.fight = new FightView(this.pad, g, b, this.host, place); this.mode = 'fight'; }); }
+  /** Start a particular wild fight, for tests and pictures. */
+  meet(id: Species, level: number, hp = 1, sure = false): void { this.startFight(() => { const b = this.game.meet({ n: 0, id, level, x: 0, y: 0, px: 0, py: 0, hop: 1, wait: 0, away: 0 }); b.foe.hp = Math.max(1, Math.round(b.foe.hp * hp)); b.sure = sure; }); }
   private events(list: WalkEvent[]): void {
     for (const e of list) switch (e.k) {
       case 'step': this.host.play('chipStep', { gain: 0.12 }); break;

@@ -33,6 +33,8 @@ export class WalkView {
   }
   private tiles(): number { let n = 0; for (let y = 8; y < H; y++) for (let x = EDGE - 1; x < W; x++) if (this.shown(x, y)) n++; return n; }
   private shown(x: number, y: number): boolean { return this.load >= 99 || (this.load >= 0 && this.load > (x - EDGE) * 0.14 + grain(x, y, 31) * 0.9 + 0.25); }
+  /** Cut straight to wherever the player is now. */
+  jump(): void { this.ready = false; }
   cheer(): void { this.heart = 1.6; }
   draw(): void {
     const { pad, game } = this, g = pad.g, tick = pad.tick, X = Math.round(this.x), Y = Math.round(this.y), slow = Math.floor(tick / 2); g.drawImage(this.floor, X, Y + TOP, SW, SH, 0, 0, SW, SH); const tx0 = Math.max(0, Math.floor(X / T)), tx1 = Math.min(W - 1, Math.floor((X + SW) / T)), ty0 = Math.max(0, Math.floor(Y / T)), ty1 = Math.min(H - 1, Math.floor((Y + SH) / T) + 1), things: Thing[] = [];
