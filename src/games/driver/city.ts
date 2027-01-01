@@ -19,7 +19,7 @@ const EDGES: Record<'sunset' | 'night', Record<string, Edge>> = {
   night: { slip: 'barrier', sweep: 'barrier', ring: 'barrier', containers: 'boxes', second: 'boxes', quay: 'water', vats: 'vats', factory: 'factory', neon: 'neon', neonIn: 'neon', bendA: 'neon', bendB: 'neon', fork: 'neon', pier: 'water', over: 'water', first: 'sheds', sheds: 'sheds', last: 'sheds', approach: 'sheds', rejoin: 'sheds', yardIn: 'sheds' },
 };
 export const AIRS: Record<'sunset' | 'night', Air> = {
-  sunset: { sky: '#b4c2ff', ground: '#c98a92', power: 0.66, lamp: 0.16 }, night: { sky: '#6a78d8', ground: '#4a3a78', power: 0.42, lamp: 0.55 },
+  sunset: { sky: '#b4c2ff', ground: '#c98a92', power: 0.66, lamp: 0.16 }, night: { sky: '#6a78d8', ground: '#5a4488', power: 0.56, lamp: 0.55 },
 };
 
 /** Builds a whole chase worth of street, lights it, and shows only the part you are in. */

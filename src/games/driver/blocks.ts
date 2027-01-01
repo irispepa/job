@@ -67,7 +67,7 @@ export function awning(m: Mason, r: Rng, w: number, x: number, y: number, z: num
 }
 /** Doughnut on a stick, full of light. */
 export function streetLamp(m: Mason, L: Look, color = '#ffd29a'): void {
-  m.post('toy', 0.06, 0.1, 4.6, [0, 0, 0], L.night ? '#3a3f78' : P.pine, FIN.steel, 6, false).post('toy', 0.16, 0.24, 0.5, [0, 0, 0], L.night ? '#3a3f78' : P.pine, FIN.steel, 8); m.rod('toy', [0, 4.5, 0], [0, 5.1, 0.9], 0.05, L.night ? '#3a3f78' : P.pine, FIN.steel); m.stamp(lampRing(), [0, 5.0, 1.25], 1, 0, color); m.lamp([0, 4.4, 1.5], color, L.night ? 5.5 : 1.5, L.night ? 15 : 9);
+  m.post('toy', 0.06, 0.1, 4.6, [0, 0, 0], L.night ? '#3a3f78' : P.pine, FIN.steel, 6, false).post('toy', 0.16, 0.24, 0.5, [0, 0, 0], L.night ? '#3a3f78' : P.pine, FIN.steel, 8); m.rod('toy', [0, 4.5, 0], [0, 5.1, 0.9], 0.05, L.night ? '#3a3f78' : P.pine, FIN.steel); m.stamp(lampRing(), [0, 5.0, 1.25], 1, 0, color); m.lamp([0, 4.4, 1.5], color, L.night ? 9 : 1.5, L.night ? 17 : 9);
 }
 let lampGeo: THREE.BufferGeometry | null = null; const lampRing = (): THREE.BufferGeometry => (lampGeo ??= part(ring(0.34, 0.14, 12, 6).rotateX(Math.PI / 2), P.white, [0.5, 0, 2.6]));
 /** Bulbs on a wire from one side of the street to the other, in world space. */
