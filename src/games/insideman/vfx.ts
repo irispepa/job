@@ -44,9 +44,9 @@ export class Flames {
   begin(dt: number): void { this.n = 0; this.t += dt; }
   private put(x: number, y: number, z: number, w: number, h: number, lean: number, c: string, power: number): void { const i = this.n; if (i >= this.max) return; this.n++; this.M.makeRotationZ(lean); this.M.scale(new THREE.Vector3(w, h, w)).setPosition(x, y, z); this.mesh.setMatrixAt(i, this.M); this.mesh.setColorAt(i, this.C.set(c).multiplyScalar(power)); }
   /** One tongue with a hot heart. */
-  tongue(x: number, y: number, z: number, size: number, seed = 0, blue = false): void { const t = this.t * 11 + seed * 7.1, f = 0.8 + 0.28 * Math.sin(t) + 0.14 * Math.sin(t * 2.3), l = Math.sin(t * 0.7 + seed) * 0.22; this.put(x, y, z, size * 0.72, size * f, l, blue ? '#2f7cff' : '#ff3c05', blue ? 1.7 : 1.35); this.put(x, y + size * 0.02, z + size * 0.13, size * 0.42, size * f * 0.66, l, blue ? '#9fd2ff' : '#ffae12', blue ? 1.3 : 1.7); }
+  tongue(x: number, y: number, z: number, size: number, seed = 0, blue = false): void { const t = this.t * 11 + seed * 7.1, f = 0.8 + 0.28 * Math.sin(t) + 0.14 * Math.sin(t * 2.3), l = Math.sin(t * 0.7 + seed) * 0.22; this.put(x, y, z, size * 0.72, size * f, l, blue ? '#2f7cff' : '#ff4a08', blue ? 1.7 : 1.5); this.put(x, y + size * 0.03, z + size * 0.3, size * 0.44, size * f * 0.62, l, blue ? '#9fd2ff' : '#ffae12', blue ? 1.3 : 1.7); }
   ring(x: number, y: number, z: number, r: number, size: number, n: number, blue: boolean): void { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; this.put(x + Math.cos(a) * r, y, z + Math.sin(a) * r, size * 0.6, size * (0.85 + 0.25 * Math.sin(this.t * 17 + i * 2.1)), 0, blue ? '#2f7cff' : '#ff6a1a', 1.5); } }
-  fire(x: number, y: number, z: number, k: number): void { for (let i = 0; i < 6; i++) { const a = i * 2.4; this.tongue(x + Math.cos(a) * 0.2 * k, y, z + Math.sin(a) * 0.13 * k, (0.34 + (i % 3) * 0.13) * k, i); } }
+  fire(x: number, y: number, z: number, k: number): void { for (let i = 0; i < 7; i++) { const a = i * 2.4; this.tongue(x + Math.cos(a) * 0.23 * k, y, z + Math.sin(a) * 0.15 * k, (0.42 + (i % 3) * 0.16) * k, i); } }
   end(): void { this.mesh.count = this.n; this.mesh.visible = this.n > 0; this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor!.needsUpdate = true; }
 }
 

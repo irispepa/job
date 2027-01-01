@@ -8,7 +8,7 @@ import { KitchenSet, label, poster } from './set';
 
 /** Copper, used on everything he is proud of. */
 export const COPPER = '#f08a4e';
-const TEAL = '#2b9fa6', TEAL2 = '#47b3b4', TEAL3 = '#1f8b97', CREAM = '#f7ead6', H = 3.7, HALF = 5.9;
+const TEAL = '#2b9fa6', TEAL2 = '#47b3b4', TEAL3 = '#1f8b97', CREAM = '#f7ead6', H = 4.9, HALF = 6.4;
 /** Heat lamps hang between the seats, so nobody's face is behind one. */
 export const LAMPS = [-1.56, -0.78, 0, 0.78, 1.56] as const;
 const PASS = { x: 1.72, y0: 1.0, y1: 2.34 }, DOOR = { x0: 4.2, x1: 5.16, y1: 2.24 };
@@ -54,7 +54,7 @@ function frontCounter(s: KitchenSet): void {
   // sink: steel rim, dark bowl, swan tap
   const k = SPOTS.sink; s.box(0.82, 0.04, 0.72, { mat: 'metal', color: '#e6ecf5', at: [k.x, TOP + 0.01, k.z], r: 0.02 }); s.box(0.66, 0.02, 0.54, { mat: 'paint', color: '#41506e', at: [k.x, TOP + 0.03, k.z + 0.02], r: 0.01, blocks: false }); s.pipe([[k.x + 0.3, TOP, k.z - 0.34], [k.x + 0.3, TOP + 0.36, k.z - 0.34], [k.x + 0.22, TOP + 0.47, k.z - 0.24], [k.x + 0.1, TOP + 0.44, k.z - 0.12], [k.x + 0.08, TOP + 0.34, k.z - 0.1]], 0.032, P.mustard); for (const q of [-1, 1]) s.add(ball(0.045, 10), { mat: 'glazed', color: q > 0 ? P.tomato : P.sky, at: [k.x + 0.3 + q * 0.09, TOP + 0.1, k.z - 0.33], blocks: false });
   // fountain base and the torch's trivet
-  const fx = (SPOTS.fount0.x + SPOTS.fount1.x) / 2; s.add(lathe([[0, 0], [0.34, 0], [0.38, 0.03], [0.36, 0.1], [0.3, 0.12], [0, 0.12]], 26, 1), { mat: 'gold', color: P.mustard, at: [fx, TOP, FRONT - 0.18], contact: true }); for (const q of ['fount0', 'fount1'] as const) s.add(drum(0.3, 0.04, 0.012, 24), { mat: 'glazed', color: '#c9568c', at: [SPOTS[q].x, TOP + 0.02, SPOTS[q].z] });
+  const fx = (SPOTS.fount0.x + SPOTS.fount1.x) / 2; s.contact(fx, TOP, FRONT - 0.18, 0.8, 0.8); for (const q of ['fount0', 'fount1'] as const) s.add(drum(0.3, 0.04, 0.012, 24), { mat: 'glazed', color: '#c9568c', at: [SPOTS[q].x, TOP + 0.02, SPOTS[q].z] });
   const t = SPOTS.torch; s.add(drum(0.29, 0.05, 0.015, 24), { mat: 'metal', color: '#4a3a58', at: [t.x, TOP + 0.025, t.z], contact: true }); s.add(ring(0.27, 0.02, 24, 6), { mat: 'gold', color: COPPER, at: [t.x, TOP + 0.055, t.z], rot: [Math.PI / 2, 0, 0], blocks: false });
 }
 function pass(s: KitchenSet): void {
@@ -86,7 +86,7 @@ function corner(s: KitchenSet): void {
   for (const [x, y] of [[5.62, 1.75]] as const) s.hang(0.5, 0.64, [x, y, WALL + 0.06], 0, poster('AMBITION', 'Rises until you open it.', P.tomato, (g, w, h) => { g.fillStyle = P.dough; g.beginPath(); g.ellipse(w * 0.5, h * 0.6, w * 0.3, h * 0.28, 0, 0, 7); g.fill(); g.fillStyle = P.cream; g.fillRect(w * 0.2, h * 0.68, w * 0.6, h * 0.3); }), 0.95);
 }
 function dining(s: KitchenSet, r: Rng): void {
-  const z = -5.2, wall = '#7a2450'; s.plane(13, 4, [0, 2, z], 's', { mat: 'fabric', color: wall }, 0.4); s.plane(13, 3.8, [0, 0.0, -3.4], 'up', { mat: 'carpet', color: '#a3325c' }, 0.5); for (const k of [-1, 1]) s.plane(3.7, 4, [k * 2.9, 2, -3.4], k < 0 ? 'e' : 'w', { mat: 'fabric', color: wall }, 0.4); s.plane(5.8, 3.7, [0, 3.0, -3.4], 'down', { mat: 'plaster', color: '#d98a86' }, 0.5);
+  const z = -5.2, wall = '#7a2450'; s.plane(13, 5, [0, 2.5, z], 's', { mat: 'fabric', color: wall }, 0.4); s.plane(13, 3.8, [0, 0.0, -3.4], 'up', { mat: 'carpet', color: '#a3325c' }, 0.5); for (const k of [-1, 1]) s.plane(3.7, 4, [k * 2.9, 2, -3.4], k < 0 ? 'e' : 'w', { mat: 'fabric', color: wall }, 0.4); s.plane(5.8, 3.7, [0, 3.0, -3.4], 'down', { mat: 'plaster', color: '#d98a86' }, 0.5);
   s.box(5.8, 0.9, 0.08, { mat: 'wood', color: '#7c3430', at: [0, 0.45, z + 0.06], blocks: false }); s.box(5.8, 0.07, 0.12, { mat: 'gold', color: P.mustard, at: [0, 0.93, z + 0.07], r: 0.02, blocks: false });
   s.hang(1.02, 1.24, [0, 1.72, z + 0.06], 0, glazePortrait('Chew for me', P.pine), 1); for (const k of [-1, 1]) { s.add(ring(0.16, 0.07, 22, 8), { mat: 'glazed', color: P.glaze, at: [k * 1.15, 1.8, z + 0.14], blocks: false }); s.glow(ball(0.1, 12), '#ffc98a', 2.3, { at: [k * 1.15, 1.8, z + 0.2] }); s.lamp({ at: [k * 1.15, 1.85, z + 0.6], color: '#ffb070', power: 3.6, range: 4, size: 0.2 }); }
   for (const k of [-1, 0, 1]) { s.glow(drum(0.16, 0.05, 0.02, 18), '#ffd9a0', 2, { at: [k * 1.5, 2.86, -3.1] }); s.lamp({ at: [k * 1.5, 2.7, -3.0], color: '#ffcf9a', power: 3, range: 4, size: 0.3 }); }

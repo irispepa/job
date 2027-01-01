@@ -11,6 +11,7 @@
 .im-ticket.speared .spike { display: block; } .im-ticket.speared { z-index: 4; }
 .im-ticket.gone .back { background: var(--tomato); opacity: 0.75; }
 .im-panel { position: absolute; right: calc(var(--r) + 58px); top: calc(var(--t) - 1px); height: 48px; display: flex; align-items: center; gap: 7px; background: var(--cream); border: 3px solid var(--ink); border-radius: 12px 10px 13px 9px; box-shadow: 0 4px 0 var(--ink); padding: 0 8px 0 6px; }
+.im-panel { transform-origin: 100% 0; transition: scale 0.18s; } .im-panel.duck { scale: 0.42; }
 .im-clock { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ink); background: conic-gradient(var(--glaze) calc(var(--k) * 1turn), #cdb993 0); position: relative; }
 .im-clock::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--cream); border: 2.5px solid var(--ink); }
 .im-strikes { display: flex; gap: 4px; }

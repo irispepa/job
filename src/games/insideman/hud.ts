@@ -32,7 +32,7 @@ export class Hud {
     const W = this.ui.layer.clientWidth, k = p.t / p.life, half = p.el.offsetWidth / 2 + 8, x = clamp(p.x, half, W - half), s = p.stamp ? 1 + 1.5 * (1 - clamp(p.t / 0.07)) + 0.1 * Math.exp(-p.t * 14) * Math.sin(p.t * 60) : p.t < 0.05 ? 0.7 + p.t * 14 : 1 + 0.38 * Math.exp(-p.t * 9) * Math.cos(p.t * 26), up = p.stamp ? 0 : ease.out(clamp(k)) * 26, fade = k > 0.75 ? (1 - k) * 4 : 1; p.el.style.opacity = fade.toFixed(2); p.el.style.transform = `translate(${x.toFixed(1)}px, ${(p.y - up).toFixed(1)}px) translate(-50%, -50%) rotate(${p.tilt}deg) scale(${s.toFixed(3)})`;
   }
   /** Runs on every step, even while the kitchen is frozen on a hit. */
-  always(dt: number): void { for (const p of [...this.pops]) { p.t += dt; if (p.t >= p.life) { p.el.remove(); this.pops.splice(this.pops.indexOf(p), 1); } else this.place(p); } this.rail.classList.toggle('duck', !!document.querySelector('#radio.on')); }
+  always(dt: number): void { for (const p of [...this.pops]) { p.t += dt; if (p.t >= p.life) { p.el.remove(); this.pops.splice(this.pops.indexOf(p), 1); } else this.place(p); } const air = !!document.querySelector('#radio.on'); this.rail.classList.toggle('duck', air); this.panel.classList.toggle('duck', air); }
   update(dt: number): void {
     this.t += dt; if (this.sayLeft > 0 && (this.sayLeft -= dt) <= 0) this.say.classList.remove('on'); this.kick = Math.max(0, this.kick - dt * 3); this.panel.style.transform = this.kick ? `rotate(${(Math.sin(this.kick * 20) * this.kick * 6).toFixed(2)}deg) scale(${(1 + this.kick * 0.16).toFixed(3)})` : ''; let slot = 0;
     for (const k of [...this.tickets]) {

@@ -74,7 +74,7 @@ class Kitchen implements GameModule {
     ctx.ui.button('Open the kitchen', () => { veil.remove(); this.begin(next, this.sim); }, 'pink', c).dataset.act = 'open';
   }
   private offer(then: () => void): void {
-    const { ctx } = this, link = ctx.links.link; if (!link || ctx.links.active || this.offered) { then(); return; } this.offered = true; this.mode = 'ask'; this.drop(); ctx.ui.prompt(null); void ctx.ui.sayOne(link.from, 'offer', link.offer); ctx.ui.help(link, then);
+    const { ctx } = this, link = ctx.links.link; if (!link || ctx.links.active || this.offered) { then(); return; } this.offered = true; this.mode = 'ask'; this.drop(); ctx.ui.prompt(null); void ctx.ui.sayOne(link.from, 'offer', link.offer); ctx.ui.help(link, () => { ctx.ui.hush(); then(); });
   }
 
   // ---- fingers ----

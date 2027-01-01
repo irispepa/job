@@ -134,7 +134,7 @@ export class Sim {
     const P = SPOTS[j.spot], goal = j.stand, d = goal - m.x;
     if (m.t < 0) {
       if (Math.abs(d) > 0.03) { const want = Math.sign(d) * Math.min(RULES.speed, Math.sqrt(2 * RULES.accel * Math.abs(d)) * 0.8); m.v += Math.max(-RULES.accel * dt, Math.min(RULES.accel * dt, want - m.v)); const s = m.v * dt; m.x = Math.abs(s) >= Math.abs(d) && Math.sign(s) === Math.sign(d) ? goal : m.x + s; if (Math.abs(goal - m.x) > 0.03) return; }
-      m.x = goal; m.v = 0; m.face = P.face; if (item && item.state === 'fly') return; m.t = 0; if (item) item.state = 'work'; this.emit({ t: 'start', job: j }); return;
+      m.x = goal; m.v = 0; m.face = P.face; if (item && item.state === 'fly') return; m.t = 0; if (item) { item.state = 'work'; item.t = 0; } this.emit({ t: 'start', job: j }); return;
     }
     const a = m.t / j.dur; m.t += dt; const b = m.t / j.dur; j.beats.forEach((q, n) => { if (a < q && b >= q) { this.emit({ t: 'beat', job: j, n }); if (j.verb === 'serve') this.slam(item!); } });
     if (m.t < j.dur) return; m.job = null; this.emit({ t: 'finish', job: j });

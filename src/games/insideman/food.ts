@@ -71,12 +71,12 @@ export const forgetFood = (): void => { for (const g of cache.values()) g.dispos
 
 /** Pick the look from the rules. `k` is the kitchen timer setting. */
 export function lookOf(i: Item, k: number): Look {
-  const s = MENU[i.recipe].steps[i.step], off = i.state === 'held' || i.state === 'fly' || i.state === 'wait', r = i.recipe;
+  const s = MENU[i.recipe].steps[i.step], r = i.recipe;
   if (i.state === 'burnt') return 'burnt'; if (i.spot === 'pass') return 'served';
   if (i.state === 'held' && i.hot) return cookPhase(i, k) === 'smoke' ? 'smoke' : 'bowl';
   if (s?.cook && (i.state === 'cook' || i.state === 'work')) { const p = cookPhase(i, k); return p === 'raw' ? (i.cook > s.cook * 0.5 ? 'half' : 'pale') : p === 'gold' || p === 'done' ? 'done' : p === 'smoke' ? 'smoke' : 'burnt'; }
-  if (!s) return r === 'tower' ? 'dressed' : r === 'pudding' ? 'lit' : 'bowl'; if (i.step === 0) return 'raw'; void off;
-  return r === 'soup' || r === 'lasagna' ? 'cut' : r === 'pudding' ? (i.state === 'work' ? 'dressed' : 'bowl') : 'bowl';
+  if (!s) return r === 'tower' ? 'dressed' : r === 'pudding' ? 'lit' : 'bowl'; if (i.step === 0) return i.state === 'work' && (r === 'soup' || r === 'lasagna') && i.t > 0.34 ? 'cut' : 'raw';
+  if (r === 'tower' && i.state === 'work' && i.t > 0.3) return 'dressed'; return r === 'soup' || r === 'lasagna' ? 'cut' : r === 'pudding' ? (i.state === 'work' ? 'dressed' : 'bowl') : 'bowl';
 }
 
 export const plateGeo = (): G => join([part(lathe([[0, 0], [0.19, 0], [0.21, 0.012], [0.33, 0.045], [0.345, 0.055], [0.33, 0.062], [0.2, 0.03], [0, 0.026]], 32, 0), P.white, FIN.gloss), part(ring(0.318, 0.011, 32, 5).rotateX(Math.PI / 2), P.glaze, FIN.gloss, { at: [0, 0.056, 0] })]);
