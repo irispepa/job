@@ -67,7 +67,7 @@ export interface Cut {
 export const bendAt = (main: Path, c: Cut): number => Math.sign(main.k[Math.floor(c.a + 20)]) || 1;
 export function makeCut(main: Path, id: string, from: string, to: string, gate: boolean, w: number): Cut {
   const a = main.zone(from).from, b = main.zone(to).to, A = main.at(a), B = main.at(b), gap = Math.hypot(B.x - A.x, B.z - A.z), h = Math.atan2(A.z - B.z, B.x - A.x), start = { x: A.x - Math.cos(h) * LAP, y: A.y, z: A.z + Math.sin(h) * LAP, h }, wide = A.w;
-  const path = new Path([{ len: LAP + 2, w: wide, road: A.road }, { len: 12, w, road: w }, { len: Math.round(gap) - 28, w, road: w, tag: 'inside', rise: B.y - A.y }, { len: 14, w: w + 1, road: w }, { len: LAP, w: B.w, road: B.road }], start); return { id, path, a, b, gate, w };
+  const path = new Path([{ len: LAP + 2, w: wide, road: A.road }, { len: 12, w, road: w }, { len: Math.round(gap) - 28, w, road: w, tag: 'inside', rise: B.y - A.y }, { len: 14, w: w + 1, road: w }, { len: LAP, w: 11, road: 7 }], start); return { id, path, a, b, gate, w };
 }
 /** How far along the main road a spot inside a cut counts as. */
 export function cutProgress(c: Cut, s: number): number { const L = c.path.length; return s < LAP ? c.a - LAP + s : s > L - LAP ? c.b + s - (L - LAP) : lerp(c.a, c.b, (s - LAP) / (L - 2 * LAP)); }
