@@ -109,6 +109,7 @@ const lookout: CrewDef = {
     k.put('head', pill(0.026, 0.075, 10), '#4c2a1a', FIN.skin, { at: [0, 0.105, 0.172], rot: [-0.2, 0, 0] });
     // flop of hair, mostly over one eye
     k.put('head', ball(0.19, 20), hair, FIN.matte, { at: [0, 0.23, -0.03], scale: [1.04, 0.9, 1] });
+    k.put('head', ball(0.187, 18), hair, FIN.matte, { at: [0, 0.16, -0.068], scale: [0.985, 1.06, 0.82] }); // the back, which the Lookout has never checked
     for (let i = 0; i < 7; i++) { const a = -1.0 + i * 0.3; k.put('head', lathe([[0, 0], [0.036, 0.03], [0.046, 0.1], [0.022, 0.2], [0, 0.235]], 10), hair, FIN.matte, { at: [Math.sin(a) * 0.13, 0.37, Math.cos(a) * 0.1], rot: [Math.PI - 0.62 * Math.cos(a), 0, Math.sin(a) * 0.85 + 0.16], scale: [1.1, 0.66 + (i > 3 ? 0.3 : 0), 0.7] }); }
     // headphones bigger than the plan
     k.put('head', ring(0.212, 0.022, 24, 8, Math.PI), P.cream, FIN.vinyl, { at: [0, 0.19, -0.02] });

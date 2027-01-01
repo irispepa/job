@@ -6,9 +6,9 @@ Read this first if you are picking the work up. The brief is `prompt.md` (sectio
 | Step | State |
 |---|---|
 | 1 Foundation | Done |
-| 2 Rough pass, five games | Running. Order: Muscle + Safecracker, then Driver + Inside Man, then Lookout. Two at a time at most. Each on branch `game/<id>` in its own worktree, editing only `src/games/<id>/` and its tests |
-| 3 Integrate | To do |
-| 4 Finish pass | To do |
+| 2 Rough pass, five games | Done. Order: Muscle + Safecracker, then Driver + Inside Man, then Lookout. Two at a time at most. Each on branch `game/<id>` in its own worktree, editing only `src/games/<id>/` and its tests |
+| 3 Integrate | Done up to the Final Job: `tests/e2e/path.spec.ts` plays fresh save to the Final Job's door, with a reload |
+| 4 Finish pass | Running: Final Job on `game/finale`, balance fixes on `polish/balance`. Then hideout, characters, whole-game look and sound |
 | 5 Review, twice | To do |
 
 ## In flight
@@ -20,7 +20,7 @@ Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was c
 | Muscle | `game/muscle` | Merged to `main` |
 | Driver | `game/driver` | Merged to `main` |
 | Inside Man | `game/insideman` | Merged to `main` |
-| Lookout | `game/lookout` | Being built |
+| Lookout | `game/lookout` | Merged to `main` |
 | Final Job | `game/finale` | Being built in `src/finale/` |
 
 ## Decisions
@@ -40,6 +40,7 @@ Jan 1, 06:45: the 5-hour limit stopped both builders at about 04:45. Their work 
 - Muscle: the turret room causes nearly all losses without help; the first two rooms cause none.
 - Driver: help makes no measurable difference in chase 1 (86% either way), only chase 2 (80% to 94%). Tyre smoke looks like popcorn. Hugging a wall fills the view with shopfront.
 - Inside Man: at 340 px height the speech bubble hides most of the pans. Sound levels unheard.
+- Lookout: simulated 6 to 7 minutes to win against a brief of 8 to 12. The inspector fight is about 70 seconds, a little long.
 - Checkpoints live in `notes['<game>.checkpoint']`. "Start over" in the pause menu clears it; retry after a loss keeps it.
 
 ## Cut or simplified
