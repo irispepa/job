@@ -15,7 +15,7 @@ export type By = 'hug' | 'stamp' | 'shove' | 'turret' | 'charge' | 'slam';
 export interface Robot {
   id: number; type: RobotType; x: number; z: number; yaw: number; vx: number; vz: number; r: number; h: number; hp: number; max: number; tray: number;
   state: RobotState; t: number; cd: number; side: number; sideT: number; seen: number; /** Locked direction of an attack. */ dir: number; move: Move; hitYet: boolean; stun: number; exit: number;
-  /** Seconds spent unable to get round something low, and whether the next attack goes over it. */ jam: number; leap: boolean; px: number; pz: number;
+  /** Seconds spent unable to get round something low, and whether the next attack goes over it. */ jam: number; leap: boolean; px: number; pz: number; gauge: number;
   /** Boss only. */ phase: number; plan: Move[]; shots: number; tx: number; tz: number; y: number;
 }
 export interface Mash { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; live: boolean; id: number }
@@ -92,7 +92,7 @@ export class Sim {
 
   private spawn(s: Spawn): Robot {
     const S = SPEC[s.type], H = s.hatch === undefined ? null : ROOMS[this.room].hatches[s.hatch], [x, z] = s.at ?? [H!.x + H!.dir * 0.5, H!.z];
-    const r: Robot = { id: this.ids++, type: s.type, x, z, yaw: H ? (H.dir * Math.PI) / 2 : s.yaw ?? 0, vx: 0, vz: 0, r: S.r, h: S.h, hp: S.hp, max: S.hp, tray: S.tray, state: H ? 'arrive' : s.type === 'boss' ? 'intro' : 'idle', t: 0, cd: this.rng.range(0.4, 1.4), side: this.rng.sign(), sideT: this.rng.range(0.8, 2), seen: 0, dir: 0, move: 'hug', hitYet: false, stun: 0, jam: 0, leap: false, px: x, pz: z, exit: H ? H.x + H.dir * 1.85 : 0, phase: 1, plan: [], shots: 0, tx: 0, tz: 0, y: 0 };
+    const r: Robot = { id: this.ids++, type: s.type, x, z, yaw: H ? (H.dir * Math.PI) / 2 : s.yaw ?? 0, vx: 0, vz: 0, r: S.r, h: S.h, hp: S.hp, max: S.hp, tray: S.tray, state: H ? 'arrive' : s.type === 'boss' ? 'intro' : 'idle', t: 0, cd: this.rng.range(0.4, 1.4), side: this.rng.sign(), sideT: this.rng.range(0.8, 2), seen: 0, dir: 0, move: 'hug', hitYet: false, stun: 0, jam: 0, leap: false, px: x, pz: z, gauge: 0, exit: H ? H.x + H.dir * 1.85 : 0, phase: 1, plan: [], shots: 0, tx: 0, tz: 0, y: 0 };
     this.robots.push(r); if (r.type === 'boss') this.boss = r; this.emit({ t: 'spawn', id: r.id, type: r.type, hatch: s.hatch ?? -1 }); return r;
   }
   sees(x: number, z: number, tx: number, tz: number): boolean { return clear(x, z, tx, tz, this.solids, 1.4); }
@@ -214,7 +214,7 @@ export class Sim {
       const see = this.sees(r.x, r.z, p.x, p.z), stop = Math.min(d * 0.9, r.r + 0.55), straight = d < 9 && see && clear(r.x, r.z, p.x - (dx / d) * stop, p.z - (dz / d) * stop, this.solids, 0, r.r + 0.02); // room to reach you, not to stand where you stand
       r.seen = see ? r.seen + DT : 0;
       const toward = (k: number): void => { if (straight) { gx = (dx / d) * k; gz = (dz / d) * k; } else { const far = (r.type === 'bouncer' ? this.wide : this.nav).step(r.x, r.z, this.out), lost = far > 60000; gx = (lost ? dx / d : this.out.x) * k; gz = (lost ? dz / d : this.out.z) * k; } };
-      r.jam = !straight && see && d < 4.2 && Math.hypot(r.x - r.px, r.z - r.pz) < 0.3 * DT ? r.jam + DT : Math.max(0, r.jam - DT * 2); r.px = r.x; r.pz = r.z;
+      if ((r.gauge += DT) >= 0.5) { r.jam = !straight && d < (see ? 4.2 : 2.6) && Math.hypot(r.x - r.px, r.z - r.pz) < 0.3 ? r.jam + r.gauge : 0; r.gauge = 0; r.px = r.x; r.pz = r.z; } // over half a second, so jittering on the spot counts as stuck
       if ((r.sideT -= DT) <= 0) { r.sideT = this.rng.range(1, 2.4); r.side = -r.side; }
       if (r.type === 'usher') {
         if (!see || d > 9) toward(1); else if (d < 4.6) { gx = -dx / d; gz = -dz / d; } else { gx = (-dz / d) * r.side * 0.75; gz = (dx / d) * r.side * 0.75; if (d > 7.5) { gx += (dx / d) * 0.4; gz += (dz / d) * 0.4; } }

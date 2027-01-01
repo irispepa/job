@@ -19,7 +19,7 @@ export class Feel {
   /** World-size of the scene, so a kick reads the same in a tiny diorama and a big city. */
   scale = 1;
 
-  constructor(private readonly stage: Stage) {}
+  constructor(private readonly stage: Stage, private readonly strength: () => number = () => 1) {}
 
   /** Hold the game still for 3 to 6 frames on a hit. Longest request wins. */
   freeze(frames: number): void { this.freezeFrames = Math.max(this.freezeFrames, frames); }
@@ -52,13 +52,13 @@ export class Feel {
   /** Called around rendering only, so games always see their own clean camera. */
   apply(cam: THREE.Camera): void {
     this.savedPos.copy(cam.position); this.savedRot.copy(cam.quaternion);
-    const s = this.trauma * this.trauma, t = this.time * 24;
-    this.e.set(this.pitch.x + noise(t, 1) * 0.045 * s, this.yaw.x + noise(t, 2) * 0.045 * s, this.roll.x + noise(t, 3) * 0.06 * s);
+    const a = this.strength(), s = this.trauma * this.trauma * a, t = this.time * 24;
+    this.e.set(this.pitch.x * a + noise(t, 1) * 0.045 * s, this.yaw.x * a + noise(t, 2) * 0.045 * s, this.roll.x * a + noise(t, 3) * 0.06 * s);
     cam.quaternion.multiply(this.q.setFromEuler(this.e));
-    this.v.set(noise(t, 4) * 0.12 * s, noise(t, 5) * 0.12 * s, this.push.x).multiplyScalar(this.scale).applyQuaternion(cam.quaternion);
+    this.v.set(noise(t, 4) * 0.12 * s, noise(t, 5) * 0.12 * s, this.push.x * a).multiplyScalar(this.scale).applyQuaternion(cam.quaternion);
     cam.position.add(this.v);
     const p = cam as THREE.PerspectiveCamera;
-    if (p.isPerspectiveCamera) { this.savedFov = p.fov; if (Math.abs(this.lens.x) > 0.01) { p.fov += this.lens.x; p.updateProjectionMatrix(); } }
+    if (p.isPerspectiveCamera) { this.savedFov = p.fov; if (Math.abs(this.lens.x * a) > 0.01) { p.fov += this.lens.x * a; p.updateProjectionMatrix(); } }
     cam.updateMatrixWorld();
   }
   restore(cam: THREE.Camera): void {

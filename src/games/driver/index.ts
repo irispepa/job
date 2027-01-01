@@ -36,7 +36,7 @@ class Driver implements GameModule {
   // camera
   private yaw = 0; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private camY = 0; /** How far the camera leans off the wall the van is rubbing along, signed like `d`. */ private hug = 0; private fov = 60; private tilt = 0; private swing = new Spring(0, 0, 46, 10); private low = new Spring(0, 0, 46, 11); private slow = 1; private slowFor = 0; private slowTo = 1;
   private hud!: Hud; private engine: LoopHandle | null = null; private screech: LoopHandle | null = null; private siren: LoopHandle | null = null; private wind: LoopHandle | null = null; private rev = 0.8; private smokeT = 0;
-  private sum = { top: 0, knocked: 0, near: 0, laws: 0, stands: 0 }; private asked = false; private chat = 9; private lawSay = 4; private nextPop = 0; private standsSeen = 0; private mishap: Mishap | null = null; private bot: { on: boolean; mind: Thumb } = { on: false, mind: new Thumb(3, 0.75) }; private paused = false; private ended = false; private next: City | null = null; private copKeep = false;
+  private sum = { top: 0, knocked: 0, near: 0, laws: 0, stands: 0 }; private asked = false; private driftAsk = 0; private chat = 9; private lawSay = 4; private nextPop = 0; private standsSeen = 0; private mishap: Mishap | null = null; private bot: { on: boolean; mind: Thumb } = { on: false, mind: new Thumb(3, 0.75) }; private paused = false; private ended = false; private next: City | null = null; private copKeep = false;
 
   // ---- setting up ----
   async mount(ctx: GameContext): Promise<void> {
@@ -71,7 +71,7 @@ class Driver implements GameModule {
     this.clock += dt; this.t += dt; this.time.update(dt); if (this.slowFor > 0) { this.slowFor -= dt; this.slow = damp(this.slow, this.slowTo, 30, dt); } else this.slow = damp(this.slow, 1, 5.5, dt); if (this.slow > 0.985) this.slow = 1;
     if (this.bot.on) this.botStep(); if (this.phase === 'ask') { this.shake(dt); return; } if (this.phase === 'crash') return this.crashing(dt); if (this.phase === 'park') return this.parking(dt); if (this.phase === 'away') return this.departing(dt); if (this.phase === 'end') return this.loiter(dt);
     const S = this.sim, v = S.van, h = this.hands, sd = dt * this.slow; S.step(sd, this.phase === 'intro' ? { steer: h.steer * 0.5, drift: false } : this.cine ? { steer: 0, drift: S.van.drifting } : h); this.hear(); if (this.phase !== 'intro' && this.phase !== 'chase') return;
-    if (this.phase === 'intro') { S.gap = Math.max(S.gap, 15 + this.t * 17); if (this.t > 0.75) { this.swing.target = 0; this.low.target = 0; } if (this.t > 1.9) { this.phase = 'chase'; this.hud.show(true); this.teach('steer'); } }
+    if (this.phase === 'intro') { S.gap = Math.max(S.gap, 15 + this.t * 17); if (this.t > 0.75) { this.swing.target = 0; this.low.target = 0; } if (this.t > 1.9) { this.phase = 'chase'; this.hud.show(true); this.ctx.ui.toast(this.chase ? 'Lose them for good!' : 'Lose the law!', 2.2); this.teach('steer'); } }
     this.lessons(dt); this.clutter.eye.copy(this.ctx.camera.position); this.clutter.update(sd); this.van.update(sd, v, this.clutter); this.law(sd); this.gateWork(dt); this.smoke(sd); this.place(dt); this.chatter(dt); this.noise(dt); this.hud.update(dt, S.gap, S.prog / S.map.finish, stageOf(v.hp), clamp(v.charge / 1.25), v.drifting, this.steerBy ? this.steerBy.x : null, this.steerBy?.y ?? 0, this.base);
   }
   always(dt: number): void { const sd = this.phase === 'ask' ? 0 : dt * (this.ctx.feel.freezeFrames > 0 ? 0.12 : this.slow); this.fx.update(sd); this.reek?.update(sd, this.ctx.camera.position); }
@@ -121,8 +121,8 @@ class Driver implements GameModule {
   private teach(k: 'steer' | 'drift' | 'release' | 'box'): void { const { save, ui } = this.ctx; if (k !== 'box' && save.hasSeen(`driver.${k}`)) return; ui.prompt(PROMPTS[k]); }
   private learned(k: string): void { const { save, ui } = this.ctx; if (!save.hasSeen(`driver.${k}`)) save.markSeen(`driver.${k}`); ui.prompt(null); }
   private lessons(dt: number): void {
-    const { save } = this.ctx, S = this.sim, v = S.van; if (this.phase !== 'chase') return; if (!save.hasSeen('driver.steer')) { if (Math.abs(v.steer) > 0.25) this.taught.steer += dt; if (this.taught.steer > 0.5) this.learned('steer'); return; }
-    if (!save.hasSeen('driver.drift')) { if (v.drifting) { this.learned('drift'); this.teach('release'); } else if (Math.abs(S.path.at(v.s + 26).k) > 0.012) this.teach('drift'); } else if (!save.hasSeen('driver.release')) { if (v.boost > 0.2) this.learned('release'); else if (v.drifting) this.teach('release'); }
+    const { save } = this.ctx, S = this.sim, v = S.van; if (this.phase !== 'chase') return; if (this.cine) { this.ctx.ui.prompt(null); return; } if (!save.hasSeen('driver.steer')) { this.teach('steer'); if (Math.abs(v.steer) > 0.25) this.taught.steer += dt; if (this.taught.steer > 0.5) this.learned('steer'); return; }
+    if (!save.hasSeen('driver.drift')) { if (v.drifting) { this.learned('drift'); this.teach('release'); } else if (Math.abs(S.path.at(v.s + 26).k) > 0.012) this.teach('drift'); if ((this.driftAsk += dt) > 22) this.learned('drift'); } else if (!save.hasSeen('driver.release')) { if (v.boost > 0.2) this.learned('release'); else if (v.drifting) this.teach('release'); }
   }
 
   // ---- the law, drawn ----

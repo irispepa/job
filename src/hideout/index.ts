@@ -20,7 +20,7 @@ import { linkFrom, linkInto } from '../links/links';
 import { h, ICON } from '../ui/ui';
 import { settingsSheet } from '../ui/settings';
 import { bigSafe, dressHideout, vanGeometry, vanSign } from './room';
-import { AFTER, ALL_DONE, BICKER, ON_TAP, SAFE_LINES } from './lines';
+import { AFTER, ALL_DONE, BICKER, ON_TAP, SAFE_LINES, SETTLED } from './lines';
 import { nextJob, suggestion } from '../core/route';
 import { planBoard, tuningMenu, wardrobe } from './overlays';
 import './hideout.css';
@@ -39,7 +39,7 @@ class Hideout implements GameModule {
   private safe!: ReturnType<typeof bigSafe>; private bicker!: Bag<(typeof BICKER)[number]>; private safeTalk!: Bag<(typeof SAFE_LINES)[number]>; private nextBtn!: HTMLElement; private board!: THREE.Mesh; private ray = new THREE.Raycaster(); private chat = 0;
 
   async mount(ctx: GameContext): Promise<void> {
-    this.ctx = ctx; const { scene, save } = ctx; this.portraits = new Portraits(ctx.stage, save); this.bicker = new Bag(BICKER, ctx.rng); this.safeTalk = new Bag(SAFE_LINES, ctx.rng);
+    this.ctx = ctx; const { scene, save } = ctx; this.portraits = new Portraits(ctx.stage, save); this.bicker = new Bag(save.data.finaleDone ? SETTLED : BICKER, ctx.rng); this.safeTalk = new Bag(SAFE_LINES, ctx.rng);
     const rig = new LightRig(scene, ctx.stage, { key: '#ffdcae', keyPower: 2.3, keyFrom: [2.5, 7, 5], sky: '#ffdcc8', ground: '#8a4a78', fill: 1.05, haze: '#5a3352', hazeNear: 9, hazeFar: 30, shadowSize: 6.5, environment: 0.5 }); rig.follow(0, 0, 0);
     const s = new Scenery({ sky: '#e8c6d8', ground: '#8e5570', power: 0.42, bounce: 0.6, bounceColor: '#b06a72', reach: 2.2 }), { board } = dressHideout(s, save.data.finaleDone); this.board = board; s.contact(3.75, 0, -1.3, 4.3, 1.9, 1.15); s.contact(1.35, 0, -2.75, 2.2, 1.3, 1.1);
     s.occluders.add(new THREE.Box3(new THREE.Vector3(1.8, 0.3, -2.3), new THREE.Vector3(5.6, 2.1, -0.4))); s.occluders.add(new THREE.Box3(new THREE.Vector3(0.25, 0, -3.4), new THREE.Vector3(2.45, 2.4, -2.1))); scene.add(await s.build(ctx.progress));
@@ -64,7 +64,7 @@ class Hideout implements GameModule {
   private hud(): void {
     const { ui, save } = this.ctx; ui.clear(); this.tags.clear(); this.card = this.overlay = null; this.bubble = null;
     const t = h('div', 'hide-title big', 'The Job', ui.layer); t.addEventListener('click', () => { const now = performance.now(); this.taps = now - this.tapAt < 700 ? this.taps + 1 : 1; this.tapAt = now; if (this.taps >= 5) { this.taps = 0; tuningMenu(this.ctx, () => { this.drawBoard(); this.hud(); }); } });
-    const top = h('div', 'hide-top', '', ui.layer); h('div', 'cash', `$${save.data.cash}`, top); ui.round(ICON.board, 'The Plan', () => this.openPlan(), top); ui.round(ICON.hanger, 'Outfits', () => this.openWardrobe(), top); ui.round(ICON.gear, 'Settings', () => settingsSheet(ui, save, this.ctx.audio, true, () => this.ctx.goTo('hideout')), top);
+    const top = h('div', 'hide-top', '', ui.layer); h('div', 'cash', `$${save.data.cash.toLocaleString('en-US')}`, top); ui.round(ICON.board, 'The Plan', () => this.openPlan(), top); ui.round(ICON.hanger, 'Outfits', () => this.openWardrobe(), top); ui.round(ICON.gear, 'Settings', () => settingsSheet(ui, save, this.ctx.audio, true, () => this.ctx.goTo('hideout')), top);
     const next = suggestion(save.data), errand = save.data.tripTo === next ? save.data.returnTo : null; for (const id of ORDER) this.tags.set(id, h('div', `nametag${save.data.won[id] ? ' done' : ''}${next === id ? ' next' : ''}`, CREW[id].role.replace('The ', ''), ui.layer));
     this.nextBtn = h('div', 'hide-next', '', ui.layer); const b = next ? ui.button(`${errand ? `Get help for ${CREW[errand].role}` : `${save.wins ? 'Next job' : 'Start here'}: ${CREW[next].role}`}`, () => this.pick(next), 'pink', this.nextBtn) : ui.button(save.data.finaleDone ? 'Open the safe again' : 'The Final Job', () => this.ctx.goTo('finale'), 'pink', this.nextBtn); b.dataset.act = 'next';
   }

@@ -169,7 +169,8 @@ class Safecracker implements GameModule {
   private startDrag(v: PieceView): void { this.dragging = true; this.over = null; this.laser.show(this.puzzle.preview(v.piece.id, null), this.puzzle.trace); if (v.piece.face && this.ctx.rng.chance(0.45)) this.botSay(this.ctx.ui.draw('bot.lift', ROBOT.lift), v); }
   /** The piece rides above the thumb so it can be seen, and the light shows where it would go. */
   private carry(t: Touch): void {
-    const v = this.held!; this.toBoard(t.x, t.y, 0.9, G2); const rise = smooth(clamp((t.travel - 8) / 50)); v.goal.set(G2.x + this.grabAt.x * (1 - rise), G2.y + this.grabAt.y * (1 - rise) + 0.72 * rise); const to = this.dropTarget(v.goal.x, v.goal.y, v);
+    const v = this.held!; this.toBoard(t.x, t.y, 0.9, G2); const rise = smooth(clamp((t.travel - 8) / 50)); v.goal.set(G2.x + this.grabAt.x * (1 - rise), G2.y + this.grabAt.y * (1 - rise) + 0.72 * rise); const to = this.dropTarget(v.goal.x, v.goal.y, v) ?? this.dropTarget(G2.x, G2.y, v); // the mirror rides above the thumb, but a thumb on a ring means that ring
+   
     if (to !== this.over) { this.over = to; const L = this.ctx.audio; if (to !== null && to !== TRAY) { L.play('tick', { gain: 0.5, rate: 1.1 }); this.ringAt.set(cellX(to), cellY(to)); } this.laser.show(this.puzzle.preview(v.piece.id, to), this.puzzle.trace); } this.ringWant = this.over !== null && this.over !== TRAY ? 1 : 0;
   }
   private dropTarget(x: number, y: number, v: PieceView): number | null { if (x > 3.72) return TRAY; let best = 0.82, to: number | null = null; for (const s of this.puzzle.level.sockets) { const d = Math.hypot(cellX(s) - x, cellY(s) - y) - (s === this.over ? 0.16 : 0); if (d < best) { best = d; to = s; } } void v; return to; }

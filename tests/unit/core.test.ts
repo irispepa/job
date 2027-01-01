@@ -5,7 +5,7 @@ import { LINKS, LINK_IDS, linkFrom, linkInto } from '../../src/links/links';
 import { Links } from '../../src/links/registry';
 import { COMBINATION, DIGITS, ORDER } from '../../src/core/combination';
 import { Bag, Rng } from '../../src/core/rng';
-import { AFTER, ALL_DONE, BICKER, ON_TAP, SAFE_LINES } from '../../src/hideout/lines';
+import { AFTER, ALL_DONE, BICKER, ON_TAP, SAFE_LINES, SETTLED } from '../../src/hideout/lines';
 import { nextJob } from '../../src/core/route';
 import { syllables } from '../../src/audio/voice';
 import { render } from '../../src/audio/synth';
@@ -29,7 +29,7 @@ describe('combination', () => {
   it('always suggests exactly one unfinished job', () => { const won = freshSave().won; for (let i = 0; i < 5; i++) { const n = nextJob(won)!; expect(won[n]).toBe(false); won[n] = true; } expect(nextJob(won)).toBeNull(); });
 });
 describe('writing', () => {
-  const all = [...BICKER.flat(), ...SAFE_LINES.flat(), ...ALL_DONE].map((l) => l[1]).concat(Object.values(AFTER).flatMap((a) => [...a.won, ...a.lost]), Object.values(ON_TAP).flat(), LINK_IDS.flatMap((i) => [...LINKS[i].offer, ...LINKS[i].active]));
+  const all = [...BICKER.flat(), ...SETTLED.flat(), ...SAFE_LINES.flat(), ...ALL_DONE].map((l) => l[1]).concat(Object.values(AFTER).flatMap((a) => [...a.won, ...a.lost]), Object.values(ON_TAP).flat(), LINK_IDS.flatMap((i) => [...LINKS[i].offer, ...LINKS[i].active]));
   it.each(all)('is 12 words or fewer: %s', (l) => expect(words(l)).toBeLessThanOrEqual(12));
 });
 describe('random and sound', () => {

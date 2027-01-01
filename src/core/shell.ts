@@ -41,7 +41,7 @@ export class Shell {
   constructor(private readonly root: HTMLElement) {
     const canvas = h('canvas', '', '', root); canvas.id = 'view';
     this.save = new Save(safeStorage()); this.tuning = loadTuning(); this.links = new Links(this.save);
-    this.stage = new Stage(canvas); this.input = new Input(canvas); this.feel = new Feel(this.stage);
+    this.stage = new Stage(canvas); this.input = new Input(canvas); this.feel = new Feel(this.stage, () => this.save.data.settings.shake);
     this.audio = new Audio(() => this.save.data.settings); this.ui = new Ui(root, this.audio); this.portraits = new Portraits(this.stage, this.save);
     this.ui.portrait = (w) => this.portraits.get(w); this.ui.onHelp = (l) => this.followLink(l);
     this.pauseBtn = this.ui.round(ICON.pause, 'Pause', () => this.openPause(), this.ui.root); this.pauseBtn.id = 'pause';

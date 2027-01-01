@@ -19,3 +19,7 @@ test('portrait shows the turn-your-phone screen and comes back', async ({ page }
 test('pause menu can retry and leave', async ({ page }) => {
   const errors = await open(page); await page.evaluate(() => void window.__game!.go('driver')); await settle(page, 'driver'); await page.getByLabel('Pause').click(); await act(page, 'restart'); await expect(page.locator('[data-act="restart"]')).toContainText('again'); await act(page, 'restart'); await settle(page, 'driver'); await page.getByLabel('Pause').click(); await page.locator('.sheet').getByText('Hideout').click(); await settle(page, 'hideout'); clean(errors);
 });
+test('buying takes two taps, and what you buy is worn and kept', async ({ page }) => {
+  const errors = await open(page); await page.evaluate(() => window.__game!.save.change((d) => { d.cash = 500; })); await page.getByLabel('Outfits').click(); const cone = page.locator('[data-item="hat.cone"]'); await cone.click(); await expect(cone).toContainText('Buy for $100?'); expect(await page.evaluate(() => window.__game!.save.data.cash)).toBe(500);
+  await cone.click(); await expect(cone).toContainText('Wearing'); await page.reload(); await page.waitForFunction(() => !!window.__game); await page.evaluate(() => window.__game!.manual(true)); await settle(page); expect(await page.evaluate(() => { const d = window.__game!.save.data; return [d.cash, d.owned, d.worn.muscle.hat]; })).toEqual([400, ['hat.cone'], 'cone']); clean(errors);
+});

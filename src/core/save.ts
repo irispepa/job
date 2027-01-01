@@ -4,7 +4,7 @@ import { LINK_IDS, type LinkId } from '../links/links';
 export const SAVE_VERSION = 1;
 const KEY = 'the-job.save';
 
-export interface Settings { sound: number; music: number; look: number }
+export interface Settings { sound: number; music: number; look: number; /** Camera shake and kick, 0 to 1. */ shake: number }
 export interface Worn { outfit: string; hat: string | null }
 
 export interface SaveData {
@@ -33,6 +33,8 @@ export interface SaveData {
   notes: Record<string, number>;
 }
 
+/** People who ask their phone for less motion get less of ours. */
+const calm = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const each = <T>(make: () => T): Record<GameId, T> => Object.fromEntries(GAME_IDS.map((id) => [id, make()])) as Record<GameId, T>;
 
 export const freshSave = (): SaveData => ({
@@ -40,7 +42,7 @@ export const freshSave = (): SaveData => ({
   won: each(() => false), plays: each(() => 0), losses: each(() => 0), best: each(() => 0),
   favors: [], seen: [], cash: 0, earned: 0, owned: [],
   worn: each(() => ({ outfit: 'default', hat: null })),
-  settings: { sound: 0.9, music: 0.6, look: 1 },
+  settings: { sound: 0.9, music: 0.6, look: 1, shake: calm() ? 0.25 : 1 },
   last: null, returnTo: null, tripTo: null, trail: [], finaleDone: false, notes: {},
 });
 

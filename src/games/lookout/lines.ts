@@ -48,7 +48,7 @@ export const REVIEWS: Array<[number, string]> = [
 ];
 export const QUIT = ['{w} HAS RESIGNED', '{w} HAS LEFT THE CHAT', '{w} HAS HANDED IN A NOTE', '{w} WOULD LIKE A WORD', '{w} IS WORKING FOR NAN NOW'];
 export const RESULT = {
-  won: { heads: ['Inspector, inspected', 'James was spotless', 'You own a civil servant', 'Beaten in a layby'], quips: ['The inspector owes you one. He is still crying.', 'You have his number. It is mostly sobbing.', 'Nothing happened on the cameras. You checked with nobody.', 'Your thumb has been promoted.'] },
+  won: { heads: ['Inspector, inspected', 'James was spotless', 'You own a civil servant', 'Defeated him in a layby'], quips: ['The inspector owes you one. He is still crying.', 'You have his number. It is mostly sobbing.', 'Nothing happened on the cameras. You checked with nobody.', 'Your thumb has been promoted.'] },
   lost: { heads: ['Everybody quit', 'Unfit to manage', 'Closed by the inspector', 'One star. Would not.'], quips: ['{a} and {b} have formed a union.', '{a} left first. {b} held the door.', '{a} asks that you stop calling.', 'Your whole team left. {b} took the biscuits.'] },
 };
 /** Everything spoken or read, for the length test. */

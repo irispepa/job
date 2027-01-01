@@ -94,7 +94,7 @@ export class Phone {
     if (!this.dirty) return false; this.dirty = false; const { pad } = this; pad.hits = [];
     switch (this.mode) {
       case 'title': this.title(); break;
-      case 'walk': this.walk.draw(); pad.area('staff', 3, 3, 88, 33, () => this.openStaff()); break;
+      case 'walk': this.walk.draw(); pad.area('staff', 3, 3, 54, 30, () => this.openStaff()); break;
       case 'note': { this.walk.draw(); const n = this.note!, k = ease.back(clamp(n.t / 0.22)), y = SH - 48 * k; pad.paper(6, y, SW - 12, 44); pad.words(n.s.slice(0, Math.floor(n.t * 90)), 16, y + 9, SW - 46); if (n.t > 0.5) this.nib(y + 30); break; }
       case 'talk': this.walk.draw(); this.drawChat(); break;
       case 'fight': this.fight!.draw(); break;

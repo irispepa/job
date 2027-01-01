@@ -12,6 +12,7 @@ export function settingsSheet(ui: Ui, save: Save, audio: Audio, canReset: boolea
   const veil = h('div', 'veil', '', ui.root), s = h('div', 'card sheet', '<h2 class="big">Settings</h2>', veil); s.style.width = '460px'; const S = save.data.settings;
   slider(s, 'Sound', 0, 1, S.sound, (v) => { S.sound = v; audio.applySettings(); }, pct).addEventListener('change', () => audio.play('ding'));
   slider(s, 'Music', 0, 1, S.music, (v) => { S.music = v; audio.applySettings(); }, pct); slider(s, 'Look speed', 0.4, 2, S.look, (v) => { S.look = v; }, pct);
+  slider(s, 'Camera shake', 0, 1, S.shake, (v) => { S.shake = v; }, pct);
   const row = h('div', 'row', '', s); ui.button('Done', () => { save.write(); veil.remove(); }, 'pink', row);
   if (canReset) { let armed = false; const b = ui.button('Reset save', () => { if (!armed) { armed = true; b.textContent = 'Really? Tap again'; return; } save.reset(); veil.remove(); onReset?.(); }, 'plain', row); }
 }

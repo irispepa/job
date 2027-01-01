@@ -9,31 +9,10 @@ Read this first if you are picking the work up. The brief is `prompt.md` (sectio
 | 2 Rough pass, five games | Done. Order: Muscle + Safecracker, then Driver + Inside Man, then Lookout. Two at a time at most. Each on branch `game/<id>` in its own worktree, editing only `src/games/<id>/` and its tests |
 | 3 Integrate | Done: `tests/e2e/path.spec.ts` plays fresh save to party and back to the decorated hideout, with a reload |
 | 4 Finish pass | Final Job, balance and hideout done and merged |
-| 5 Review, twice | Round 1 done and fixed (`docs/REVIEW.md`). Round 2 done (`docs/REVIEW-2.md`): both majors fixed, minors under way |
+| 5 Review, twice | Done. Both rounds fixed (`docs/REVIEW.md`, `docs/REVIEW-2.md`) |
 
-## In flight
-Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was cut off, continue from the last commit on that branch using `docs/GAME_BRIEF.md`.
-
-| Game | Branch | State |
-|---|---|---|
-| Safecracker | `game/safecracker` | Merged to `main` |
-| Muscle | `game/muscle` | Merged to `main` |
-| Driver | `game/driver` | Merged to `main` |
-| Inside Man | `game/insideman` | Merged to `main` |
-| Lookout | `game/lookout` | Merged to `main` |
-| Final Job | `game/finale` | Merged to `main` |
-
-## Decisions
-- User approved: npm and Playwright WebKit downloads; commits and pushes to `main` here without asking, no force-push; resuming after usage limits and working right up to them.
-- User said: **sound must follow the silent switch.** `audioSession` is `ambient`.
-- Design phone is iPhone 17 (874x402), plus 874x340 for the WebKit landscape-launch bug (336512). No `status-bar-style` meta, so the lost band shows page colour at the top and nothing is cut off.
-- Remote uses SSH because the GitHub CLI token cannot push workflow files. Pages was already on with Actions as source.
-- Name is "The Job". Only runtime dependency is three.js.
-- Board order and suggested route are the same: Muscle 1, Safecracker 2, Driver 0, Lookout 2, Inside Man 7. Each helps the next, and the Inside Man helps the Muscle.
-- Tone curve is Khronos neutral, in our own small post chain (`src/core/stage.ts`). Characters are one rigid-skinned mesh per head and body.
-- `.claude/` stays out of the public repo.
-
-Jan 1, 06:45: the 5-hour limit stopped both builders at about 04:45. Their work was committed as snapshots and both were resumed.
+## Next step
+Nothing is in flight. All five games, the Final Job and both reviews are merged and live. Waiting for the owner to play it on a phone: feel, sound and frame rate are the open questions. Use the hidden tuning menu (five taps on the hideout title) and bring its copied values back into `src/core/tuning.ts`.
 
 ## Measured (bots, 50 seeds unless noted)
 | Game | Win without help | With help |
@@ -54,6 +33,11 @@ Jan 1, 06:45: the 5-hour limit stopped both builders at about 04:45. Their work 
 - Fixed: 1 to 13, 15, and all of 16. Every browser test and picture now runs with the iPhone's notch (62 px sides, 21 px bottom).
 - Finding 6 went deeper than the suggestion: robots could not reach anyone standing near a wall or sofa. They now can, and leap low furniture when jammed. A test holds seven such spots.
 - Left alone: 14 (the suggested route hands over help before each obstacle, so most help cards are seen only by players who wander or go for help early; that is the gentlest route and was kept) and 17 (lengths).
+
+## Round 2 review, what was done
+- Fixed: both majors (helpers speaking each other's lines; the way back from a full circle of help trips), and minors 3 to 15.
+- Added from it: a Camera shake setting, which starts low for people whose phone asks for reduced motion; buying takes two taps; new hideout chatter for after the party.
+- Left for later, in `docs/wishlist.md`: blank walls at the docks in the Driver's second chase, and debris in front of one close-up.
 
 ## Cut or simplified
 - Safes 2 to 6 average about 20 to 60 simulated seconds each, against a brief of 1 to 3 minutes.

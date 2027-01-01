@@ -15,6 +15,16 @@ export const BICKER: Exchange[] = [
   [['insideman', 'When this is over, I want a corner office.'], ['driver', 'When this is over, I want a corner.']],
   [['safecracker', 'SHOULD WE TALK ABOUT THE BIG SAFE?'], ['muscle', 'No.'], ['insideman', 'What safe?']],
 ];
+/** Once the safe is open there is nothing left to guess. */
+export const SETTLED: Exchange[] = [
+  [['muscle', 'Best ladle I ever stole, petals.'], ['safecracker', 'BEST SMALLER SAFE!']],
+  [['driver', 'I have a licence now. Get in. Get out. Get in.'], ['muscle', "It's laminated, dear. By you."]],
+  [['lookout', 'Five bars. I have not blinked since midnight.'], ['insideman', 'That is not in your development plan.']],
+  [['insideman', 'As Deputy Head of Soup, I call this meeting to order.'], ['driver', 'Is there soup?'], ['insideman', 'There is a vision for soup.']],
+  [['safecracker', 'THERE IS A SAFE IN MY SAFE! I DARE NOT OPEN IT!'], ['muscle', 'Save it for next year, petal.']],
+  [['muscle', 'Who is sweeping up this confetti?'], ['lookout', 'What confetti?']],
+  [['driver', 'So nobody actually stole anything?'], ['safecracker', 'I STOLE THE SHOW!']],
+];
 export const AFTER: Record<CrewId, { won: string[]; lost: string[] }> = {
   muscle: { won: ['I flattened the lot and thanked each one.', 'Lovely tower. Shame about all the dents.'], lost: ['They were ever so polite throwing me out.', 'I gave them four stars. The lift was slow.'] },
   safecracker: { won: ['I OPENED IT QUIETLY! DID YOU HEAR?', 'CLICK! THAT WAS THE BEST CLICK!'], lost: ['SORRY! SORRY ABOUT THE ALARM! SORRY!', 'THE ALARM WAS LOUDER THAN ME! RUDE!'] },
