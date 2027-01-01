@@ -29,18 +29,18 @@ export interface LimbStyle {
 /** Arms, mitts, legs and shoes. Ball joints show on purpose: these are toys. */
 export function limbs(k: Kit, b: Build, s: LimbStyle): Kit {
   const joint = s.joint ?? P.ink, arm = s.sleeveLen > 0 ? s.sleeve : s.skin, fore = s.sleeveLen > 1 ? s.sleeve : s.skin, sf = s.sleeveFin ?? FIN.cloth, glove = s.glove ?? s.skin, gf = s.glove ? s.gloveFin ?? FIN.vinyl : FIN.skin;
-  k.both('arm', () => lathe([[0, -b.upper * 0.96], [s.armR * 0.95, -b.upper * 0.95], [s.armR * 0.95, -b.upper * 0.5], [s.armR * 1.35, -s.armR * 0.2], [s.armR * 1.25, s.armR * 0.9], [s.armR * 0.5, s.armR * 1.3], [0, s.armR * 1.3]], 18), arm, s.sleeveLen > 0 ? sf : FIN.skin);
+  k.both('arm', () => lathe([[0, -b.upper * 0.96], [s.armR * 0.95, -b.upper * 0.95], [s.armR * 0.95, -b.upper * 0.5], [s.armR * 1.35, -s.armR * 0.2], [s.armR * 1.25, s.armR * 0.9], [s.armR * 0.5, s.armR * 1.3], [0, s.armR * 1.3]], 14, 1), arm, s.sleeveLen > 0 ? sf : FIN.skin);
   k.both('fore', () => ball(s.foreR * 0.84, 12), joint, FIN.rubber);
-  k.both('fore', () => lathe([[0, -b.fore], [s.foreR * 0.95, -b.fore * 1.01], [s.foreR * 1.2, -b.fore * 0.45], [s.foreR * 0.95, -b.fore * 0.06], [0, -b.fore * 0.03]], 18), fore, s.sleeveLen > 1 ? sf : FIN.skin);
+  k.both('fore', () => lathe([[0, -b.fore], [s.foreR * 0.95, -b.fore * 1.01], [s.foreR * 1.2, -b.fore * 0.45], [s.foreR * 0.95, -b.fore * 0.06], [0, -b.fore * 0.03]], 14, 1), fore, s.sleeveLen > 1 ? sf : FIN.skin);
   if (s.cuff) { const at = s.sleeveLen > 1 ? -b.fore * 0.93 : 0; if (s.sleeveLen > 1) k.both('fore', () => drum(s.foreR * 1.1, s.foreR * 0.5, 0.012, 14), s.cuff!, sf, { at: [0, at, 0] }); else k.both('arm', () => drum(s.armR * 1.14, s.armR * 0.45, 0.012, 14), s.cuff!, sf, { at: [0, -b.upper * 0.88, 0] }); }
   mitt(k, s.handR, glove, gf);
   const tf = s.trouserFin ?? FIN.cloth, thigh = s.legLen > 0 ? s.trouser : s.skin, shin = s.legLen > 1 ? s.trouser : s.sock ?? s.skin;
-  k.both('leg', () => lathe([[0, -b.thigh * 0.96], [s.thighR * 0.86, -b.thigh * 0.95], [s.thighR * 0.95, -b.thigh * 0.4], [s.thighR * 1.15, 0], [0, s.thighR * 0.5]], 18), thigh, s.legLen > 0 ? tf : FIN.skin);
+  k.both('leg', () => lathe([[0, -b.thigh * 0.96], [s.thighR * 0.86, -b.thigh * 0.95], [s.thighR * 0.95, -b.thigh * 0.4], [s.thighR * 1.15, 0], [0, s.thighR * 0.5]], 14, 1), thigh, s.legLen > 0 ? tf : FIN.skin);
   k.both('shin', () => ball(s.shinR * 0.94, 12), s.legLen > 0 ? thigh : joint, tf);
-  k.both('shin', () => lathe([[0, -b.shin], [s.shinR * 0.8, -b.shin], [s.shinR * (s.legLen > 1 ? 1.06 : 1.0), -b.shin * 0.45], [s.shinR * 0.92, -b.shin * 0.02], [0, 0]], 18), shin, tf);
+  k.both('shin', () => lathe([[0, -b.shin], [s.shinR * 0.8, -b.shin], [s.shinR * (s.legLen > 1 ? 1.06 : 1.0), -b.shin * 0.45], [s.shinR * 0.92, -b.shin * 0.02], [0, 0]], 14, 1), shin, tf);
   const sf2 = s.shoeFin ?? FIN.vinyl;
-  k.both('foot', () => rbox(s.shoeW, s.shoeH, s.shoeL, s.shoeH * 0.48, 4), s.shoe, sf2, { at: [0, -b.ankle + s.shoeH * 0.5 + 0.012, s.shoeL * 0.24] });
-  k.both('foot', () => ball(s.shoeW * 0.56, 14), s.shoe, sf2, { at: [0, -b.ankle + s.shoeH * 0.55, s.shoeL * 0.5], scale: [1, (s.shoeH / s.shoeW) * 1.15, 1.05] });
+  k.both('foot', () => rbox(s.shoeW, s.shoeH, s.shoeL, s.shoeH * 0.48, 3), s.shoe, sf2, { at: [0, -b.ankle + s.shoeH * 0.5 + 0.012, s.shoeL * 0.24] });
+  k.both('foot', () => ball(s.shoeW * 0.56, 12), s.shoe, sf2, { at: [0, -b.ankle + s.shoeH * 0.55, s.shoeL * 0.5], scale: [1, (s.shoeH / s.shoeW) * 1.15, 1.05] });
   k.both('foot', () => rbox(s.shoeW * 1.06, 0.03, s.shoeL * 1.1, 0.014, 1), s.sole ?? P.ink, FIN.rubber, { at: [0, -b.ankle + 0.015, s.shoeL * 0.3] });
   return k;
 }

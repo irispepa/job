@@ -25,7 +25,7 @@ import { defineSounds } from './sounds';
 import { BACK, DOORLESS, DRIVER, GATE, LAW, OWNER, PROMPTS, RESULT } from './lines';
 
 type Phase = 'intro' | 'chase' | 'ask' | 'away' | 'park' | 'crash' | 'end';
-const SAVED = 'driver.chase', SUN = new THREE.Vector3(-34, 11, 20), MOON = new THREE.Vector3(26, 17, -18), REACH = 62;
+const SAVED = 'driver.checkpoint', SUN = new THREE.Vector3(-34, 11, 20), MOON = new THREE.Vector3(26, 17, -18), REACH = 62;
 
 class Driver implements GameModule {
   private ctx!: GameContext; private rig!: LightRig; private fx = new Fx(['crumb', 'spark', 'puff', 'sprinkle', 'confetti']); private time = new Timeline(); private phase: Phase = 'intro'; private chase: 0 | 1 = 0; private clock = 0; private t = 0;
