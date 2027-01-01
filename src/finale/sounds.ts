@@ -1,0 +1,46 @@
+import type { Layer } from '../audio/synth';
+
+const click = (f = 3200, gain = 0.5, delay = 0): Layer => ({ kind: 'noise', f, decay: 0.018, gain, q: 0.6, delay }), low = (f: number, to: number, decay: number, gain: number, delay = 0): Layer => ({ kind: 'tone', f, to, decay, gain, slide: 0.09, delay });
+/** Everything you hear in this scene that nobody else needed. */
+export const SOUNDS: Record<string, Layer[]> = {
+  'fin.tick': [click(4200, 0.5), { kind: 'tone', f: 2300, decay: 0.018, gain: 0.18, partials: [1, 2.4] }, { kind: 'tone', f: 420, decay: 0.03, gain: 0.14 }],
+  'fin.tock': [click(2900, 0.7), { kind: 'tone', f: 1150, decay: 0.05, gain: 0.3, partials: [1, 2.7] }, low(260, 130, 0.06, 0.45)],
+  'fin.near': [{ kind: 'tone', f: 740, decay: 0.12, gain: 0.2, wave: 'tri' }, { kind: 'tone', f: 1480, decay: 0.1, gain: 0.1 }],
+  'fin.clunk': [click(2600, 1), { kind: 'tone', f: 196, decay: 0.34, gain: 0.5, partials: [1, 2.76, 4.1, 5.9] }, low(118, 46, 0.3, 1), { kind: 'noise', f: 600, decay: 0.08, gain: 0.7, mode: 'low' }, click(3400, 0.6, 0.085), { kind: 'tone', f: 330, decay: 0.12, gain: 0.25, partials: [1, 2.4], delay: 0.085 }],
+  'fin.weight': [low(74, 26, 0.9, 1.2), { kind: 'noise', f: 220, to: 70, decay: 0.5, gain: 0.8, mode: 'low' }, { kind: 'tone', f: 98, decay: 0.9, gain: 0.32, partials: [1, 2.02, 2.9], delay: 0.01 }],
+  'fin.creak': [{ kind: 'tone', f: 148, to: 212, decay: 0.3, attack: 0.03, gain: 0.3, wave: 'saw', vib: [31, 0.07], slide: 0.25 }, { kind: 'noise', f: 1300, to: 1900, decay: 0.22, attack: 0.02, gain: 0.3, q: 5, vib: [37, 0.14] }],
+  'fin.heave': [click(1900, 0.9), { kind: 'tone', f: 138, decay: 0.7, gain: 0.5, partials: [1, 2.32, 3.9, 5.7] }, low(100, 34, 0.5, 1.1), { kind: 'noise', f: 900, to: 2400, attack: 0.05, decay: 0.45, gain: 0.35, q: 1.2, delay: 0.04 }, { ...click(2400, 0.5, 0.18), repeat: [5, 0.07, 0.94] }],
+  'fin.bolt': [click(3000, 1), { kind: 'noise', f: 2100, to: 900, decay: 0.12, gain: 0.5, q: 2.2 }, { kind: 'tone', f: 262, decay: 0.5, gain: 0.45, partials: [1, 2.6, 4.2, 6.8], delay: 0.06 }, low(140, 48, 0.3, 1, 0.06), click(2200, 0.9, 0.06)],
+  'fin.hiss': [{ kind: 'noise', f: 5200, to: 2600, decay: 1.7, attack: 0.04, gain: 0.5, mode: 'high', slide: 1.5 }, { kind: 'noise', f: 1500, to: 500, decay: 1.1, attack: 0.05, gain: 0.35, q: 0.7 }, low(90, 50, 0.3, 0.5)],
+  'fin.hum': [{ kind: 'tone', f: 82, to: 110, decay: 1.5, attack: 1.5, gain: 0.5, partials: [1, 2.01], slide: 2.4, vib: [5, 0.01] }, { kind: 'tone', f: 330, to: 660, decay: 1.2, attack: 1.6, gain: 0.16, slide: 2.2, vib: [6, 0.012] }, { kind: 'noise', f: 400, to: 2600, decay: 0.9, attack: 1.8, gain: 0.22, q: 1.5, slide: 2.2 }],
+  'fin.groan': [{ kind: 'tone', f: 66, to: 92, decay: 1.4, attack: 0.2, gain: 0.55, wave: 'saw', vib: [13, 0.05], slide: 1.1, drive: 2 }, { kind: 'noise', f: 700, to: 1200, decay: 1, attack: 0.2, gain: 0.3, q: 6, vib: [19, 0.16] }],
+  'fin.boom': [click(1500, 1), low(62, 20, 2.6, 1.4), low(120, 40, 0.7, 0.9), { kind: 'noise', f: 700, to: 90, decay: 1.9, gain: 1, mode: 'low', slide: 0.9 }, { kind: 'tone', f: 73, decay: 2.2, gain: 0.38, partials: [1, 1.5, 2.3], delay: 0.02 }, { kind: 'noise', f: 3100, decay: 0.05, gain: 0.25, delay: 0.3, repeat: [9, 0.07, 0.95] }],
+  'fin.gale': [{ kind: 'noise', f: 320, to: 950, decay: 1.9, attack: 0.25, gain: 0.8, q: 1, vib: [4.3, 0.2], slide: 0.9 }, { kind: 'noise', f: 2600, to: 1200, decay: 1.3, attack: 0.2, gain: 0.25, q: 1.6, vib: [6, 0.14] }],
+  'fin.toot': [{ kind: 'tone', f: 392, to: 560, decay: 0.42, attack: 0.02, gain: 0.34, wave: 'saw', vib: [34, 0.035], slide: 0.3, drive: 2 }, { kind: 'tone', f: 784, to: 1120, decay: 0.36, attack: 0.02, gain: 0.14, wave: 'square', vib: [34, 0.035], slide: 0.3 }, { kind: 'noise', f: 2400, decay: 0.3, attack: 0.02, gain: 0.14, q: 1.4 }],
+  'fin.bang': [click(2400, 1), low(130, 30, 0.9, 1.4), { kind: 'noise', f: 1900, to: 300, decay: 0.55, gain: 1, q: 0.4 }, { kind: 'noise', f: 6200, decay: 0.9, gain: 0.35, mode: 'high', delay: 0.05 }, { kind: 'tone', f: 1046, decay: 1.1, gain: 0.16, partials: [1, 1.5, 2, 3], delay: 0.08 }, { kind: 'noise', f: 4200, decay: 0.04, gain: 0.3, delay: 0.18, repeat: [16, 0.05, 1.01] }],
+  'fin.wall': [click(1200, 0.9), low(84, 28, 0.8, 1.2), { kind: 'noise', f: 500, to: 140, decay: 0.5, gain: 1, mode: 'low' }, { kind: 'noise', f: 1700, decay: 0.05, gain: 0.4, delay: 0.09, repeat: [6, 0.06, 0.9] }],
+  'fin.letter': [{ kind: 'tone', f: 262, to: 392, decay: 0.36, gain: 0.42, wave: 'tri', vib: [15, 0.05], slide: 0.12 }, click(2200, 0.4), low(160, 80, 0.12, 0.5)],
+  'fin.bulbs': [{ kind: 'noise', f: 3800, decay: 0.014, gain: 0.5, repeat: [14, 0.06, 1.02] }, { kind: 'tone', f: 1568, decay: 0.9, gain: 0.2, partials: [1, 2, 3.01], delay: 0.75 }, { kind: 'tone', f: 2093, decay: 1, gain: 0.18, partials: [1, 2, 3.01], delay: 0.84 }],
+  'fin.rise': [{ kind: 'tone', f: 300, to: 1250, decay: 0.95, attack: 0.05, gain: 0.26, slide: 0.9, vib: [9, 0.03], wave: 'tri' }, { kind: 'noise', f: 900, to: 4200, decay: 0.8, attack: 0.1, gain: 0.2, q: 2 }],
+  'fin.gift': [click(4200, 0.5), { kind: 'tone', f: 784, decay: 0.3, gain: 0.26, partials: [1, 2, 3], repeat: [4, 0.075, 1.26] }, { kind: 'tone', f: 1976, decay: 1.1, gain: 0.2, partials: [1, 2.01, 3.02], delay: 0.3 }, low(150, 70, 0.14, 0.5)],
+  'fin.ladle': [click(3600, 0.5), { kind: 'tone', f: 622, decay: 1.9, gain: 0.45, partials: [1, 2.41, 4.1, 6.2] }, { kind: 'tone', f: 311, decay: 0.8, gain: 0.2 }],
+  'fin.safe': [click(2800, 0.8), { kind: 'tone', f: 520, decay: 0.2, gain: 0.35, partials: [1, 2.7] }, { ...click(3600, 0.6, 0.12), repeat: [3, 0.08] }, low(190, 90, 0.16, 0.6)],
+  'fin.router': [{ kind: 'tone', f: 1200, decay: 0.07, gain: 0.25, wave: 'square', repeat: [5, 0.09, 1.19] }, { kind: 'noise', f: 2200, decay: 0.16, gain: 0.2, q: 3, vib: [60, 0.4], delay: 0.08 }],
+  'fin.paper': [{ kind: 'noise', f: 2600, to: 5200, decay: 0.16, attack: 0.02, gain: 0.4, q: 0.8, repeat: [2, 0.1] }, { kind: 'tone', f: 523, decay: 0.5, attack: 0.02, gain: 0.22, wave: 'saw', drive: 2, delay: 0.16 }, { kind: 'tone', f: 784, decay: 0.7, attack: 0.02, gain: 0.22, wave: 'saw', drive: 2, delay: 0.28 }],
+  'fin.stamp': [click(1800, 0.8), low(150, 52, 0.22, 1.1), { kind: 'noise', f: 700, decay: 0.09, gain: 0.7, mode: 'low' }],
+  'fin.boast': [{ kind: 'tone', f: 138, to: 104, decay: 0.17, attack: 0.015, gain: 0.42, wave: 'saw', vib: [27, 0.06], drive: 2.5, repeat: [6, 0.15, 1.02] }, { kind: 'noise', f: 900, decay: 0.11, attack: 0.015, gain: 0.26, q: 2.2, repeat: [6, 0.15, 1.05] }],
+  'fin.munch': [{ kind: 'noise', f: 1100, to: 500, decay: 0.09, gain: 0.6, q: 0.8, repeat: [4, 0.16, 0.95] }, { kind: 'tone', f: 190, to: 130, decay: 0.09, gain: 0.3, repeat: [4, 0.16] }],
+  'fin.ahh': [{ kind: 'tone', f: 523, decay: 1.5, attack: 0.35, gain: 0.3, partials: [1, 1.26, 1.5], vib: [5, 0.008] }],
+  // four ways up
+  'fin.up0': [{ kind: 'tone', f: 620, to: 2100, decay: 0.75, attack: 0.03, gain: 0.2, slide: 0.7, vib: [24, 0.02] }, low(120, 60, 0.12, 0.5), { kind: 'noise', f: 1600, to: 3800, decay: 0.6, attack: 0.03, gain: 0.16, q: 2 }],
+  'fin.up1': [low(96, 44, 0.2, 1), click(1100, 0.5), { kind: 'noise', f: 700, to: 2600, decay: 0.7, attack: 0.02, gain: 0.34, q: 1.1 }],
+  'fin.up2': [{ kind: 'tone', f: 2300, to: 1300, decay: 0.7, attack: 0.02, gain: 0.16, slide: 0.65, vib: [11, 0.06] }, low(140, 70, 0.1, 0.5), { kind: 'noise', f: 5200, decay: 0.5, gain: 0.1, mode: 'high' }],
+  'fin.up3': [{ kind: 'tone', f: 440, to: 1760, decay: 0.6, attack: 0.02, gain: 0.18, wave: 'tri', slide: 0.55, vib: [40, 0.05] }, { kind: 'noise', f: 2400, decay: 0.5, attack: 0.02, gain: 0.18, q: 3, vib: [33, 0.3] }, low(110, 60, 0.12, 0.6)],
+  // and down
+  'fin.pow0': [click(2100, 0.9), low(105, 30, 0.75, 1.2), { kind: 'noise', f: 1300, to: 200, decay: 0.55, gain: 0.8, mode: 'low' }],
+  'fin.pow1': [click(3000, 1), low(150, 44, 0.42, 1), { kind: 'noise', f: 2600, to: 500, decay: 0.3, gain: 0.7, q: 0.5 }, { kind: 'noise', f: 900, decay: 0.3, gain: 0.3, delay: 0.16, mode: 'low' }],
+  'fin.pow2': [click(1300, 0.8), low(72, 22, 1.3, 1.3), { kind: 'noise', f: 600, to: 110, decay: 1, gain: 0.9, mode: 'low' }],
+  'fin.crackle': [click(2600, 0.8), low(120, 40, 0.5, 0.9), { kind: 'noise', f: 1200, to: 300, decay: 0.3, gain: 0.5, mode: 'low' }, { kind: 'noise', f: 5600, decay: 0.022, gain: 0.55, delay: 0.75, repeat: [26, 0.033, 0.995] }, { kind: 'noise', f: 3600, decay: 0.03, gain: 0.4, delay: 0.82, repeat: [17, 0.052, 1.01] }],
+  'fin.willow': [low(84, 26, 1, 1.1), { kind: 'noise', f: 800, to: 180, decay: 0.7, gain: 0.7, mode: 'low' }, { kind: 'noise', f: 6200, to: 3000, decay: 2.2, attack: 0.3, gain: 0.2, mode: 'high', slide: 2 }],
+  'fin.chime': [click(2600, 0.8), low(130, 42, 0.5, 0.9), { kind: 'tone', f: 1318, decay: 0.9, gain: 0.17, partials: [1, 2.01], repeat: [4, 0.07, 1.125], delay: 0.05 }, { kind: 'noise', f: 1500, to: 300, decay: 0.4, gain: 0.5, mode: 'low' }],
+};

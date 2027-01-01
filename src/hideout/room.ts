@@ -5,6 +5,7 @@ import { P } from '../kit/palette';
 import { toyMaterial } from '../kit/materials';
 import { drawn } from '../kit/textures';
 import { sign } from '../kit/props';
+import { Rng } from '../core/rng';
 
 /** The hideout: a garage under a closed doughnut shop. 11 by 7 metres. Camera looks along -z. */
 export const ROOM = { w: 11.4, d: 7, h: 4.1 };
@@ -67,6 +68,15 @@ export function dressHideout(s: Scenery, decorated: boolean): { board: THREE.Mes
   s.group.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), new THREE.MeshBasicMaterial({ map: drawn(512, 144, sign('NOT A HIDEOUT', P.ink, P.lemon)) })), { name: 'sign' })); s.group.getObjectByName('sign')!.position.set(3.1, 2.86, -d / 2 + 0.03);
   // pendant lamps
   for (const [x, z, k] of [[-1.15, 0.1, 15], [3, 0.4, 13], [-4.3, -2, 8]] as const) { s.add(drum(0.012, 0.9, 0.002, 6), { mat: 'paint', color: P.ink, at: [x, h - 0.45, z], blocks: false }); s.add(lathe([[0.05, 0.28], [0.1, 0.26], [0.34, 0.02], [0.36, 0], [0.3, 0.02], [0.05, 0.24]], 24, 1), { mat: 'glazed', color: P.tomato, at: [x, h - 1.15, z], blocks: false }); s.glow(ball(0.1, 12), '#ffd9a0', 3.2, { at: [x, h - 1.08, z] }); s.lamp({ at: [x, h - 1.3, z], color: '#ffc98c', power: k, range: 9, size: 0.3, dir: [0, -1, 0], cone: 75 }); }
-  if (decorated) { const cs = [P.glaze, P.mustard, P.teal, P.sky, P.tomato]; for (const z of [-3.2, -0.6]) for (let i = 0; i < 26; i++) { const x = -w / 2 + 0.3 + i * ((w - 0.6) / 25), y = h - 0.45 - Math.sin(((i % 9) / 8) * Math.PI) * 0.34; s.add(slab([[-0.13, 0], [0.13, 0], [0, -0.28]], 0.02, 0.005), { mat: 'fabric', color: cs[i % 5], at: [x, y, z], blocks: false }); } for (let i = 0; i < 14; i++) { const x = -5 + (i * 7.3) % 10, z = -3 + ((i * 3.7) % 1.2); s.add(ball(0.19, 14), { mat: 'glazed', color: cs[i % 5], at: [x, h - 0.75 - (i % 3) * 0.12, z], scale: [0.9, 1.12, 0.9], blocks: false }); } s.group.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.62), new THREE.MeshBasicMaterial({ map: drawn(1024, 188, sign('HAPPY NEW YEAR 2027', P.glaze, P.cream)) })), { name: 'banner' })); s.group.getObjectByName('banner')!.position.set(-1.15, 3.42, -d / 2 + 0.2); }
+  if (decorated) { // what is left of the party, for good
+    const cs = [P.glaze, P.mustard, P.teal, P.sky, P.tomato], r = new Rng(2027), flag = (x: number, y: number, z: number, i: number): void => { s.add(slab([[-0.12, 0], [0.12, 0], [0, -0.26]], 0.02, 0.005), { mat: 'fabric', color: cs[i % 5], at: [x, y, z], blocks: false }); };
+    for (let i = 0; i < 26; i++) flag(-w / 2 + 0.3 + i * ((w - 0.6) / 25), h - 0.18 - Math.sin(((i % 9) / 8) * Math.PI) * 0.26, -0.6, i);
+    // balloons tied to things that should not fly: the sofa, the van, the safe
+    for (const [x, y, z, n] of [[-2.55, 1.95, -1.5, 3], [0.1, 2.75, -2.75, 3], [5.15, 2.75, -0.9, 3], [-5.05, 2.55, -1.2, 2]] as const) for (let i = 0; i < n; i++) { const bx = x + (i - (n - 1) / 2) * 0.34, by = y + (i % 2) * 0.28, c = cs[(i + Math.round(x * 3) + 30) % 5]; s.add(ball(0.2, 14), { mat: 'glazed', color: c, at: [bx, by, z + (i % 2) * 0.12], scale: [0.9, 1.14, 0.9], blocks: false }); s.add(tube([[bx, by - 0.22, z], [x + (bx - x) * 0.4, by - 0.6, z], [x, y - 0.95, z]], 0.008, 6, 4), { mat: 'paint', color: P.cream, blocks: false }); }
+    // streamers over the beams, and confetti nobody will ever finish sweeping up
+    for (let k = 0; k < 6; k++) { const x = [-4.9, -3.6, -2.3, 0.25, 4.4, 5.2][k], z = k % 2 ? -1.9 : -0.9, c = cs[k % 5]; s.add(tube(Array.from({ length: 22 }, (_, i) => [x + Math.cos(i * 1.1) * 0.075, h - 0.38 - i * (0.045 + (k % 3) * 0.012), z + Math.sin(i * 1.1) * 0.075] as V3), 0.014, 60, 4), { mat: 'paint', color: c, blocks: false }); }
+    const bit = new THREE.PlaneGeometry(0.1, 0.062).rotateX(-Math.PI / 2); for (let i = 0; i < 260; i++) { const x = r.range(-w / 2 + 0.2, w / 2 - 0.2), z = r.range(-2.2, 3.2); s.add(bit, { mat: 'paint', color: i % 6 ? cs[i % 5] : P.cream, at: [x, 0.03 + r.range(0, 0.012), z], rot: [r.range(-0.12, 0.12), r.range(0, 6.3), r.range(-0.12, 0.12)], blocks: false, casts: false }); }
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.312), new THREE.MeshBasicMaterial({ map: drawn(1024, 164, sign('HAPPY NEW YEAR 2027', P.glaze, P.cream)) })); banner.name = 'banner'; banner.position.set(3.6, 2.38, -d / 2 + 0.14); banner.rotation.z = 0.03; s.group.add(banner);
+  }
   return { board };
 }
