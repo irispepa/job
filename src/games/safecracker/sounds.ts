@@ -1,0 +1,16 @@
+import type { Audio } from '../../audio/audio';
+
+/** Sounds only heard inside safes. Click, body, low end. */
+export function defineSounds(a: Audio): void {
+  a.define('pieceUp', [{ kind: 'noise', f: 2400, decay: 0.03, gain: 0.35 }, { kind: 'tone', f: 420, to: 640, decay: 0.08, gain: 0.3, wave: 'tri' }]);
+  a.define('pieceDown', [{ kind: 'noise', f: 2900, decay: 0.02, gain: 0.7 }, { kind: 'tone', f: 310, decay: 0.16, gain: 0.45, partials: [1, 2.4, 4.3] }, { kind: 'tone', f: 130, to: 60, decay: 0.16, gain: 0.7 }]);
+  a.define('pieceTurn', [{ kind: 'noise', f: 3600, decay: 0.014, gain: 0.5, repeat: [3, 0.035, 1.1] }, { kind: 'tone', f: 520, decay: 0.12, gain: 0.28, partials: [1, 2.7], delay: 0.1 }, { kind: 'tone', f: 170, to: 90, decay: 0.1, gain: 0.5, delay: 0.1 }]);
+  a.define('beamOn', [{ kind: 'tone', f: 180, to: 900, decay: 0.32, attack: 0.04, gain: 0.3, wave: 'saw', slide: 0.2 }, { kind: 'noise', f: 1200, to: 5200, decay: 0.3, attack: 0.03, gain: 0.3, q: 2 }, { kind: 'tone', f: 1320, decay: 0.5, gain: 0.18, delay: 0.16, partials: [1, 2] }]);
+  a.define('lockLit', [{ kind: 'noise', f: 3200, decay: 0.018, gain: 0.9 }, { kind: 'tone', f: 250, decay: 0.16, gain: 0.5, partials: [1, 2.7, 4.4] }, { kind: 'tone', f: 110, to: 52, decay: 0.2, gain: 0.9 }, { kind: 'tone', f: 784, decay: 0.7, gain: 0.34, delay: 0.03, partials: [1, 2, 3.01] }, { kind: 'tone', f: 1175, decay: 0.8, gain: 0.26, delay: 0.1, partials: [1, 2, 3.01] }, { kind: 'noise', f: 4200, decay: 0.012, gain: 0.4, delay: 0.08, repeat: [4, 0.045, 0.96] }]);
+  a.define('charge', [{ kind: 'tone', f: 130, to: 1100, attack: 0.3, decay: 0.34, gain: 0.34, wave: 'saw', slide: 0.5, vib: [26, 0.03] }, { kind: 'noise', f: 500, to: 6500, attack: 0.36, decay: 0.24, gain: 0.5, q: 1.6, slide: 0.5 }, { kind: 'noise', f: 3000, decay: 0.014, gain: 0.35, repeat: [14, 0.034, 1.03] }]);
+  a.define('clunk', [{ kind: 'noise', f: 2400, decay: 0.022, gain: 1 }, { kind: 'noise', f: 520, decay: 0.15, gain: 0.9, mode: 'low' }, { kind: 'tone', f: 140, to: 31, decay: 0.75, gain: 1.3, slide: 0.12 }, { kind: 'tone', f: 205, decay: 0.7, gain: 0.5, partials: [1, 2.32, 3.9, 5.7] }, { kind: 'tone', f: 1046, decay: 1.3, gain: 0.26, delay: 0.05, partials: [1, 2, 3.01] }, { kind: 'tone', f: 1568, decay: 1.4, gain: 0.2, delay: 0.1, partials: [1, 2, 3.01] }, { kind: 'noise', f: 1900, decay: 0.03, gain: 0.5, delay: 0.085 }]);
+  a.define('boltBack', [{ kind: 'noise', f: 2600, decay: 0.02, gain: 0.9 }, { kind: 'tone', f: 330, decay: 0.2, gain: 0.45, partials: [1, 2.5, 4.2, 6.1] }, { kind: 'tone', f: 150, to: 60, decay: 0.14, gain: 0.9 }, { kind: 'noise', f: 900, to: 400, decay: 0.07, gain: 0.5 }]);
+  a.define('tumble', [{ kind: 'noise', f: 3400, decay: 0.012, gain: 0.55, repeat: [16, 0.036, 0.97] }, { kind: 'tone', f: 900, decay: 0.03, gain: 0.2, repeat: [16, 0.036, 0.97], partials: [1, 2.3] }]);
+  a.define('creak', [{ kind: 'tone', f: 92, to: 210, attack: 0.08, decay: 0.8, gain: 0.35, wave: 'saw', vib: [13, 0.14], slide: 0.7, drive: 2 }, { kind: 'noise', f: 300, to: 900, attack: 0.15, decay: 0.8, gain: 0.45, q: 1.2 }, { kind: 'tone', f: 60, decay: 0.7, gain: 0.6 }]);
+  a.define('alarmBell', [{ kind: 'tone', f: 1480, decay: 0.1, gain: 0.4, partials: [1, 2.7, 5.1], repeat: [14, 0.055] }, { kind: 'noise', f: 4200, decay: 0.01, gain: 0.5, repeat: [14, 0.055] }]);
+}
