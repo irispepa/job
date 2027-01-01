@@ -56,7 +56,7 @@ const muscle: CrewDef = {
 
 const safecracker: CrewDef = {
   id: 'safecracker', role: 'The Safecracker', blurb: 'The loudest person alive. Believes this is whispering.', thinks: 'A BIGGER SAFE', girth: 0.42,
-  build: { thigh: 0.15, shin: 0.16, ankle: 0.08, hipW: 0.12, spine: 0.13, chest: 0.3, neck: 0.03, shoulderW: 0.3, shoulderDrop: 0.06, upper: 0.2, fore: 0.21, hand: 0.19, face: { eyeY: 0.34, eyeX: 0.088, eyeZ: 0.205, eyeR: 0.07, browY: 0.455, mouthY: 0.215, mouthZ: 0.262, hatY: 0.52, hatZ: -0.02, hatScale: 1.02 } },
+  build: { thigh: 0.15, shin: 0.16, ankle: 0.08, hipW: 0.12, spine: 0.13, chest: 0.3, neck: 0.03, shoulderW: 0.3, shoulderDrop: 0.06, upper: 0.2, fore: 0.21, hand: 0.19, face: { eyeY: 0.34, eyeX: 0.088, eyeZ: 0.205, eyeR: 0.07, browY: 0.455, mouthY: 0.215, mouthZ: 0.262, hatY: 0.55, hatZ: -0.02, hatScale: 1.02 } },
   head(k, b) {
     const skin = P.skinC, hair = P.tomato;
     k.put('head', lathe([[0, -0.01], [0.17, 0.0], [0.262, 0.08], [0.275, 0.18], [0.25, 0.32], [0.215, 0.44], [0.13, 0.52], [0, 0.54]], 26), skin, FIN.skin, { scale: [1, 1, 0.95] });
@@ -186,7 +186,7 @@ const insideman: CrewDef = {
 
 const driver: CrewDef = {
   id: 'driver', role: 'The Driver', blurb: 'Failed the driving test eleven times. Disputes nine.', thinks: 'a driving licence', girth: 0.38,
-  build: { thigh: 0.25, shin: 0.25, ankle: 0.1, hipW: 0.1, spine: 0.17, chest: 0.36, neck: 0.06, shoulderW: 0.35, shoulderDrop: 0.06, upper: 0.27, fore: 0.27, hand: 0.24, face: { eyeY: 0.175, eyeX: 0.082, eyeZ: 0.168, eyeR: 0.064, browY: 0.268, mouthY: 0.06, mouthZ: 0.205, hatY: 0.385, hatZ: -0.03, hatScale: 0.98, hatTilt: -0.08 } },
+  build: { thigh: 0.25, shin: 0.25, ankle: 0.1, hipW: 0.1, spine: 0.17, chest: 0.36, neck: 0.06, shoulderW: 0.35, shoulderDrop: 0.06, upper: 0.27, fore: 0.27, hand: 0.24, face: { eyeY: 0.175, eyeX: 0.082, eyeZ: 0.168, eyeR: 0.064, browY: 0.268, mouthY: 0.06, mouthZ: 0.205, hatY: 0.415, hatZ: -0.03, hatScale: 0.98, hatTilt: -0.08 } },
   head(k, b) {
     const skin = P.skinB, cap = P.crust;
     k.put('head', ball(0.2, 24), skin, FIN.skin, { at: [0, 0.16, 0], scale: [1, 1.05, 0.98] });
