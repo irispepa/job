@@ -35,17 +35,17 @@ export type Ev =
 
 interface Spec { hp: number; r: number; h: number; speed: number; reach: number; wind: number; dmg: number; rest: number; tray: number }
 export const SPEC: Record<RobotType, Spec> = {
-  greeter: { hp: 3, r: 0.42, h: 1.55, speed: 2.5, reach: 2.7, wind: 0.75, dmg: 16, rest: 1.2, tray: 0 },
+  greeter: { hp: 3, r: 0.42, h: 1.55, speed: 2.9, reach: 2.7, wind: 0.75, dmg: 16, rest: 1.2, tray: 0 },
   usher: { hp: 4, r: 0.42, h: 1.75, speed: 2, reach: 11, wind: 0.8, dmg: 11, rest: 0.5, tray: 0 },
   bouncer: { hp: 8, r: 0.6, h: 2, speed: 1.55, reach: 3.3, wind: 0.95, dmg: 26, rest: 1.7, tray: 5 },
-  boss: { hp: 76, r: 1.0, h: 3, speed: 1.7, reach: 99, wind: 1, dmg: 28, rest: 1.5, tray: 1 },
+  boss: { hp: 88, r: 1.0, h: 3, speed: 1.7, reach: 99, wind: 1, dmg: 28, rest: 1.5, tray: 1 },
 };
 export const WEAPON = {
   ladle: { range: 17, time: 0.5, at: 0.13, dmg: 1, speed: 18, drop: 11 },
   pan: { range: 2.75, time: 0.68, at: 0.2, dmg: 4, arc: 0.85 },
 } as const;
 export const HP = 100;
-const EYE_R = 0.42, MAX_WIND = 2, RIDE = 5.2;
+const EYE_R = 0.42, MAX_WIND = 3, RIDE = 5.2;
 export const SLAM_R = 2.5;
 export const fwd = (yaw: number): [number, number] => [-Math.sin(yaw), -Math.cos(yaw)];
 /** Yaw that looks from a to b, for the player. */
@@ -78,7 +78,7 @@ export class Sim {
   refresh(): void {
     const e = roomEnds(ROOMS[this.room]), near = (b: Box) => b.z1 > e.far - 9 && b.z0 < e.near + 9;
     this.solids = [...SOLIDS.filter(near), ...(this.help && this.room === 2 ? [SLEEPER_SOLID] : []), ...PROP_SOLIDS.filter((b) => near(b) && !this.broken[b.prop!]), ...DOOR_SOLIDS.filter((b) => near(b) && !this.open[b.door!])];
-    this.nav.map(this.room, this.solids, 0.44); this.wide.map(this.room, this.solids, 0.62); this.navT = 0;
+    this.nav.map(this.room, this.solids, 0.44); this.wide.map(this.room, this.solids, 0.52); this.navT = 0;
   }
   private door(d: DoorId, open: boolean): void { if (this.open[d] === open) return; this.open[d] = open; this.refresh(); this.emit({ t: 'door', door: d, open }); }
   get alive(): Robot[] { return this.robots.filter((r) => r.state !== 'flat'); }
@@ -102,7 +102,7 @@ export class Sim {
     this.navT -= DT; if (this.navT <= 0) { this.navT = 0.2; this.nav.aim(this.p.x, this.p.z); this.wide.aim(this.p.x, this.p.z); }
     for (const r of this.robots) if (r.state !== 'flat') { if (r.type === 'boss') this.bossStep(r); else this.robotStep(r); }
     this.separate(); this.turretStep(); this.mashStep(tune); this.shotStep(tune);
-    const p = this.p; p.hurtAgo += DT; p.safe = Math.max(0, p.safe - DT); if (p.hurtAgo > 3.2 && p.hp < HP) p.hp = Math.min(HP, p.hp + 9 * DT);
+    const p = this.p; p.hurtAgo += DT; p.safe = Math.max(0, p.safe - DT); const calm = this.hall || this.ride > 0; if ((calm || p.hurtAgo > 3.2) && p.hp < HP) p.hp = Math.min(HP, p.hp + (calm ? 34 : 9) * DT); // a sit-down does wonders
     ROOMS[this.room].dinners.forEach(([x, z], i) => { const key = this.room * 10 + i; if (!this.eaten.has(key) && p.hp < HP - 8 && Math.hypot(p.x - x, p.z - z) < 0.95) { this.eaten.add(key); p.hp = Math.min(HP, p.hp + 50); this.emit({ t: 'pickup', i: key }); } });
   }
 
@@ -209,7 +209,7 @@ export class Sim {
     if (r.state === 'idle') { r.yaw += wrapAngle(face - r.yaw) * 2 * DT; if ((d < 8.5 && this.sees(r.x, r.z, p.x, p.z)) || r.t > 9) this.wake(r); return; }
     if (r.state === 'chase' && r.stun <= 0) {
       const see = this.sees(r.x, r.z, p.x, p.z), straight = d < 9 && clear(r.x, r.z, p.x, p.z, this.solids, 0, r.r + 0.02); r.seen = see ? r.seen + DT : 0;
-      const toward = (k: number): void => { if (straight) { gx = (dx / d) * k; gz = (dz / d) * k; } else { (r.type === 'bouncer' ? this.wide : this.nav).step(r.x, r.z, this.out); gx = this.out.x * k; gz = this.out.z * k; } };
+      const toward = (k: number): void => { if (straight) { gx = (dx / d) * k; gz = (dz / d) * k; } else { const far = (r.type === 'bouncer' ? this.wide : this.nav).step(r.x, r.z, this.out), lost = far > 60000; gx = (lost ? dx / d : this.out.x) * k; gz = (lost ? dz / d : this.out.z) * k; } };
       if ((r.sideT -= DT) <= 0) { r.sideT = this.rng.range(1, 2.4); r.side = -r.side; }
       if (r.type === 'usher') {
         if (!see || d > 9) toward(1); else if (d < 4.6) { gx = -dx / d; gz = -dz / d; } else { gx = (-dz / d) * r.side * 0.75; gz = (dx / d) * r.side * 0.75; if (d > 7.5) { gx += (dx / d) * 0.4; gz += (dz / d) * 0.4; } }
@@ -244,7 +244,7 @@ export class Sim {
     if (d < 2.6 && Math.abs(want) > 1.25) { /* behind the barrel: it can only look worried */ }
     if (t.state === 'sweep') { t.yaw += t.dir * 0.62 * DT; if (Math.abs(t.yaw) > 0.95) { t.yaw = clamp(t.yaw, -0.95, 0.95); t.dir = -t.dir; } if (this.active && see && Math.abs(off) < 0.13) go('lock'); }
     else if (t.state === 'lock') { turnTo(0.95); if (t.t > 0.95) { t.shots = 0; go('fire'); } }
-    else if (t.state === 'fire') { turnTo(0.36); while (t.shots < 11 && t.t > t.shots * 0.15) { t.shots++; const j = this.rng.range(-0.035, 0.035); this.addShot('glaze', TURRET.x + Math.sin(t.yaw) * 1.6, 1.3, TURRET.z + Math.cos(t.yaw) * 1.6, t.yaw + j, 13.5, 'turret', 10); this.emit({ t: 'shot', id: -1, kind: 'glaze' }); } if (t.t > 1.8) go('cool'); }
+    else if (t.state === 'fire') { turnTo(0.36); while (t.shots < 11 && t.t > t.shots * 0.15) { t.shots++; const j = this.rng.range(-0.035, 0.035); this.addShot('glaze', TURRET.x + Math.sin(t.yaw) * 1.6, 1.3, TURRET.z + Math.cos(t.yaw) * 1.6, t.yaw + j, 13.5, 'turret', 9); this.emit({ t: 'shot', id: -1, kind: 'glaze' }); } if (t.t > 1.8) go('cool'); }
     else if (t.state === 'cool' && t.t > 2.5) { t.dir = off > 0 ? 1 : -1; go('sweep'); }
   }
 
