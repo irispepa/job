@@ -18,11 +18,11 @@ export function dressKitchen(s: KitchenSet): void {
   const r = new Rng(12);
   // shell: teal tiles to shoulder height, a cream band, then warm plaster
   s.plane(HALF * 2, 3.6, [0, 0, 0.2], 'up', { mat: 'tile', color: '#e9cdb4' }, 0.3);
-  const wall = (x0: number, x1: number, y0: number, y1: number): void => { s.plane(x1 - x0, y1 - y0, [(x0 + x1) / 2, (y0 + y1) / 2, WALL], 's', { mat: 'plaster', color: y0 > 2.3 ? '#f6c3b2' : CREAM }, 0.3); };
-  wall(-HALF, -PASS.x, 0, 2.44); wall(PASS.x, DOOR.x0, 0, 2.44); wall(DOOR.x1, HALF, 0, 2.44); wall(-PASS.x, PASS.x, 0, PASS.y0); wall(-PASS.x, PASS.x, PASS.y1, 2.44); wall(DOOR.x0, DOOR.x1, DOOR.y1, 2.44); s.plane(HALF * 2, H - 2.44, [0, (H + 2.44) / 2, WALL], 's', { mat: 'plaster', color: '#f6c3b2' }, 0.3);
-  const holes: Array<[number, number, number, number]> = [[-PASS.x, PASS.y0, PASS.x, PASS.y1], [DOOR.x0, 0, DOOR.x1, DOOR.y1]];
+  const wall = (x0: number, x1: number, y0: number, y1: number): void => { s.plane(x1 - x0, y1 - y0, [(x0 + x1) / 2, (y0 + y1) / 2, WALL], 's', { mat: 'plaster', color: y0 > 2.3 ? '#cdb6dc' : CREAM }, 0.3); };
+  wall(-HALF, -PASS.x, 0, 2.44); wall(PASS.x, DOOR.x0, 0, 2.44); wall(DOOR.x1, HALF, 0, 2.44); wall(-PASS.x, PASS.x, 0, PASS.y0); wall(-PASS.x, PASS.x, PASS.y1, 2.44); wall(DOOR.x0, DOOR.x1, DOOR.y1, 2.44); s.plane(HALF * 2, H - 2.44, [0, (H + 2.44) / 2, WALL], 's', { mat: 'plaster', color: '#cdb6dc' }, 0.3);
+  const holes: Array<[number, number, number, number]> = [[-PASS.x, 0, PASS.x, PASS.y1], [DOOR.x0, 0, DOOR.x1, DOOR.y1]];
   s.tiles(-HALF, HALF, 0.84, 2.34, 0.215, { at: [0, 0, WALL] }, (_i, j, q) => (j === 6 ? P.glaze : q.chance(0.1) ? TEAL2 : q.chance(0.12) ? TEAL3 : TEAL), holes); s.box(HALF * 2, 0.07, 0.09, { mat: 'gold', color: P.mustard, at: [0, 2.38, WALL + 0.04], blocks: false });
-  for (const k of [-1, 1]) { s.plane(3.6, H, [k * HALF, H / 2, 0.2], k < 0 ? 'e' : 'w', { mat: 'plaster', color: '#efb0a4' }, 0.4); s.tiles(-1.6, 2, 0.1, 2.34, 0.215, { at: [k * (HALF - 0.005), 0, 0.2], rot: [0, -k * Math.PI / 2, 0] }, (_i, j, q) => (j === 9 ? P.glaze : q.chance(0.2) ? TEAL2 : TEAL), [], 9); }
+  for (const k of [-1, 1]) { s.plane(3.6, H, [k * HALF, H / 2, 0.2], k < 0 ? 'e' : 'w', { mat: 'plaster', color: '#c3abd4' }, 0.4); s.tiles(-1.6, 2, 0.1, 2.34, 0.215, { at: [k * (HALF - 0.005), 0, 0.2], rot: [0, -k * Math.PI / 2, 0] }, (_i, j, q) => (j === 9 ? P.glaze : q.chance(0.2) ? TEAL2 : TEAL), [], 9); }
   s.box(HALF * 2, 0.2, 0.2, { mat: 'plaster', color: P.cream, at: [0, H - 0.1, WALL + 0.08], r: 0.06, blocks: false });
   backCounter(s); frontCounter(s); pass(s); hood(s); oven(s); corner(s); dining(s, r); shelves(s, r);
 }
@@ -30,9 +30,9 @@ export function dressKitchen(s: KitchenSet): void {
 /** Cupboards with brass handles and a worktop. */
 function cupboards(s: KitchenSet, x0: number, x1: number, z: number, face: 1 | -1, top: 'metal' | 'wood', depth = 0.84): void {
   const w = x1 - x0, n = Math.max(1, Math.round(w / 0.62)), cx = (x0 + x1) / 2;
-  s.box(w, 0.74, depth - 0.12, { mat: 'paint', color: '#f6c6b4', at: [cx, 0.45, z], r: 0.02, contact: true }); s.box(w, 0.1, depth - 0.2, { mat: 'paint', color: P.plum, at: [cx, 0.05, z], blocks: false });
+  s.box(w, 0.74, depth - 0.12, { mat: 'paint', color: '#a9dccb', at: [cx, 0.45, z], r: 0.02, contact: true }); s.box(w, 0.1, depth - 0.2, { mat: 'paint', color: P.plum, at: [cx, 0.05, z], blocks: false });
   s.box(w + 0.02, 0.09, depth, top === 'metal' ? { mat: 'metal', color: '#c9d2e0', at: [cx, TOP - 0.05, z], r: 0.03 } : { mat: 'glazed', color: '#ffeeda', at: [cx, TOP - 0.05, z], r: 0.03 });
-  for (let i = 0; i < n; i++) { const x = x0 + ((i + 0.5) * w) / n; s.box(w / n - 0.07, 0.58, 0.05, { mat: 'paint', color: '#ffd8c6', at: [x, 0.48, z + face * (depth / 2 - 0.05)], r: 0.02, blocks: false }); s.box(0.2, 0.035, 0.05, { mat: 'gold', color: P.mustard, at: [x, 0.68, z + face * (depth / 2)], r: 0.015, blocks: false }); }
+  for (let i = 0; i < n; i++) { const x = x0 + ((i + 0.5) * w) / n; s.box(w / n - 0.07, 0.58, 0.05, { mat: 'paint', color: '#c4ecdd', at: [x, 0.48, z + face * (depth / 2 - 0.05)], r: 0.02, blocks: false }); s.box(0.2, 0.035, 0.05, { mat: 'gold', color: P.mustard, at: [x, 0.68, z + face * (depth / 2)], r: 0.015, blocks: false }); }
 }
 function backCounter(s: KitchenSet): void {
   cupboards(s, -5.7, -PASS.x - 0.02, BACK, 1, 'metal'); cupboards(s, PASS.x + 0.02, 3.55, BACK, 1, 'metal'); s.box(PASS.x * 2, 0.86, 0.72, { mat: 'paint', color: '#f6c6b4', at: [0, 0.45, BACK], r: 0.02, contact: true });
@@ -73,7 +73,7 @@ function oven(s: KitchenSet): void {
   const cx = (SPOTS.oven0.x + SPOTS.oven1.x) / 2, w = 1.74, d = 0.98, z = WALL + d / 2, mouth = 0.74, h = 0.94, sh = new THREE.Shape(); // brick front with one wide arch
   sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, h); sh.lineTo(-w / 2, h); const hole = new THREE.Path(); hole.moveTo(-mouth, 0.05); hole.lineTo(mouth, 0.05); hole.lineTo(mouth, 0.42); hole.bezierCurveTo(mouth, 0.74, -mouth, 0.74, -mouth, 0.42); sh.holes.push(hole);
   s.add(new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 1, curveSegments: 10 }), { mat: 'brick', color: '#d9694a', at: [cx, TOP, z + d / 2 - 0.13], blocks: false });
-  for (const k of [-1, 1]) s.box(0.12, h, d - 0.1, { mat: 'brick', color: '#c95a40', at: [cx + k * (w / 2 - 0.06), TOP + h / 2, z - 0.05], r: 0.02 }); s.box(w - 0.1, 0.05, d - 0.1, { mat: 'concrete', color: '#b4705a', at: [cx, TOP + 0.03, z], r: 0.01, blocks: false });
+  for (const k of [-1, 1]) s.box(0.12, h, d - 0.1, { mat: 'brick', color: '#c95a40', at: [cx + k * (w / 2 - 0.06), TOP + h / 2, z - 0.05], r: 0.02 }); s.box(w - 0.1, 0.05, d - 0.1, { mat: 'concrete', color: '#5c3236', at: [cx, TOP + 0.03, z], r: 0.01, blocks: false });
   s.plane(w - 0.1, h, [cx, TOP + h / 2, WALL + 0.05], 's', { mat: 'brick', color: '#8a3a2a' }, 0.2); for (const q of [-0.5, 0, 0.5]) s.lamp({ at: [cx + q, TOP + 0.62, WALL + 0.3], color: '#ff7a2a', power: 2.6, range: 1.5, size: 0.1 });
   const arch = Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI - (i / 12) * Math.PI; return [cx + Math.cos(a) * (mouth + 0.02), TOP + 0.4 + Math.sin(a) * 0.27, z + d / 2 + 0.01]; }); s.pipe([[cx - mouth - 0.02, TOP + 0.05, z + d / 2 + 0.01], ...arch, [cx + mouth + 0.02, TOP + 0.05, z + d / 2 + 0.01]], 0.035, P.mustard); s.lamp({ at: [cx, TOP + 0.3, z + d / 2 + 0.5], color: '#ff8a3a', power: 1, range: 2, size: 0.3 });
 }

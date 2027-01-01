@@ -5,7 +5,7 @@ import { FIN, Kit, P, ball, drum, face, lathe, limbs, pill, rbox, ring, slab, tr
 import { clamp, damp } from '../../core/math';
 import { toyMaterial } from '../../kit/materials';
 import { part, join } from '../../kit/geo';
-import { drawn } from '../../kit/textures';
+import { blobTexture, drawn } from '../../kit/textures';
 
 const MOVERS = BONES.filter((b) => !/^(root|brow|eye|lid|mouth|hat|prop)/.test(b));
 export interface Look { mouth?: number; smile?: number; brow?: number; worry?: number; lid?: number; x?: number; y?: number }
@@ -50,7 +50,7 @@ const inspectorParts = (k: Kit, b: Build): void => {
   face(k, b, { skin: PALE, lid: '#d8b8a4', brow: SUIT2, browSize: [0.082, 0.018, 0.022], mouthW: 0.085, mouthH: 0.05, teeth: 'none', pupilR: 0.36 });
 };
 export const STAND: Pose = { armL: [22, 12, 10], foreL: [72], handL: [0, 0, 0], armR: [30, 10, 10], foreR: [70], chest: [-3, 0, 0], head: [6, 0, 0], legL: [0, 2, 6], legR: [0, 2, 6] };
-const SIT: Pose = { legL: [86, 7, 4], legR: [86, 10, 4], shinL: [84], shinR: [78], armR: [44, 2, 24], foreR: [92], armL: [10, 26, 0], foreL: [34], spine: [14, 0, 0], neck: [16, 0, 0], head: [20, 0, 0], move: [0, -0.33, 0] };
+const SIT: Pose = { legL: [86, 7, 4], legR: [86, 10, 4], shinL: [84], shinR: [78], armR: [44, 2, 24], foreR: [92], armL: [10, 26, 0], foreL: [34], spine: [4, 0, 0], neck: [5, 0, 0], head: [8, 0, 0], move: [0, -0.33, 0] };
 const POSES = {
   stand: STAND, look: { ...STAND, head: [2, 26, 0], chest: [-3, 12, 0] }, write: { ...STAND, armR: [52, -12, 20], foreR: [86], head: [24, 8, 0], neck: [10, 0, 0] },
   wind: { ...STAND, armR: [30, 120, 0], foreR: [70], chest: [-12, -14, 0], head: [-8, 10, 0] }, stamp: { ...STAND, armR: [60, -18, 20], foreR: [70], chest: [18, 10, 0], head: [22, 8, 0], spine: [8, 0, 0] },
@@ -63,8 +63,8 @@ export type InspectorPose = keyof typeof POSES;
 const textPlane = (w: number, h: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void, glow = 1): THREE.Mesh => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: drawn(Math.round(w * 900), Math.round(h * 900), draw), color: new THREE.Color(glow, glow, glow) }));
 /** The handheld his whole heart lives in: Lil' Wretches, glowing mint. */
 function phoneMesh(): { group: THREE.Group; screen: THREE.Mesh } {
-  const group = new THREE.Group(), body = new THREE.Mesh(part(rbox(0.13, 0.22, 0.028, 0.02, 2), P.ink, FIN.gloss), toyMaterial()); const screen = textPlane(0.11, 0.19, (g, w, h) => { g.fillStyle = '#8fe0c2'; g.fillRect(0, 0, w, h); const u = w / 11, px = ['..#...#..', '..##.##..', '.#######.', '.#.###.#.', '.#######.', '..#####..', '.##.#.##.', '.#.....#.']; px.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') { g.fillStyle = '#14574f'; g.fillRect((x + 1) * u, (y + 3) * u, u + 0.5, u + 0.5); } })); g.fillStyle = '#ff5d9e'; g.fillRect(u, h - u * 4, u * 9, u * 2.4); g.fillStyle = '#fff0d4'; g.fillRect(u * 1.5, h - u * 3.3, u * 5, u); g.fillStyle = '#14574f'; g.fillRect(u, u, u * 6, u); }, 1.5);
-  screen.position.z = 0.0155; group.add(body, screen); return { group, screen };
+  const group = new THREE.Group(), body = new THREE.Mesh(part(rbox(0.13, 0.22, 0.028, 0.02, 2), P.ink, FIN.gloss), toyMaterial()); const screen = textPlane(0.11, 0.19, (g, w, h) => { g.fillStyle = '#8fe0c2'; g.fillRect(0, 0, w, h); const u = w / 11, px = ['..#...#..', '..##.##..', '.#######.', '.#.###.#.', '.#######.', '..#####..', '.##.#.##.', '.#.....#.']; px.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') { g.fillStyle = '#14574f'; g.fillRect((x + 1) * u, (y + 3) * u, u + 0.5, u + 0.5); } })); g.fillStyle = '#ff5d9e'; g.fillRect(u, h - u * 4, u * 9, u * 2.4); g.fillStyle = '#fff0d4'; g.fillRect(u * 1.5, h - u * 3.3, u * 5, u); g.fillStyle = '#14574f'; g.fillRect(u, u, u * 6, u); }, 1.9);
+  screen.position.z = 0.0155; const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.7), new THREE.MeshBasicMaterial({ map: blobTexture(), color: '#3fae92', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.z = 0.03; group.add(body, screen, halo); return { group, screen };
 }
 export class Inspector extends Figure {
   readonly clip = new THREE.Group(); readonly stamp = new THREE.Group(); readonly phone = phoneMesh(); private pocket!: THREE.Group; private marks: THREE.Mesh; private queue: Array<{ at: number; run: () => void }> = []; private clock = 0; private tap = 0; readonly sitting: boolean; private gaze: InspectorPose = 'stand'; private gazeT = 3;

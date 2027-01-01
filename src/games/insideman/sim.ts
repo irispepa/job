@@ -87,7 +87,7 @@ export class Sim {
   private back(i: Item): void { if (isCrate(i.from)) this.items.splice(this.items.indexOf(i), 1); else { i.state = i.hot ? 'cook' : 'ready'; i.spot = i.from; } this.emit({ t: 'putback', item: i }); }
   private send(i: Item, to: Spot): void {
     i.state = 'fly'; i.spot = to; i.t = 0; this.lastPhase.delete(i.id); const s = this.stepOf(i);
-    if (to === 'pass') { const o = this.ticketFor(i.recipe)!; o.item = i.id; i.order = o.id; i.seat = o.seat; this.push('serve', to, i.id, false, SEATS[o.seat] + (SEATS[o.seat] > 0 ? -0.46 : 0.46)); } else { i.cook = 0; this.push(s!.work ?? 'drop', to, i.id); }
+    if (to === 'pass') { const o = this.ticketFor(i.recipe)!; o.item = i.id; i.order = o.id; i.seat = o.seat; this.push('serve', to, i.id, false, SEATS[o.seat] + (SEATS[o.seat] > 0 ? -0.6 : 0.6)); } else { i.cook = 0; this.push(s!.work ?? 'drop', to, i.id); }
     this.emit({ t: 'send', item: i });
   }
   /** Finished food that nobody asked for. The robots are polite about it. The inspector is not. */
