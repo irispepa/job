@@ -5,6 +5,8 @@ import { PAR } from '../../src/games/safecracker/levels';
 import { Puzzle, TRAY, apply, bend, parse, trace, type Dir, type LevelDef, type Move } from '../../src/games/safecracker/sim';
 import { advise, prove, routes } from '../../src/games/safecracker/solver';
 import { Rng } from '../../src/core/rng';
+import { defineSounds } from '../../src/games/safecracker/sounds';
+import { render, type Layer } from '../../src/audio/synth';
 
 const def = (rows: string[], tray = ''): LevelDef => ({ id: 't', teaches: '', rows, tray });
 /** A thumb that follows the light most of the time and pokes at random the rest. Returns seconds and moves taken. */
@@ -55,3 +57,4 @@ describe('writing', () => {
   it.each(loud)('the Safecracker only has capitals: %s', (l) => expect(l).toBe(l.toUpperCase()));
   it('has enough of everything', () => { expect(all.length).toBeGreaterThan(40); expect(LINES.alarm.length).toBeGreaterThanOrEqual(8); for (const k of ['lock', 'solved', 'another', 'alarm', 'hintTurn', 'hintPlace', 'hintLift'] as const) expect(LINES[k].length).toBeGreaterThanOrEqual(4); for (const h of RESULT.headline) expect(h.split(/\s+/).length).toBeLessThanOrEqual(6); });
 });
+describe('sound', () => { const made = new Map<string, Layer[]>(); defineSounds({ define: (n: string, l: Layer[]) => void made.set(n, l) } as never); it.each([...made.keys()])('%s renders clean', (n) => { const out = render(made.get(n)!, 1); let peak = 0; for (const v of out) { if (!Number.isFinite(v)) throw new Error('bad sample'); peak = Math.max(peak, Math.abs(v)); } expect(peak).toBeGreaterThan(0.1); expect(peak).toBeLessThanOrEqual(1); expect(out.length / 44100).toBeLessThan(2.2); }); });

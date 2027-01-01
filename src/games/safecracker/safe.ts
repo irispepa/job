@@ -11,7 +11,7 @@ import { DOOR, HOLE, RIM, ROOM } from './space';
 /** Enamel, velvet and trim for each safe on the way down. */
 export const SKINS = [
   { enamel: P.teal, velvet: '#4a2150', trim: P.mustard }, { enamel: P.tomato, velvet: '#232c63', trim: P.mustard }, { enamel: '#3f6fe0', velvet: '#5a1f3f', trim: P.mustard }, { enamel: P.glaze, velvet: '#17474a', trim: P.mustard },
-  { enamel: P.cream, velvet: '#4a2150', trim: P.mustard }, { enamel: P.mustard, velvet: '#3a2266', trim: P.cream }, { enamel: P.pine, velvet: '#5e1c33', trim: P.mustard }, { enamel: P.plum, velvet: '#1f2a5c', trim: P.lemon },
+  { enamel: P.cream, velvet: '#4a2150', trim: P.mustard }, { enamel: P.dusk, velvet: '#5a1f3f', trim: P.cream }, { enamel: P.pine, velvet: '#5e1c33', trim: P.mustard }, { enamel: P.plum, velvet: '#1f2a5c', trim: P.lemon },
 ] as const;
 
 /** The chamber. Only its edges show during play, and all of it shows, tiny, every time a door opens. */
@@ -104,11 +104,12 @@ export const safePlate = () => namePlate(SIGNS, 4.4, 0.72, [0, 2.08, 1.3]);
 export function remoteOnCushion(): THREE.Group {
   const g = new THREE.Group(), cushion = new THREE.Mesh(join([
     part(rbox(2.2, 0.5, 1.9, 0.24, 4), P.rose, FIN.cloth, { at: [0, 0.25, 0] }), ...[[-1, -0.85], [1, -0.85], [-1, 0.85], [1, 0.85]].map(([x, z]) => part(ball(0.14, 10), P.mustard, FIN.brass, { at: [x, 0.25, z] })),
-    part(rbox(2.9, 3.4, 2.5, 0.1, 2), P.cream, FIN.gloss, { at: [0, -1.72, 0] }), part(rbox(3.2, 0.2, 2.8, 0.08, 2), P.mustard, FIN.brass, { at: [0, -0.1, 0] }),
+    part(rbox(2.9, 3.4, 2.5, 0.1, 2), P.teal, FIN.gloss, { at: [0, -1.72, 0] }), part(rbox(3.2, 0.2, 2.8, 0.08, 2), P.mustard, FIN.brass, { at: [0, -0.1, 0] }),
   ]), toyMaterial()); cushion.receiveShadow = true; cushion.castShadow = true;
   const remote = new THREE.Mesh(join([
     part(rbox(0.72, 1.12, 0.3, 0.14, 4), P.cream, FIN.vinyl), part(drum(0.23, 0.14, 0.05, 24).rotateX(Math.PI / 2), P.tomato, FIN.gloss, { at: [0, 0.18, 0.17] }), doughnut(0.16, P.glaze, 2, 8).rotateX(Math.PI / 2).translate(0, -0.28, 0.18),
     part(cyl(0.022, 0.03, 0.5, 8), P.steel, FIN.steel, { at: [0.22, 0.8, 0] }), part(ball(0.06, 10), P.tomato, FIN.gloss, { at: [0.22, 1.06, 0] }), part(ring(0.13, 0.03, 18, 8), P.mustard, FIN.brass, { at: [-0.2, 0.64, 0] }),
   ]), toyMaterial()); remote.castShadow = true; remote.name = 'remote'; remote.position.set(0, 1.45, 0); g.add(cushion, remote);
+  const label = namePlate(['PRESS? NO.'], 1.9, 0.62, [0, -1.05, 1.27]); label.mesh.rotation.z = 0.03; g.add(label.mesh);
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.9).rotateX(-Math.PI / 2), contactMaterial()); blob.position.y = 0.52; g.add(blob); return g;
 }

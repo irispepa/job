@@ -25,7 +25,7 @@ import { BEAM_Z, DOOR, FIXED_Z, INNER, K, TRAY_X, TRAY_Y, cellX, cellY } from '.
 type Phase = 'intro' | 'play' | 'alarm' | 'open' | 'end';
 type Shout = keyof typeof LINES;
 const SOLVED = 'safecracker.solved', BEST = 'safecracker.best', MOVES = 'safecracker.moves', ALARMS = 'safecracker.alarms', N = LEVELS.length;
-const FOV = 20, PITCH = 31 * Math.PI / 180, YAW = -4 * Math.PI / 180, UNIT = 60, SPOT = new THREE.Vector3(-6.15, -4.45, -0.7), SIZE = 3.35;
+const FOV = 20, PITCH = 31 * Math.PI / 180, YAW = -4 * Math.PI / 180, UNIT = 60, SPOT = new THREE.Vector3(-6.15, -4.85, -0.7), SIZE = 3.35;
 
 class Safecracker implements GameModule {
   private ctx!: GameContext; private rig!: LightRig; private fx = new Fx(['spark', 'star', 'puff', 'confetti']); private time = new Timeline(); private clock = 0;
@@ -40,9 +40,9 @@ class Safecracker implements GameModule {
   // hands
   private touch: Touch | null = null; private held: PieceView | null = null; private dragging = false; private over: number | null = null; private grabAt = new THREE.Vector2(); private warned = false; private litKnown = new Set<number>(); private trippedKnown = new Set<number>(); private goalRing!: THREE.Mesh; private ringWant = 0; private ringAt = new THREE.Vector2();
   // company
-  private actor!: Actor; private spot = SPOT.clone(); private duck = new Spring(0, 0, 130, 15); private act = 0; private say!: HTMLElement; private sayLeft = 0; private bot!: HTMLElement; private botLeft = 0; private speaker: 'safecracker' | 'robot' | null = null; private gaze = new THREE.Vector3();
+  private actor!: Actor; private spot = SPOT.clone(); private duck = new Spring(0, 0, 130, 15); private act = 0; private peer = 0; private say!: HTMLElement; private sayLeft = 0; private bot!: HTMLElement; private botLeft = 0; private speaker: 'safecracker' | 'robot' | null = null; private gaze = new THREE.Vector3();
   private stuck = 0; private patience = 38; private idle = 0; private hintGlow = 0; private alarmLeft = 0; private alarmsHere = 0; private db = 96; private hum: LoopHandle | null = null; private siren: LoopHandle | null = null;
-  private undoBtn!: HTMLButtonElement; private againBtn!: HTMLButtonElement; private row!: HTMLElement; private asking = false; private offered = false; private hurry = 1;
+  private undoBtn!: HTMLButtonElement; private againBtn!: HTMLButtonElement; private row!: HTMLElement; private lesson = ''; private asking = false; private offered = false; private hurry = 1;
   private bot2 = { on: false, wait: 0, script: [] as Array<() => void> }; private offs: Array<() => void> = []; private paused = false; private keyPower = 3.1;
 
   // ---- setting up ----
@@ -59,7 +59,7 @@ class Safecracker implements GameModule {
     const leaf = new THREE.Group(); leaf.position.x = -DOOR.hinge; leaf.add(d.frame, backPoster(), this.board); this.board.add(this.laser.group); this.door.position.x = DOOR.hinge; this.door.add(leaf); this.safe.add(this.door); scene.add(this.safe);
     this.goalRing = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.58, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(P.lemon).multiplyScalar(1.6), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); this.goalRing.position.z = 0.12; this.board.add(this.goalRing);
     this.within.add(this.chamber.clone(), this.decoy); this.prize = remoteOnCushion(); this.prize.position.y = -0.6; this.within.add(this.prize); this.within.scale.setScalar(K); this.within.position.set(INNER.x, INNER.y, INNER.z); this.within.visible = false; scene.add(this.within);
-    this.spill.mesh.position.z = 0.4; scene.add(this.spill.mesh); this.tray = shadow(new THREE.Mesh(this.shapes.tray, toyMaterial())); this.tray.position.set(TRAY_X + this.trayX, TRAY_Y, 0); scene.add(this.tray);
+    this.spill.mesh.position.z = 0.4; scene.add(this.spill.mesh); this.tray = shadow(new THREE.Mesh(this.shapes.tray, toyMaterial())); this.tray.position.set(TRAY_X + this.trayX, TRAY_Y, 0.22); scene.add(this.tray);
     this.blinds = shadow(new THREE.Mesh(shutter(), toyMaterial()), false); this.blinds.visible = false; this.notice = namePlate(SHUTTER, 5.6, 1.15, [0, 0.35, 0.36], P.cream, P.ink); this.notice.mesh.rotation.z = -0.035; this.blinds.add(this.notice.mesh); this.safe.add(this.blinds); scene.add(this.fx.group);
     this.actor = new Actor('safecracker', save.data.worn.safecracker); this.actor.root.scale.setScalar(SIZE); this.actor.root.rotation.set(-0.34, 0.16, 0); scene.add(this.actor.root); this.actor.root.position.copy(this.spot); ctx.progress(0.85);
     this.hud(); this.fit(); this.offs.push(ctx.stage.onResize(() => this.fit()), ctx.input.on('down', (t) => this.down(t)), ctx.input.on('move', (t) => this.move(t)), ctx.input.on('up', (t) => this.up(t)));
@@ -108,7 +108,7 @@ class Safecracker implements GameModule {
     this.pieces = this.puzzle.pieces.map((p) => { const v = new PieceView(p, this.shapes, this.toy, p.loose ? slot++ : 0); this.board.add(v.group); return v; }); this.locks = L.locks.map((c) => { const v = new LockView(c, this.shapes, this.toy); this.board.add(v.group); return v; }); this.clocks = L.sensors.map((c) => { const v = new ClockView(c, this.shapes, this.toy); this.board.add(v.mesh); return v; });
     const skin = SKINS[n], next = SKINS[Math.min(n + 1, N - 1)]; this.enamel.color.set(skin.enamel); this.velvet.color.set(skin.velvet); this.nextEnamel.color.set(next.enamel); this.plate.show(n); this.nextPlate.show(n + 1); this.decoy.visible = n < N - 1; this.prize.visible = n === N - 1;
     this.laser.clear(); this.laser.boost = 0; this.litKnown.clear(); this.trippedKnown.clear(); this.hingeAngle = 0; this.leak = this.rays = 0; this.zoom = 1; this.wide.snap(0); this.cover.visible = true; this.cover.position.set(0, 0, 0); this.cover.rotation.set(0, 0, 0); this.safe.visible = true; this.within.visible = false; this.held = null; this.touch = null; this.dragging = false; this.stuck = 0; this.patience = 38; this.alarmsHere = 0; this.offered = false; this.hurry = 1; this.jolt.snap(0); this.showProgress(); this.buttons(); this.setCasting(true);
-    const loose = this.puzzle.level.pieces.some((p) => p.loose); this.trayX = loose ? 0 : 7; this.tray.position.x = TRAY_X + 7; for (const v of this.pieces) { if (v.piece.at === TRAY) v.slide(7); }
+    const loose = this.puzzle.level.pieces.some((p) => p.loose); this.trayX = loose ? 0 : 7; this.tray.position.x = TRAY_X + 7; for (const v of this.pieces) { if (v.piece.at === TRAY) v.slide(7, true); }
   }
   private setCasting(on: boolean): void { this.safe.children[0].children.forEach((m) => { if (m !== this.safe.children[0].children[1]) m.castShadow = on; }); }
   /** Cover off, tray in, laser on. */
@@ -134,10 +134,10 @@ class Safecracker implements GameModule {
   }
   /** The Muscle can help here. The board stays still until the player chooses. */
   private offer(): void {
-    const { ui, links } = this.ctx, l = links.link!; this.offered = true; this.asking = true; void ui.sayOne(l.from, 'offer', l.offer); this.time.after(0.5, () => { if (this.phase !== 'play') { this.asking = false; return; } ui.help(l, () => { this.asking = false; void ui.sayOne('muscle', 'long', LINES.muscleLong, { urgent: true }); this.time.after(2.6, () => this.speak(LINES.open[this.n])); }); });
+    const { ui, links } = this.ctx, l = links.link!; this.sayLeft = 0; this.offered = true; this.asking = true; void ui.sayOne(l.from, 'offer', l.offer); this.time.after(0.5, () => { if (this.phase !== 'play') { this.asking = false; return; } ui.help(l, () => { this.asking = false; void ui.sayOne('muscle', 'long', LINES.muscleLong, { urgent: true }); this.time.after(2.6, () => this.speak(LINES.open[this.n])); }); });
   }
   private tip(): void {
-    const { ui, save } = this.ctx, show = (key: string, text: string) => { if (!save.hasSeen(`safecracker.${key}`)) ui.prompt(text); };
+    const { ui, save } = this.ctx, show = (key: string, text: string) => { if (!save.hasSeen(`safecracker.${key}`)) { ui.prompt(text); this.lesson = key; } }; this.lesson = '';
     if (this.n === 0) show('turn', 'Tap the mirror to turn it'); else if (this.n === 1) show('chain', 'Light the lock. Use every mirror'); else if (this.n === 2) show('place', 'Drag a mirror into a brass ring'); else if (this.n === 3) show('split', 'Two locks. The pink crystal makes two beams'); else if (this.n === 4) show('clock', 'Keep the light off the sleeping clocks'); else ui.prompt(null);
   }
   private learned(key: string): void { const k = `safecracker.${key}`; if (!this.ctx.save.hasSeen(k)) this.ctx.save.markSeen(k); this.ctx.ui.prompt(null); }
@@ -170,16 +170,16 @@ class Safecracker implements GameModule {
   /** The piece rides above the thumb so it can be seen, and the light shows where it would go. */
   private carry(t: Touch): void {
     const v = this.held!; this.toBoard(t.x, t.y, 0.9, G2); const rise = smooth(clamp((t.travel - 8) / 50)); v.goal.set(G2.x + this.grabAt.x * (1 - rise), G2.y + this.grabAt.y * (1 - rise) + 0.72 * rise); const to = this.dropTarget(v.goal.x, v.goal.y, v);
-    if (to !== this.over) { this.over = to; const L = this.ctx.audio; if (to !== null && to !== TRAY) { L.play('tick', { gain: 0.5, rate: 1.1 }); this.ringAt.set(cellX(to), cellY(to)); } this.laser.show(this.puzzle.preview(v.piece.id, to), this.puzzle.trace); for (const c of this.clocks) c.stir = this.laser.arrivals.has(c.cell); } this.ringWant = this.over !== null && this.over !== TRAY ? 1 : 0;
+    if (to !== this.over) { this.over = to; const L = this.ctx.audio; if (to !== null && to !== TRAY) { L.play('tick', { gain: 0.5, rate: 1.1 }); this.ringAt.set(cellX(to), cellY(to)); } this.laser.show(this.puzzle.preview(v.piece.id, to), this.puzzle.trace); } this.ringWant = this.over !== null && this.over !== TRAY ? 1 : 0;
   }
   private dropTarget(x: number, y: number, v: PieceView): number | null { if (x > 3.72) return TRAY; let best = 0.82, to: number | null = null; for (const s of this.puzzle.level.sockets) { const d = Math.hypot(cellX(s) - x, cellY(s) - y) - (s === this.over ? 0.16 : 0); if (d < best) { best = d; to = s; } } void v; return to; }
   private up(t: Touch): void {
-    const v = this.held; if (t !== this.touch || !v) return; this.touch = null; this.held = null; v.drop(); this.ringWant = 0; for (const c of this.clocks) c.stir = false;
+    const v = this.held; if (t !== this.touch || !v) return; this.touch = null; this.held = null; v.drop(); this.ringWant = 0;
     if (!this.dragging) { if (t.travel < 26) this.turn(v); return; }
     this.dragging = false; const to = this.over; this.over = null; if (to === null || to === v.piece.at || !this.ready) { this.laser.show(this.puzzle.trace); this.ctx.audio.play('pieceDown', { gain: 0.35, rate: 1.2 }); return; }
     this.commit(this.puzzle.play({ kind: 'place', id: v.piece.id, to }), v); this.ctx.audio.play('pieceDown', { gain: 0.8 }); if (to !== TRAY) { this.jolt.kick(-1.3); this.fx.burst({ kind: 'puff', at: new THREE.Vector3(cellX(to), cellY(to), 0.15), count: 5, size: [0.16, 0.34], speed: [1, 2.6], dir: Z, spread: 2, colors: [P.paper] }); this.learned('place'); if (v.piece.face) this.time.after(0.35, () => this.botSay(this.ctx.ui.draw('bot.drop', ROBOT.drop), v)); }
   }
-  private cancelDrag(): void { const v = this.held; this.touch = null; this.held = null; this.ringWant = 0; if (v) v.drop(); if (this.dragging) { this.dragging = false; this.over = null; this.laser.show(this.puzzle.trace); } for (const c of this.clocks) c.stir = false; }
+  private cancelDrag(): void { const v = this.held; this.touch = null; this.held = null; this.ringWant = 0; if (v) v.drop(); if (this.dragging) { this.dragging = false; this.over = null; this.laser.show(this.puzzle.trace); } }
   private turn(v: PieceView): void {
     if (!this.ready) return; const c = this.puzzle.play({ kind: 'turn', id: v.piece.id }); this.ctx.audio.play('pieceTurn', { gain: 0.7 }); if (v.piece.at !== TRAY) this.learned(this.n === 0 ? 'turn' : 'chain'); if (v.piece.face && this.ctx.rng.chance(0.3)) this.botSay(this.ctx.ui.draw('bot.turn', ROBOT.turn), v); this.commit(c, v, true);
   }
@@ -190,7 +190,7 @@ class Safecracker implements GameModule {
   }
   private back(): void { if (!this.ready) return; this.cancelDrag(); this.commit(this.puzzle.undo()); }
   private fresh(): void { if (!this.ready) return; this.cancelDrag(); this.commit(this.puzzle.restart()); this.jolt.kick(-2); this.furniture!.speed = -5; this.ctx.audio.play('tumble', { gain: 0.5 }); }
-  private buttons(): void { const on = this.phase === 'play' && !this.puzzle.solved; this.undoBtn.disabled = !on || !this.puzzle.canUndo; this.againBtn.disabled = !on || !this.puzzle.canUndo; }
+  private buttons(): void { this.undoBtn.parentElement!.classList.toggle('away', this.phase === 'open' || this.phase === 'end'); const on = this.phase === 'play' && !this.puzzle.solved; this.undoBtn.disabled = !on || !this.puzzle.canUndo; this.againBtn.disabled = !on || !this.puzzle.canUndo; }
   /** Prodding the Safecracker gets a shout, and sometimes a hint. */
   private prod(): void { this.actor.boing(-6); this.ctx.audio.play('boing', { gain: 0.35, rate: 1.3 }); if (this.stuck > 12) this.hint(); else if (this.sayLeft <= 0) { this.shout('poke'); this.stuck += 5; } }
   /** A true hint, straight from the solver, at the top of their voice. */
@@ -202,7 +202,7 @@ class Safecracker implements GameModule {
   // ---- what the light does ----
   private syncKnown(): void { this.litKnown.clear(); this.trippedKnown.clear(); for (const k of this.puzzle.trace.tripped.keys()) this.trippedKnown.add(k); }
   private watchLight(): void {
-    const now = this.laser.time, arr = this.laser.arrivals; for (const l of this.locks) l.want = arr.has(l.cell) && arr.get(l.cell)! <= now ? (this.dragging ? 0.55 : 1) : 0;
+    const now = this.laser.time, arr = this.laser.arrivals; for (const l of this.locks) l.want = arr.has(l.cell) && arr.get(l.cell)! <= now ? (this.dragging ? 0.55 : 1) : 0; for (const c of this.clocks) c.stir = arr.has(c.cell) && arr.get(c.cell)! <= now;
     if (this.dragging || this.phase !== 'play') return;
     for (const [cell] of this.puzzle.trace.tripped) if (!this.trippedKnown.has(cell) && arr.has(cell) && arr.get(cell)! <= now) { this.trippedKnown.add(cell); this.alarm(cell); return; }
     for (const l of this.locks) if (this.puzzle.trace.lit.has(l.cell) && !this.litKnown.has(l.cell) && arr.has(l.cell) && arr.get(l.cell)! <= now) { this.litKnown.add(l.cell); if (this.litKnown.size === this.locks.length && this.puzzle.solved) { this.lastLock(l); return; } this.lockLit(l); }
@@ -217,12 +217,12 @@ class Safecracker implements GameModule {
     const { audio, feel } = this.ctx, n = this.alarmsHere++; this.notice.show(n); const long = [1.5, 1.1, 0.85, 0.7][Math.min(n, 3)]; this.ctx.save.change((s) => { s.notes[ALARMS] = (s.notes[ALARMS] ?? 0) + 1; }); this.cancelDrag(); this.phase = 'alarm'; this.alarmLeft = long; this.buttons(); this.db = Math.max(this.db, 128 + n * 4);
     for (const c of this.clocks) if (c.cell === cell || cell === null || n === 0) c.wake(long + 0.25); feel.shake(0.4); feel.kick(1.4, 0, 0.05); audio.play('alarmBell', { gain: 0.5 }); this.siren?.stop(); this.siren = audio.loop('siren'); this.siren.set({ gain: 0.16, rate: 1.1 }); this.blinds.visible = true; this.blinds.position.set(0, 6.6, 1.25);
     this.time.tween(0.16, (k) => { this.blinds.position.y = lerp(6.6, 0, k); }, ease.in, () => { audio.play('clang', { gain: 0.55, rate: 0.7 }); feel.shake(0.3); this.jolt.kick(-4); }); this.time.after(long - 0.3, () => { audio.play('servo', { gain: 0.5 }); this.time.tween(0.28, (k) => { this.blinds.position.y = 6.6 * k; }, ease.in, () => { this.blinds.visible = false; }); });
-    this.duck.target = -1.5; this.duck.kick(-9); this.actor.play('hit', { then: 'sulk' }); this.time.after(0.1, () => this.shout('alarm', 'alarm')); this.time.after(long + 0.1, () => { this.duck.target = 0; this.actor.play('idle'); if (this.pieces.some((p) => p.piece.face) && this.ctx.rng.chance(0.3)) this.time.after(2, () => this.botSay(this.ctx.ui.draw('bot.alarm', ROBOT.alarm))); });
+    this.actor.mood = 'shock'; this.duck.target = -1.5; this.duck.kick(-9); this.actor.play('hit', { then: 'sulk' }); this.time.after(0.1, () => this.shout('alarm', 'alarm')); this.time.after(long + 0.1, () => { this.duck.target = 0; this.actor.mood = 'happy'; this.actor.play('idle'); if (this.pieces.some((p) => p.piece.face) && this.ctx.rng.chance(0.3)) this.time.after(2, () => this.botSay(this.ctx.ui.draw('bot.alarm', ROBOT.alarm))); });
   }
 
   // ---- the one big moment ----
   private lastLock(l: LockView): void {
-    const { audio, feel, save, ui } = this.ctx, last = this.n === N - 1, t = this.time, size = last ? 1 : 0.8; this.phase = 'open'; this.hurry = 1; this.buttons(); ui.prompt(null); ui.closeHelp(); audio.music.intensity = 0.25;
+    const { audio, feel, save, ui } = this.ctx, last = this.n === N - 1, t = this.time, size = last ? 1 : 0.8; this.phase = 'open'; this.hurry = 1; this.buttons(); if (this.lesson) this.learned(this.lesson); ui.prompt(null); ui.closeHelp(); audio.music.intensity = 0.25;
     save.change((s) => { s.notes[SOLVED] = this.n + 1; s.notes[BEST] = Math.max(s.notes[BEST] ?? 0, this.n + 1); s.notes[MOVES] = (s.notes[MOVES] ?? 0) + this.puzzle.moves; }); const at = new THREE.Vector3(l.group.position.x, l.group.position.y, 0.6); this.gaze.copy(at); l.hit(0.5); this.sayLeft = Math.min(this.sayLeft, 0.2);
     // charge: the light swells, the camera leans in, everything starts to rattle
     audio.play('charge', { gain: 0.75 }); this.actor.play('listen'); this.leanTo.set(at.x * 0.16, at.y * 0.16); const CH = last ? 0.62 : 0.46; t.tween(CH, (k) => { this.laser.boost = k; l.over = k * 2.4; this.wide.snap(-0.13 * k); this.furniture!.speed = 2 + k * 9; this.board.position.set((this.ctx.rng.next() - 0.5) * 0.05 * k, (this.ctx.rng.next() - 0.5) * 0.05 * k, 0); this.leak = k * 0.3; }, ease.in);
@@ -246,8 +246,8 @@ class Safecracker implements GameModule {
   }
   /** No safe in the last safe. Something much better, and much smaller. */
   private finale(): void {
-    const { audio, feel, rng, save } = this.ctx, t = this.time; this.phase = 'end'; this.safe.visible = false; this.zoom = 1; this.within.visible = false; this.ctx.scene.add(this.prize); this.rays = 0; this.leak = 0; this.duck.snap(-4); this.duck.target = 0; this.actor.boing(10); this.actor.play('cheer'); this.actor.mood = 'happy'; this.spot.set(-3.6, -3.6, 0.4); const r = this.prize.getObjectByName('remote')!; this.hum?.set({ gain: 0 });
-    audio.play('fanfare', { gain: 0.7 }); audio.play('cheer', { gain: 0.5 }); this.speak(LINES.finale[rng.int(0, LINES.finale.length - 1)]); t.tween(0.9, (k) => { r.position.y = 1.45 + 0.75 * k; r.scale.setScalar(1 + k * 0.9); }, ease.back); t.tween(7, (k) => { r.rotation.y = k * 9; }, ease.linear); this.wide.target = -0.3; this.wide.stiffness = 14; this.wide.damping = 7; this.leanTo.set(-1.2, 0.2);
+    const { audio, feel, rng, save } = this.ctx, t = this.time; this.phase = 'end'; this.buttons(); this.safe.visible = false; this.zoom = 1; this.within.visible = false; this.ctx.scene.add(this.prize); this.rays = 0; this.leak = 0; this.duck.snap(-4); this.duck.target = 0; this.actor.boing(10); this.actor.play('cheer'); this.actor.mood = 'happy'; this.spot.set(-4.3, -4.5, 0.2); const r = this.prize.getObjectByName('remote')!; this.hum?.set({ gain: 0 });
+    audio.play('fanfare', { gain: 0.7 }); audio.play('cheer', { gain: 0.5 }); this.speak(LINES.finale[rng.int(0, LINES.finale.length - 1)]); t.tween(0.9, (k) => { r.position.y = 1.45 + 0.55 * k; r.scale.setScalar(1 + k * 0.75); }, ease.back); t.tween(7, (k) => { r.rotation.y = Math.sin(k * 16) * 0.55; r.rotation.x = -0.35; r.rotation.z = Math.sin(k * 23) * 0.08; }, ease.linear); this.wide.target = -0.1; this.wide.stiffness = 14; this.wide.damping = 7; this.leanTo.set(-0.6, 0.55);
     for (let i = 0; i < 9; i++) t.after(0.1 + i * 0.36, () => { this.fx.burst({ kind: 'confetti', at: new THREE.Vector3(rng.range(-5, 5), 3.4, rng.range(-1, 3)), count: 40, size: [0.14, 0.3], speed: [3, 9], spread: 1.3, dir: new THREE.Vector3(0, 0.4, 0.3) }); if (i % 3 === 0) { audio.play('pop', { gain: 0.5 }); feel.shake(0.1); } if (i === 4) this.actor.play('bellow', { then: 'cheer' }); });
     t.after(4.6, () => { const moves = save.data.notes[MOVES] ?? 0, alarms = save.data.notes[ALARMS] ?? 0, par = PAR.reduce((a, b) => a + b, 0), stars = alarms <= 2 && moves <= par * 2 ? 3 : alarms <= 6 && moves <= par * 4 ? 2 : 1, db = Math.round(Math.min(194, this.db + alarms * 2 + 20)); save.change((s) => { s.notes[SOLVED] = 0; });
       this.ctx.finish({ won: true, cash: clamp(Math.round((300 - alarms * 8 - Math.max(0, moves - par) * 0.8) / 5) * 5, 170, 300), headline: rng.pick(RESULT.headline), quip: rng.pick(alarms ? RESULT.quip : RESULT.clean), stats: [{ label: 'Safes', value: `${N}` }, { label: 'Moves', value: `${moves}` }, { label: 'Alarms', value: `${alarms}` }, { label: 'Decibels', value: `${db}` }], stars }); });
@@ -280,7 +280,8 @@ class Safecracker implements GameModule {
   private people(dt: number): void {
     const a = this.actor, { audio } = this.ctx, lv = audio.voice.level('safecracker'); this.sayLeft -= dt; this.botLeft -= dt; if (this.sayLeft <= 0 && this.say.classList.contains('on')) { this.say.classList.remove('on'); if (this.speaker === 'safecracker') this.speaker = null; } if (this.botLeft <= 0 && this.bot.classList.contains('on')) this.hushBot();
     a.talk = Math.max(a.talk, lv); if (this.sayLeft > 0) this.say.style.rotate = `${(Math.sin(this.clock * 50) * lv * 1.6).toFixed(2)}deg`; for (const p of this.pieces) p.talk = p.piece.face ? audio.voice.level('robot') : 0;
-    this.duck.step(dt); this.act = Math.max(0, this.act - dt); if (this.act === 0 && a.clip === CHEER && this.phase === 'play') a.play('idle'); a.root.position.set(this.spot.x, this.spot.y + this.duck.x, this.spot.z); if (this.phase === 'alarm') a.root.position.x += Math.sin(this.clock * 50) * 0.05;
+    this.duck.step(dt); this.act = Math.max(0, this.act - dt); if (this.act === 0 && (a.clip === CLIPS.cheer || a.clip === CLIPS.listen) && this.phase === 'play') a.play('idle');
+    if (this.phase === 'play' && this.idle > 9 && !this.held && this.sayLeft <= 0 && this.act === 0) { this.idle = 2; this.act = 4; a.play('listen'); } this.peer = damp(this.peer, this.held && this.dragging ? 1 : 0, 6, dt); a.root.rotation.z = -this.peer * 0.17; a.root.position.set(this.spot.x + this.peer * 0.45, this.spot.y + this.duck.x, this.spot.z); if (this.phase === 'alarm') a.root.position.x += Math.sin(this.clock * 50) * 0.05;
     if (this.held) this.gaze.lerp(V.set(this.held.px, this.held.py, 0.5), 0.2); else if (this.phase === 'end') this.gaze.set(3, 3, 9); else if (this.idle > 7 && Math.sin(this.clock * 0.7) > 0.55) this.gaze.lerp(V.set(-2, 3, 12), 0.06); a.lookAt(W.set(this.gaze.x * 0.8, this.gaze.y * 0.8 + 1.5, this.gaze.z < 2 ? 4.5 : this.gaze.z)); a.update(dt);
   }
 
@@ -308,5 +309,5 @@ class Safecracker implements GameModule {
     this.offs.forEach((f) => f()); this.hum?.stop(); this.siren?.stop(); this.actor?.dispose(); this.laser.dispose(); this.shapes?.dispose(); this.plate?.dispose(); this.nextPlate?.dispose(); this.notice?.dispose(); for (const m of [this.enamel, this.nextEnamel, this.velvet, this.brass, this.toy]) m.dispose(); this.time.clear();
   }
 }
-const CHEER = CLIPS.cheer, V = new THREE.Vector3(), W = new THREE.Vector3(), D = new THREE.Vector3(), G2 = new THREE.Vector2(), Z = new THREE.Vector3(0, 0, 1), C = new THREE.Color();
+const V = new THREE.Vector3(), W = new THREE.Vector3(), D = new THREE.Vector3(), G2 = new THREE.Vector2(), Z = new THREE.Vector3(0, 0, 1), C = new THREE.Color();
 export default (): GameModule => new Safecracker();

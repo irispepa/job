@@ -32,9 +32,9 @@ export class PieceView {
     const h = this.home(); this.x.snap(h.x); this.y.snap(h.y); this.z.snap(h.z); this.a.snap(this.angle(piece.turn)); this.place();
   }
   private angle(t: Turn): number { return G.leanOf(t); }
-  home(): { x: number; y: number; z: number } { return this.piece.at === TRAY ? { x: TRAY_X + this.out, y: slotY(this.slot), z: 0.18 } : { x: cellX(this.piece.at), y: cellY(this.piece.at), z: 0.01 }; }
+  home(): { x: number; y: number; z: number } { return this.piece.at === TRAY ? { x: TRAY_X + this.out, y: slotY(this.slot), z: 0.4 } : { x: cellX(this.piece.at), y: cellY(this.piece.at), z: 0.01 }; }
   /** Slide off with the tray. */
-  slide(out: number): void { this.outTo = out; }
+  slide(out: number, now = false): void { this.outTo = out; if (now) { this.out = out; this.x.snap(this.home().x); } }
   /** Take on a new state. Turning always carries on the same way round; the faceplate looks left, then right. */
   sync(p: Piece, tapped = false): void {
     const was = this.piece; this.piece = p; if (was.turn === p.turn && !tapped) return; let want = this.angle(p.turn); const from = this.a.target;
@@ -65,13 +65,13 @@ export class PieceView {
 /** Jewel, keyhole and a ring of tumblers. Lights from the inside. */
 export class LockView {
   readonly group = new THREE.Group(); readonly ring: THREE.Mesh; private readonly jewel: THREE.Mesh; readonly mat = toyMaterialOwn(); private readonly size = new Spring(1, 1, 420, 11); glow = 0; want = 0; /** Extra light for the big moment. */ over = 0; private spinV = 0; lit = false;
-  constructor(readonly cell: number, shapes: Shapes, toy: THREE.Material) { this.group.position.set(cellX(cell), cellY(cell), 0); this.ring = new THREE.Mesh(shapes.ring, toy); this.jewel = new THREE.Mesh(shapes.jewel, this.mat); this.ring.castShadow = this.jewel.castShadow = true; this.ring.receiveShadow = true; this.group.add(this.ring, this.jewel); this.mat.color.set(P.plum); }
+  constructor(readonly cell: number, shapes: Shapes, toy: THREE.Material) { this.group.position.set(cellX(cell), cellY(cell), 0); this.ring = new THREE.Mesh(shapes.ring, toy); this.jewel = new THREE.Mesh(shapes.jewel, this.mat); this.ring.castShadow = this.jewel.castShadow = true; this.ring.receiveShadow = true; this.group.add(this.ring, this.jewel); this.mat.color.set(P.dusk); }
   hit(size = 1): void { this.size.kick(7 * size); this.spinV += 14 * size; }
   whirl(v: number): void { this.spinV = v; }
   update(dt: number, t: number): void {
     this.glow = damp(this.glow, this.want, this.want > this.glow ? 30 : 9, dt); this.spinV = damp(this.spinV, 0, 3.4, dt); this.ring.rotation.z += this.spinV * dt; if (Math.abs(this.spinV) < 0.9) { const step = Math.PI / 6, r = this.ring.rotation.z; this.ring.rotation.z = damp(r, Math.round(r / step) * step, 12, dt); }
-    const s = this.size.step(dt); this.group.scale.set(2 - s < 0.6 ? 0.6 : 1 + (1 - s) * 0.3, 1 + (1 - s) * 0.3, s); const k = this.glow * (1 + 0.1 * Math.sin(t * 6 + this.cell)) + this.over;
-    this.mat.color.set(P.plum).lerp(C.set(P.mint), Math.min(1, this.glow)); this.mat.emissive.set(P.teal).multiplyScalar(k * 1.15).lerp(C.set(P.mint).multiplyScalar(k * 1.1), 0.5);
+    const s = this.size.step(dt); this.group.scale.set(2 - s < 0.6 ? 0.6 : 1 + (1 - s) * 0.3, 1 + (1 - s) * 0.3, s); const k = this.glow * (1 + 0.1 * Math.sin(t * 6 + this.cell)) + this.over + 0.05 + 0.05 * Math.sin(t * 2.4 + this.cell);
+    this.mat.color.set(P.dusk).lerp(C.set(P.mint), Math.min(1, this.glow)); this.mat.emissive.set(P.teal).multiplyScalar(k * 1.15).lerp(C.set(P.mint).multiplyScalar(k * 1.1), 0.5);
   }
 }
 const C = new THREE.Color();
@@ -117,13 +117,13 @@ export function lightSpill(): { mesh: THREE.Mesh; set: (leak: number, rays: numb
   const u = { uLeak: { value: 0 }, uRays: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color('#ffdf9a') } };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: /* glsl */ `
     varying vec2 p; uniform float uLeak, uRays, uT; uniform vec3 uC;
-    float n(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 91.7) * 437.5), fract(sin((i + 1.0) * 91.7) * 437.5), f); }
-    void main(){ vec2 h = vec2(${(DOOR.w / 2).toFixed(2)}, ${(DOOR.h / 2).toFixed(2)}), d = abs(p) - h; float o = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0), a = atan(p.y, p.x), r = length(p);
-      float seam = exp(-abs(o) * 16.0) * 1.5 + exp(-max(o, 0.0) * 1.8) * step(0.0, o) * 0.16; float shafts = pow(0.5 * n(a * 5.0 + uT * 0.5) + 0.5 * n(a * 11.0 - uT * 0.8), 2.2) * 1.9; float fall = exp(-max(o, 0.0) * 0.42) * smoothstep(13.0, 6.0, r);
-      float k = uLeak * seam * (0.6 + 0.8 * n(a * 8.0 + uT * 3.0)) + uRays * (shafts * fall * smoothstep(-1.6, 0.6, o) + exp(-r * r * 0.06) * 0.1); gl_FragColor = vec4(uC * k, 1.0); }` }));
+    float n(float x, float m){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(mod(i, m) * 91.7) * 437.5), fract(sin(mod(i + 1.0, m) * 91.7) * 437.5), f); }
+    void main(){ vec2 h = vec2(${(DOOR.w / 2).toFixed(2)}, ${(DOOR.h / 2).toFixed(2)}), d = abs(p) - h; float o = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0), a = atan(p.y, p.x) / 6.2832 + 0.5, r = length(p);
+      float seam = exp(-abs(o) * 16.0) * 1.5 + exp(-max(o, 0.0) * 1.8) * step(0.0, o) * 0.16; float shafts = pow(0.5 * n(a * 31.0 + uT * 0.5, 31.0) + 0.5 * n(a * 69.0 - uT * 0.8, 69.0), 2.2) * 1.9; float fall = exp(-max(o, 0.0) * 0.42) * smoothstep(13.0, 6.0, r);
+      float k = uLeak * seam * (0.6 + 0.8 * n(a * 50.0 + uT * 3.0, 50.0)) + uRays * (shafts * fall * smoothstep(-1.6, 0.6, o) + exp(-r * r * 0.06) * 0.1); gl_FragColor = vec4(uC * k, 1.0); }` }));
   mesh.renderOrder = 8; mesh.visible = false; return { mesh, set: (leak, rays, t) => { u.uLeak.value = leak; u.uRays.value = rays; u.uT.value = t; mesh.visible = leak + rays > 0.003; } };
 }
 /** Steel shutter that drops in front of the board while everybody pretends nothing happened. */
-export function shutter(): THREE.BufferGeometry { const out: THREE.BufferGeometry[] = []; for (let i = 0; i < 9; i++) out.push(slat(i)); out.push(part(rb(8.1, 0.5, 0.3), P.tomato, FIN.gloss, { at: [0, -2.9, 0.03] })); for (let i = 0; i < 9; i++) out.push(part(rb(0.42, 0.5, 0.32), i % 2 ? P.cream : P.ink, FIN.vinyl, { at: [-3.7 + i * 0.925, -2.9, 0.04], rot: [0, 0, 0] })); return join(out); }
+export function shutter(): THREE.BufferGeometry { const out: THREE.BufferGeometry[] = []; for (let i = 0; i < 9; i++) out.push(slat(i)); out.push(part(rb(8.1, 0.5, 0.3), P.tomato, FIN.gloss, { at: [0, -2.9, 0.03] })); for (let i = 0; i < 9; i++) out.push(part(rb(0.42, 0.52, 0.42), i % 2 ? P.cream : P.ink, FIN.vinyl, { at: [-3.7 + i * 0.925, -2.9, 0.06], rot: [0, 0, 0] })); return join(out); }
 const rb = (w: number, h: number, d: number): THREE.BufferGeometry => new THREE.BoxGeometry(w, h, d);
 const slat = (i: number): THREE.BufferGeometry => part(new THREE.CapsuleGeometry(0.32, 7.3, 4, 10).rotateZ(Math.PI / 2).scale(1, 1, 0.45), i % 2 ? P.steel : '#8791a8', FIN.steel, { at: [0, 2.75 - i * 0.62, 0] });

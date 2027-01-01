@@ -27,12 +27,12 @@ const FRAG = /* glsl */ `
     float from = vInfo.x, power = vInfo.y, head = (uTime - vInfo.z) * ${LIGHT_SPEED.toFixed(1)}, ghost = vKind.x; if (head < 0.0) discard;
     float tip = min(head, vLen), s = vP.x, over = max(max(-s, s - tip), 0.0), r = length(vec2(over, vP.y)), fade = clamp((vInfo.w - uTime) * 9.0, 0.0, 1.0);
     float travel = s + from - uTime * 5.5, pulse = exp(-pow((fract(travel / 2.6) - 0.5) * 7.0, 2.0)), flick = 0.94 + 0.06 * sin(uTime * 71.0 + from * 3.0);
-    float core = smoothstep(0.058 + 0.03 * pulse + 0.05 * uBoost, 0.012, r), inner = exp(-r * r * 190.0), outer = max(exp(-r * 8.0) - exp(-uWide * 8.0), 0.0);
+    float core = smoothstep(0.046 + 0.026 * pulse + 0.05 * uBoost, 0.012, r), inner = exp(-r * r * 120.0), outer = max(exp(-r * 8.0) - exp(-uWide * 8.0), 0.0);
     // motes of dust that only show where the light is
     vec2 cell = floor(vec2(s * 9.0 + from * 9.0 - uTime * 0.35, vP.y * 9.0)), f = fract(vec2(s * 9.0 + from * 9.0 - uTime * 0.35, vP.y * 9.0)) - 0.5; float h = hash(cell);
     float mote = step(0.86, h) * smoothstep(0.2, 0.0, length(f + (vec2(hash(cell + 7.0), hash(cell + 3.0)) - 0.5) * 0.6)) * (0.5 + 0.5 * sin(uTime * (2.0 + h * 5.0) + h * 40.0)) * exp(-r * 5.0) * step(s, tip) * step(0.0, s);
     vec3 tint = mix(uGlow, uBad, vKind.y);
-    vec3 c = vec3(1.0) * core * (2.6 + 1.6 * pulse + 3.0 * uBoost) + tint * (inner * (1.5 + 1.3 * pulse + 2.0 * uBoost) + outer * (0.3 + 0.5 * uBoost)) + tint * mote * 3.4;
+    vec3 c = vec3(1.0) * core * (2.2 + 1.6 * pulse + 3.0 * uBoost) + tint * (inner * (2.1 + 1.5 * pulse + 2.0 * uBoost) + outer * (0.44 + 0.5 * uBoost)) + tint * mote * 3.4;
     c += tint * exp(-pow(length(vec2(s - tip, vP.y)), 2.0) * 60.0) * step(head, vLen) * 6.0;
     float dash = mix(1.0, smoothstep(0.35, 0.5, abs(fract(s * 3.0 - uTime * 2.2) - 0.5) + 0.22) * 0.5, ghost);
     gl_FragColor = vec4(c * power * flick * fade * dash, 1.0);
@@ -53,7 +53,7 @@ function lightUp(m: THREE.MeshStandardMaterial, key: string): THREE.MeshStandard
   const was = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     was.call(m, sh, r); Object.assign(sh.uniforms, { uSpill: spill.tex, uSpillInv: spill.inv, uSpillTint: spill.tint, uSpillPower: spill.power });
-    sh.vertexShader = `uniform mat4 uSpillInv; varying vec3 vSpill;\n${sh.vertexShader}`.replace('#include <project_vertex>', '#include <project_vertex>\nvSpill = (uSpillInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.vertexShader = `uniform mat4 uSpillInv; varying vec3 vSpill;\n${sh.vertexShader}`.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 spillAt = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nspillAt = instanceMatrix * spillAt;\n#endif\nvSpill = (uSpillInv * modelMatrix * spillAt).xyz;');
     sh.fragmentShader = `uniform sampler2D uSpill; uniform vec3 uSpillTint; uniform float uSpillPower; varying vec3 vSpill;\n${sh.fragmentShader}`.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float sp = texture2D(uSpill, vSpill.xy / vec2(${SPAN_X.toFixed(1)}, ${SPAN_Y.toFixed(1)}) + 0.5).r; sp *= sp * smoothstep(-0.3, 0.0, vSpill.z) * smoothstep(1.3, 0.5, vSpill.z); totalEmissiveRadiance += uSpillTint * sp * uSpillPower * (diffuseColor.rgb * 1.5 + 0.1); }`);
   };
