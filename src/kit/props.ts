@@ -69,6 +69,6 @@ export const sign = (text: string, bg: string, fg: string) => (g: CanvasRenderin
 /** Slanted sheets of lit dust under a window. Cheap, and sells the haze. */
 export function lightShaft(w: number, len: number, color: string, strength = 0.16): THREE.Mesh {
   const g = new THREE.PlaneGeometry(w, len, 1, 1);
-  return new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, k: { value: strength } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: 'varying vec2 v; uniform vec3 c; uniform float k; void main(){ float e = smoothstep(0.0,0.25,v.x) * smoothstep(1.0,0.75,v.x); gl_FragColor = vec4(c, e * pow(v.y, 1.4) * smoothstep(1.0,0.96,v.y) * k); }' }));
+  return new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, k: { value: strength } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: 'varying vec2 v; uniform vec3 c; uniform float k; void main(){ float e = smoothstep(0.0,0.25,v.x) * smoothstep(1.0,0.75,v.x); gl_FragColor = vec4(c, e * pow(max(v.y, 0.0), 1.4) * smoothstep(1.0,0.96,v.y) * k); }' }));
 }
 export { ball, cyl, pill };
