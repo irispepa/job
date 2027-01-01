@@ -17,10 +17,12 @@
 .im-strikes { display: flex; gap: 4px; }
 .im-strikes b { width: 23px; height: 27px; border: 2.5px solid var(--ink); border-radius: 4px; background: #fff; position: relative; }
 .im-strikes b.on::after { content: ''; position: absolute; inset: -5px -6px; background: no-repeat center/contain url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 36"><path d="M6 7l21 22M28 6L6 29" stroke="%23ee4230" stroke-width="7" stroke-linecap="round"/></svg>'); rotate: var(--a, 4deg); }
-.im-say { position: absolute; left: calc(var(--l) + 284px); right: calc(var(--r) + 214px); top: calc(var(--t) - 1px); display: flex; justify-content: center; opacity: 0; transform: translateY(-14px); transition: opacity 0.12s, transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+/* Remarks run along the counter front, under the food, so the pans and faces stay in view. A hint moves over to make room. */
+.im-say { position: absolute; left: var(--l); right: var(--r); bottom: calc(var(--b) - 6px); display: flex; justify-content: center; opacity: 0; transform: translateY(14px); transition: opacity 0.12s, transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); z-index: 19; }
 .im-say.on { opacity: 1; transform: none; }
-.im-say span { background: var(--cream); border: 3px solid var(--ink); border-radius: 14px 12px 15px 11px; box-shadow: 0 4px 0 var(--ink); padding: 5px 12px 6px; font-weight: 700; font-size: 14.5px; line-height: 1.15; text-align: center; }
-.im-say span::before { content: attr(data-who); font-family: var(--big); font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--w, var(--rose)); display: block; }
+.im-say span { background: var(--cream); border: 2.5px solid var(--ink); border-radius: 12px 10px 13px 9px; box-shadow: 0 3px 0 var(--ink); padding: 3px 12px 4px; font-weight: 700; font-size: 14.5px; line-height: 1.12; text-align: center; text-wrap: balance; }
+.im-say span::before { content: attr(data-who); font-family: var(--big); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--w, var(--rose)); margin-right: 8px; white-space: nowrap; }
+.layer.im.duo .im-say { left: calc(var(--l) + var(--hint) + 10px); justify-content: flex-start; } .layer.im.duo .im-say span { font-size: 13.5px; text-align: left; text-wrap: wrap; }
 .im-pop { position: absolute; left: 0; top: 0; font-family: var(--big); font-weight: 800; text-transform: uppercase; white-space: nowrap; color: var(--c, var(--lemon)); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; font-size: 34px; line-height: 0.9; text-align: center; will-change: transform; }
 .im-pop small { display: block; font-size: 20px; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; color: #fff; }
 .im-stamp { position: absolute; left: 0; top: 0; font-family: var(--big); font-weight: 800; text-transform: uppercase; white-space: nowrap; font-size: 22px; line-height: 0.95; text-align: center; color: var(--tomato); background: rgba(255, 250, 240, 0.94); border: 4px solid var(--tomato); border-radius: 8px; padding: 6px 10px 4px; box-shadow: 0 0 0 3px var(--ink); will-change: transform; }
@@ -34,4 +36,8 @@
 .im-photo { position: absolute; left: 50%; top: 50%; width: min(66%, 560px); background: #fffaf0; border: 3px solid var(--ink); padding: 10px 10px 0; box-shadow: 0 10px 0 rgba(0, 0, 0, 0.35); } .im-photo img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; max-height: calc(100vh - 110px); } .im-photo em { display: block; height: 42px; font: 700 13px/42px var(--text); color: #7a6a88; text-align: left; }
 .im-photo .cap { position: absolute; left: 50%; bottom: 26px; white-space: nowrap; font-family: var(--big); font-weight: 800; font-size: 34px; line-height: 0.95; color: var(--tomato); border: 5px solid var(--tomato); border-radius: 9px; padding: 8px 14px 5px; background: rgba(255, 250, 240, 0.93); }
 /* Hints sit on the counter front, clear of the food. */
-.layer.im .prompt { bottom: calc(var(--b) - 7px); font-size: 16px; padding: 6px 16px 7px; }
+.layer.im .prompt { bottom: calc(var(--b) - 7px); font-size: 16px; padding: 6px 16px 7px;  transition: left 0.18s; }
+.layer.im.duo .prompt { left: calc(var(--l) + var(--hint) / 2); }
+/* The radio keeps between the small tickets and the small clock. */
+.layer.im ~ #radio { left: calc(var(--l) + 166px); right: calc(var(--r) + 132px); width: auto; transform: translate(0, -150%); } .layer.im ~ #radio.on { transform: rotate(-0.6deg); }
+.layer.im .toast { top: 104px; }

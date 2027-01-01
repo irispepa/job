@@ -138,7 +138,7 @@ class Safecracker implements GameModule {
   }
   private tip(): void {
     const { ui, save } = this.ctx, show = (key: string, text: string) => { if (!save.hasSeen(`safecracker.${key}`)) { ui.prompt(text); this.lesson = key; } }; this.lesson = '';
-    if (this.n === 0) show('turn', 'Tap the mirror to turn it'); else if (this.n === 1) show('chain', 'Light the lock. Use every mirror'); else if (this.n === 2) show('place', 'Drag a mirror into a brass ring'); else if (this.n === 3) show('split', 'Two locks. The pink crystal makes two beams'); else if (this.n === 4) show('clock', 'Keep the light off the sleeping clocks'); else ui.prompt(null);
+    if (this.n === 0) show('turn', 'Tap the mirror to turn it'); else if (this.n === 1) show('chain', 'Light the lock. Not every mirror helps'); else if (this.n === 2) show('place', 'Drag a mirror into a brass ring'); else if (this.n === 3) show('split', 'Two locks. The pink crystal makes two beams'); else if (this.n === 4) show('clock', 'Keep the light off the sleeping clocks'); else ui.prompt(null);
   }
   private learned(key: string): void { const k = `safecracker.${key}`; if (!this.ctx.save.hasSeen(k)) this.ctx.save.markSeen(k); this.ctx.ui.prompt(null); }
 

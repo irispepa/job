@@ -8,8 +8,8 @@ Read this first if you are picking the work up. The brief is `prompt.md` (sectio
 | 1 Foundation | Done |
 | 2 Rough pass, five games | Done. Order: Muscle + Safecracker, then Driver + Inside Man, then Lookout. Two at a time at most. Each on branch `game/<id>` in its own worktree, editing only `src/games/<id>/` and its tests |
 | 3 Integrate | Done: `tests/e2e/path.spec.ts` plays fresh save to party and back to the decorated hideout, with a reload |
-| 4 Finish pass | Running: balance fixes on `polish/balance` (agent), hideout polish on `main` (orchestrator). Then whole-game look and sound |
-| 5 Review, twice | To do |
+| 4 Finish pass | Final Job, balance and hideout done and merged |
+| 5 Review, twice | Round 1 running: a fresh reviewer writes `docs/REVIEW.md` |
 
 ## In flight
 Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was cut off, continue from the last commit on that branch using `docs/GAME_BRIEF.md`.
@@ -35,16 +35,22 @@ Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was c
 
 Jan 1, 06:45: the 5-hour limit stopped both builders at about 04:45. Their work was committed as snapshots and both were resumed.
 
-## For the finish pass
-- Safecracker: safes 1 to 5 probably take under a minute each; the brief asks for 1 to 3. Consider harder middle safes.
-- Muscle: the turret room causes nearly all losses without help; the first two rooms cause none.
-- Driver: help makes no measurable difference in chase 1 (86% either way), only chase 2 (80% to 94%). Tyre smoke looks like popcorn. Hugging a wall fills the view with shopfront.
-- Inside Man: at 340 px height the speech bubble hides most of the pans. Sound levels unheard.
-- Lookout: simulated 6 to 7 minutes to win against a brief of 8 to 12. The inspector fight is about 70 seconds, a little long.
+## Measured (bots, 50 seeds unless noted)
+| Game | Win without help | With help |
+|---|---|---|
+| Muscle (800 seeds) | 71% | 90% |
+| Driver, both chases | 64% | 92% |
+| Lookout | 62% | 82% |
+| Inside Man | 72% | 90% |
+| Safecracker | no fail state | safes 7 and 8: 6 to 4 and 8 to 5 moves |
+
+- Soak: three rounds of every place at pixel ratio 2 on an M1 Mac held 60 fps with no growth in geometry or textures. Not a phone.
 - Checkpoints live in `notes['<game>.checkpoint']`. "Start over" in the pause menu clears it; retry after a loss keeps it.
 
 ## Cut or simplified
-Nothing yet.
+- Safes 2 to 6 average about 20 to 60 simulated seconds each, against a brief of 1 to 3 minutes.
+- The Lookout takes about 6 to 7 simulated minutes, the Muscle about 3, the Driver about 4.
 
 ## Known problems
-Nothing open.
+- The Muscle's lobby never beats the bot. It works as a warm-up.
+- No sound has been heard by a person, and nothing has been played on a phone.

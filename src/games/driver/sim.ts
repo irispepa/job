@@ -17,7 +17,7 @@ export type Ev =
   | { type: 'scrape'; side: number; x: number; z: number }
   | { type: 'near' } | { type: 'leap'; thing: Thing } | { type: 'driftOn' } | { type: 'driftOff'; boost: number } | { type: 'jump' } | { type: 'land'; air: number; speed: number }
   | { type: 'hurt'; from: number; to: number } | { type: 'recover' } | { type: 'gain'; metres: number; why: string }
-  | { type: 'lunge' } | { type: 'ram'; side: number } | { type: 'shunt'; cop: Cop } | { type: 'gateShut' } | { type: 'cutIn'; cut: number } | { type: 'cutOut'; cut: number } | { type: 'garage' } | { type: 'boxing' } | { type: 'free' } | { type: 'won' } | { type: 'lost'; why: 'boxed' | 'wrecked' };
+  | { type: 'lunge' } | { type: 'ram'; side: number } | { type: 'shunt'; cop: Cop } | { type: 'gateShut' } | { type: 'closing' } | { type: 'cutIn'; cut: number } | { type: 'cutOut'; cut: number } | { type: 'garage' } | { type: 'boxing' } | { type: 'free' } | { type: 'won' } | { type: 'lost'; why: 'boxed' | 'wrecked' };
 
 export interface Cop { kind: CopKind; /** Progress along the main road. */ s: number; d: number; v: number; x: number; y: number; z: number; h: number; mode: 'chase' | 'lunge' | 'spun' | 'away'; t: number; side: number; back: number }
 export interface Van {
@@ -34,7 +34,7 @@ export const stageOf = (hp: number): number => STAGES.filter((s) => hp <= s).len
 export class Sim {
   readonly map: CityMap; readonly things: Thing[]; readonly cars: Car[]; readonly events: Ev[] = []; readonly cops: Cop[]; private readonly rng: Rng; private readonly roads: Path[]; private readonly byRoad: Thing[][];
   readonly van: Van = { road: 0, s: 34, d: 0, v: 12, rel: 0, x: 0, y: 0, z: 0, h: 0, vh: 0, steer: 0, slip: 0, drifting: false, dir: 1, charge: 0, boost: 0, boostPower: 0, air: 0, vy: 0, up: 0, hp: 100, grip: 1, ghost: 0, pitch: 0 };
-  time = 0; /** Metres between us and the nearest of them. */ gap = 46; /** 0 to 1: how boxed in we are. */ box = 0; private debt = 0; private lunge = 11; private slowT = 0; private lastProg = 0; private wallHold = 0; private scrapeT = 0; private solidHold = 0; private boxing = false; private gateSaid = false; private shaken = 0;
+  time = 0; /** Metres between us and the nearest of them. */ gap = 46; /** 0 to 1: how boxed in we are. */ box = 0; private debt = 0; private lunge = 11; private slowT = 0; private lastProg = 0; private wallHold = 0; private scrapeT = 0; private solidHold = 0; private boxing = false; private gateSaid = false; private shaken = 0; private closing = false;
   state: 'run' | 'won' | 'lost' = 'run'; why: 'boxed' | 'wrecked' = 'boxed'; readonly laws = new Map<string, number>(); knocked = 0; near = 0; top = 0; stands = 0; worst = 999;
   private readonly f: Frame = { x: 0, y: 0, z: 0, h: 0, k: 0, w: 0, road: 0 }; private readonly g: Frame = { ...this.f }; private idx = [0, 0, 0];
 
@@ -79,20 +79,23 @@ export class Sim {
   }
   private release(): void { const v = this.van, k = v.charge; v.drifting = false; const b = k > 0.32 ? Math.min(1, k / 1.25) : 0; if (b > 0) { v.boost = 0.45 + b * 0.75; v.boostPower = 5 + b * 6.5; this.gain(b * 5, 'Drift'); } this.emit({ type: 'driftOff', boost: b }); v.charge = 0; }
   /** Doughnut stands pull, unless the player is steering away. */
-  private magnet(want: number): number { const v = this.van; for (const t of this.around(3, 34)) if (t.kind === 'stand' && !t.hit && t.s > v.s + 2) { const gap = t.d - v.d, far = t.s - v.s; if (Math.abs(gap) < 7 && !(Math.abs(want) > 0.5 && Math.sign(want) !== Math.sign(gap))) return clamp(gap / Math.max(7, far) * 1.25, -0.34, 0.34); }
+  private magnet(want: number): number { const v = this.van; if (this.funnel(want)) return clamp(-v.d / Math.max(10, GATE_AT - v.s) * 1.3, -0.4, 0.4); for (const t of this.around(3, 34)) if (t.kind === 'stand' && !t.hit && t.s > v.s + 2) { const gap = t.d - v.d, far = t.s - v.s; if (Math.abs(gap) < 7 && !(Math.abs(want) > 0.5 && Math.sign(want) !== Math.sign(gap))) return clamp(gap / Math.max(7, far) * 1.25, -0.34, 0.34); }
     // and big solid things push, a little, so nobody meets the fountain by doing nothing
     for (const t of this.around(0, 42)) { const S = spec(t.kind); if (!S.solid || t.s < v.s + S.r) continue; const gap = v.d - t.d, need = S.r + 2.1, far = t.s - S.r - v.s; if (Math.abs(gap) > need) continue; const way = Math.abs(want) > 0.3 ? Math.sign(want) : Math.sign(gap) || (t.d > 0 ? -1 : 1); return way * clamp((need - gap * way) / Math.max(6, far), 0, 0.3); } return 0; }
+
+  /** An open garage draws the van in, unless the player is plainly steering past it. */
+  private funnel(want: number): boolean { const v = this.van; if (!v.road || v.s > GATE_AT + 4) return false; const c = this.map.cuts[v.road - 1]; return c.gate && want * bendAt(this.map.main, c) < 0.72; }
 
   /** Move along the road, meet the walls, and change road at a junction. */
   private follow(dt: number): void {
     const v = this.van, before = v.s, f = this.path.at(v.s, this.f); v.s += (v.v * Math.cos(v.rel) * dt) / clamp(1 - f.k * v.d, 0.45, 1.8); v.d += v.v * Math.sin(v.rel) * dt; this.junctions(before); this.path.at(v.s, this.f);
-    const L = this.f.w - VAN_R - KEEP[v.road]; this.scrapeT -= dt; if (Math.abs(v.d) <= L || this.slideOver()) return;
+    const L = this.f.w - VAN_R - KEEP[v.road]; this.scrapeT -= dt; if (Math.abs(v.d) <= L) return; if (this.funnel(v.steer) && v.s < GATE_AT - 6) { v.d = damp(v.d, Math.sign(v.d) * L, 12, dt); return; } if (this.slideOver()) return;
     const side = Math.sign(v.d), push = v.v * Math.sin(v.rel) * side; v.d = side * L; const q = this.path.spot(v.s, side * this.f.w, this.g);
     if (push > 3.4) { this.emit({ type: 'wall', speed: push, side, x: q.x, z: q.z }); v.v *= 1 - Math.min(0.34, push * 0.032); v.rel = -side * Math.min(0.26, 0.06 + push * 0.018); this.wallHold = 0.28; this.hurt(push > 5.5 ? 2.5 + (push - 5.5) * 1.5 : 1); if (v.drifting && push > 6) this.release(); }
     else { v.rel = Math.min(v.rel * side, 0.02) * side; v.v = Math.max(13, v.v - 9 * dt); if (this.scrapeT <= 0) { this.scrapeT = 0.07; this.emit({ type: 'scrape', side, x: q.x, z: q.z }); } }
   }
   private junctions(before: number): void {
-    const v = this.van; if (v.road && this.map.cuts[v.road - 1].gate && before < GATE_AT && v.s >= GATE_AT) { v.boost = 2.2; v.boostPower = 9; v.hp = Math.min(100, v.hp + 36); this.emit({ type: 'garage' }); } this.map.cuts.forEach((c, i) => {
+    const v = this.van; if (v.road && this.map.cuts[v.road - 1].gate && before < GATE_AT && v.s >= GATE_AT) { v.boost = 2.2; v.boostPower = 9; v.hp = Math.min(100, v.hp + 22); this.emit({ type: 'garage' }); } this.map.cuts.forEach((c, i) => {
       if (v.road === 0) { const at = c.a - 3; if (before < at && v.s >= at) { const away = v.steer * bendAt(this.map.main, c) > (c.gate ? 0.72 : 0.4); if (this.open(i) && !away) { v.road = i + 1; v.s = v.s - c.a + LAP; this.emit({ type: 'cutIn', cut: i }); if (c.gate) this.law('Breaking and entering and exiting'); } else if (!this.open(i) && !this.gateSaid) { this.gateSaid = true; this.emit({ type: 'gateShut' }); } } }
       else if (v.road === i + 1 && v.s >= c.path.length - LAP * 0.5) { v.road = 0; v.s = c.b + v.s - (c.path.length - LAP); this.emit({ type: 'cutOut', cut: i }); }
     });
@@ -147,10 +150,12 @@ export class Sim {
   private law_(dt: number, dp: number): void {
     const v = this.van, T = this.tune; if (this.state !== 'run') { this.gap += dp; this.moveCops(dt, dp); return; }
     // rubber band: a long lead shrinks faster, a tiny one barely at all
-    const close = (this.gap > 90 ? 9 : this.gap > 55 ? 6.6 : this.gap > 28 ? 3.9 : this.gap > 12 ? 2.4 : 2) * clamp(0.3 + this.time / 16), late = Math.min(this.debt, (4 + this.debt * 0.9) * dt); this.debt -= late; const pace = (CRUISE * T.vanSpeed + close) * dt - late; this.gap = clamp(this.gap + dp - pace, 0, 150); this.worst = Math.min(this.worst, this.gap);
+    const close = (this.gap > 90 ? 9 : this.gap > 55 ? 6.6 : this.gap > 28 ? 3.9 : this.gap > 12 ? 2.4 : 2) * clamp(0.3 + this.time / 16) + this.detour(), late = Math.min(this.debt, (4 + this.debt * 0.9) * dt); this.debt -= late; const pace = (CRUISE * T.vanSpeed + close) * dt - late; this.gap = clamp(this.gap + dp - pace, 0, 150); this.worst = Math.min(this.worst, this.gap);
     if (this.gap < 5) { if (!this.boxing) { this.boxing = true; this.emit({ type: 'boxing' }); } const shake = v.drifting || v.boost > 0 ? -0.6 : 0.22; if (v.drifting && v.charge > 0.7 && this.shaken < this.time) { this.shaken = this.time + 4; this.gain(14, 'Shaken off'); } this.box = clamp(this.box + shake * dt); if (this.box >= 1) this.lose('boxed'); } else { this.box = Math.max(0, this.box - dt * 0.6); if (this.boxing && this.gap > 9) { this.boxing = false; this.emit({ type: 'free' }); } }
     this.lunge -= dt; const c = this.cops[3]; if (this.lunge <= 0 && c.mode === 'away' && v.road === 0 && this.gap > 9 && this.left > 130 && this.time > 9) { c.mode = 'lunge'; c.t = 0; c.side = v.d > 1 ? -1 : v.d < -1 ? 1 : this.rng.sign(); c.s = this.prog - 26; c.d = clamp(v.d + c.side * 3.6, -9, 9); this.emit({ type: 'lunge' }); } this.moveCops(dt, dp);
   }
+  /** The long way round a shut garage is where the law makes up ground. */
+  private detour(): number { const c = this.map.cuts[0], p = this.prog; if (this.help || p < c.a + 12 || p > c.b - 4) return 0; if (!this.closing) { this.closing = true; this.emit({ type: 'closing' }); } return clamp((this.gap - 11) / 12) * 5.5; }
   private moveCops(dt: number, dp: number): void {
     const v = this.van, p = this.prog, M = this.map.main; this.cops.forEach((c, i) => {
       c.t += dt; if (c.mode === 'away') { c.s = p - 200; return; }

@@ -31,6 +31,7 @@ export const LAW = {
   lunge: ['Excuse me. Coming through. Beg pardon.', 'May I ram you? Thank you.', 'So sorry. This will be a small nudge.', 'Pardon my bumper.'],
   shunt: ['Thank you for the lift.', 'I withdraw the nudge.', 'Entirely my fault. Lovely drifting.', 'Spinning. How refreshing.'],
   box: ['You are surrounded. Please enjoy our proximity.', 'Kindly fold yourself into custody.', 'We do hope we are not crowding you.', 'Almost arrested. Do hold still.'],
+  detour: ['We know a nicer way round. See you shortly.', 'The long way. An excellent choice, for us.', 'Do take the corners slowly. We are catching up.', 'That gate is ours. So is this street.'],
   lost: ['We appear to have misplaced you. Our apologies.', 'If found, kindly return yourself.', 'Your escape is important to us.'],
   bridge: ['After you.', 'No, no. After you.', 'I simply could not.', 'I insist.', 'Age before beauty.', 'You are too kind. After you.'],
   sea: ['We regret the splash.', 'Man overboard. Correctly, and in order.', 'The doughnut has chosen freedom.'],
