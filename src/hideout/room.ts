@@ -28,6 +28,12 @@ export function vanGeometry(): THREE.BufferGeometry {
   const d = doughnut(0.46, P.glaze, 2, 26); d.rotateX(Math.PI / 2 - 0.15); d.translate(-0.85, 2.58, 0.0); b.push(d, part(drum(0.16, 0.12, 0.03), P.steel, FIN.steel, { at: [-0.85, 2.18, 0] }));
   return join(b);
 }
+/** Cover story for the side of the van. Hang it on the side that faces the camera. */
+export function vanSign(): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 0.74), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.5, map: drawn(1024, 370, (g, w, h) => {
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = P.cream; g.beginPath(); g.ellipse(w / 2, h * 0.47, w * 0.47, h * 0.42, 0, 0, 7); g.fill(); g.lineWidth = 12; g.strokeStyle = P.glaze; g.stroke(); g.fillStyle = P.rose; g.font = '800 104px Futura, "Avenir Next Condensed", sans-serif'; g.fillText('NORMAL VAN', w / 2, h * 0.4, w * 0.8); g.fillStyle = P.ink; g.font = '700 46px "Avenir Next", Futura, sans-serif'; g.fillText('bread, probably', w / 2, h * 0.66, w * 0.6);
+  }) })); m.name = 'vansign'; return m;
+}
 /** The big safe nobody discusses. Door is a separate group hinged on its left edge. Origin on the floor, faces +z. */
 export function bigSafe(): { root: THREE.Group; door: THREE.Group; dial: THREE.Mesh; wheel: THREE.Mesh } {
   const mat = toyMaterial(), mesh = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m; }, steel = '#5b6a8c', root = new THREE.Group(), door = new THREE.Group();
@@ -61,13 +67,21 @@ export function dressHideout(s: Scenery, decorated: boolean): { board: THREE.Mes
   // shelves and clutter on the right
   for (const y of [0.5, 1.2, 1.9]) s.box(0.5, 0.06, 1.8, { mat: 'wood', color: '#8a5a38', at: [5.4, y, -1.9], turn: true }); for (const [y, z, c] of [[0.66, -2.4, P.tomato], [0.66, -1.9, P.mustard], [1.36, -2.3, P.teal], [1.36, -1.5, P.glaze], [2.06, -2.0, P.sky]] as const) s.box(0.36, 0.26, 0.42, { mat: 'paint', color: c, at: [5.4, y, z], r: 0.05 });
   for (let i = 0; i < 3; i++) s.add(ring(0.3, 0.13, 22, 10), { mat: 'asphalt', color: '#4a4058', at: [5.0, 0.13 + i * 0.25, 2.5], rot: [Math.PI / 2, 0, 0], contact: i === 0 });
+  // the floor has been lived on: tools, cones, flex, a bag that is definitely laundry
+  const cone = (x: number, z: number, lie = 0) => { s.add(lathe([[0.2, 0], [0.19, 0.03], [0.05, 0.48], [0.035, 0.5], [0, 0.5]], 18, 1), { mat: 'paint', color: '#ff7a1a', at: [x, lie ? 0.17 : 0.02, z], rot: [lie ? 1.42 : 0, lie, 0], contact: true }); if (!lie) { s.box(0.42, 0.03, 0.42, { mat: 'paint', color: '#ff7a1a', at: [x, 0.015, z] }); s.add(lathe([[0.14, 0.2], [0.145, 0.2], [0.11, 0.31], [0.1, 0.31]], 18, 0), { mat: 'paint', color: P.white, at: [x, 0.02, z], scale: 1.04, blocks: false }); } };
+  cone(4.75, 1.35); cone(-4.6, 2.35, 0.7);
+  s.box(0.78, 0.3, 0.42, { mat: 'paint', color: P.tomato, at: [3.55, 0.15, 1.75], rot: [0, 0.35, 0], r: 0.04, contact: true }); s.add(tube([[-0.2, 0.3, 0], [-0.17, 0.42, 0], [0.17, 0.42, 0], [0.2, 0.3, 0]], 0.022, 12, 6), { mat: 'metal', color: P.steel, at: [3.55, 0, 1.75], rot: [0, 0.35, 0], blocks: false });
+  for (const [x, z, a, l] of [[3.0, 1.9, 0.9, 0.42], [3.05, 2.1, 2.1, 0.34]] as const) s.add(pill(0.028, l, 8), { mat: 'metal', color: P.steel, at: [x, 0.03, z], rot: [Math.PI / 2, 0, a], blocks: false });
+  s.add(tube([[2.2, 0.02, 2.4], [1.6, 0.02, 2.0], [1.9, 0.02, 1.5], [2.9, 0.02, 1.4], [3.4, 0.02, 0.6], [4.6, 0.02, 0.3]], 0.022, 50, 6), { mat: 'paint', color: P.mustard, blocks: false });
+  s.add(lathe([[0, 0], [0.34, 0.02], [0.4, 0.2], [0.3, 0.42], [0.12, 0.56], [0.16, 0.66], [0, 0.62]], 18), { mat: 'fabric', color: '#d9b98a', at: [-2.2, 0, 2.55], scale: 0.8, contact: true }); s.add(ring(0.13, 0.025, 14, 6), { mat: 'fabric', color: P.crust, at: [-2.2, 0.44, 2.55], scale: 0.8, rot: [Math.PI / 2, 0, 0], blocks: false });
+  for (const [x, z, r, c] of [[2.6, 2.3, 0.3, P.night], [0.9, 2.4, 0.2, P.teal], [-3.5, 2.5, 0.24, P.rose]] as const) s.add(new THREE.CircleGeometry(r, 20), { mat: 'glazed', color: c, at: [x, 0.006, z], rot: [-Math.PI / 2, 0, 0], scale: [1, 0.7, 1], blocks: false, casts: false });
   // corkboard: a real one, with string
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.5), new THREE.MeshStandardMaterial({ roughness: 0.95, color: '#e8d9cc' })); board.position.set(-1.15, 2.35, -d / 2 + 0.09); board.receiveShadow = true; s.group.add(board); s.box(2.66, 1.66, 0.07, { mat: 'wood', color: '#7a4a2c', at: [-1.15, 2.35, -d / 2 + 0.04], r: 0.03, blocks: false });
   // neon sign left over from upstairs
   const neon = (pts: V3[], c: string) => s.glow(tube(pts, 0.025, 30, 8), c, 3); neon([[1.15, 3.35, -3.4], [1.35, 3.6, -3.4], [1.65, 3.62, -3.4], [1.85, 3.35, -3.4], [1.65, 3.08, -3.4], [1.35, 3.1, -3.4], [1.15, 3.35, -3.4]], P.glaze); s.glow(ring(0.11, 0.02, 20, 8), P.glaze, 3, { at: [1.5, 3.35, -3.4] }); s.lamp({ at: [1.5, 3.3, -3.0], color: P.glaze, power: 5, range: 5, size: 0.4 });
   s.group.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), new THREE.MeshBasicMaterial({ map: drawn(512, 144, sign('NOT A HIDEOUT', P.ink, P.lemon)) })), { name: 'sign' })); s.group.getObjectByName('sign')!.position.set(3.1, 2.86, -d / 2 + 0.03);
   // pendant lamps
-  for (const [x, z, k] of [[-1.15, 0.1, 15], [3, 0.4, 13], [-4.3, -2, 8]] as const) { s.add(drum(0.012, 0.9, 0.002, 6), { mat: 'paint', color: P.ink, at: [x, h - 0.45, z], blocks: false }); s.add(lathe([[0.05, 0.28], [0.1, 0.26], [0.34, 0.02], [0.36, 0], [0.3, 0.02], [0.05, 0.24]], 24, 1), { mat: 'glazed', color: P.tomato, at: [x, h - 1.15, z], blocks: false }); s.glow(ball(0.1, 12), '#ffd9a0', 3.2, { at: [x, h - 1.08, z] }); s.lamp({ at: [x, h - 1.3, z], color: '#ffc98c', power: k, range: 9, size: 0.3, dir: [0, -1, 0], cone: 75 }); }
+  for (const [x, z, k] of [[-1.15, 0.1, 7.5], [3, 0.4, 9], [-4.3, -2, 7]] as const) { s.add(drum(0.012, 0.9, 0.002, 6), { mat: 'paint', color: P.ink, at: [x, h - 0.45, z], blocks: false }); s.add(lathe([[0.05, 0.28], [0.1, 0.26], [0.34, 0.02], [0.36, 0], [0.3, 0.02], [0.05, 0.24]], 24, 1), { mat: 'glazed', color: P.tomato, at: [x, h - 1.15, z], blocks: false }); s.glow(ball(0.1, 12), '#ffd9a0', 3.2, { at: [x, h - 1.08, z] }); s.lamp({ at: [x, h - 1.3, z], color: '#ffc98c', power: k, range: 9, size: 0.3, dir: [0, -1, 0], cone: 75 }); }
   if (decorated) { // what is left of the party, for good
     const cs = [P.glaze, P.mustard, P.teal, P.sky, P.tomato], r = new Rng(2027), flag = (x: number, y: number, z: number, i: number): void => { s.add(slab([[-0.12, 0], [0.12, 0], [0, -0.26]], 0.02, 0.005), { mat: 'fabric', color: cs[i % 5], at: [x, y, z], blocks: false }); };
     for (let i = 0; i < 26; i++) flag(-w / 2 + 0.3 + i * ((w - 0.6) / 25), h - 0.18 - Math.sin(((i % 9) / 8) * Math.PI) * 0.26, -0.6, i);
@@ -76,7 +90,7 @@ export function dressHideout(s: Scenery, decorated: boolean): { board: THREE.Mes
     // streamers over the beams, and confetti nobody will ever finish sweeping up
     for (let k = 0; k < 6; k++) { const x = [-4.9, -3.6, -2.3, 0.25, 4.4, 5.2][k], z = k % 2 ? -1.9 : -0.9, c = cs[k % 5]; s.add(tube(Array.from({ length: 22 }, (_, i) => [x + Math.cos(i * 1.1) * 0.075, h - 0.38 - i * (0.045 + (k % 3) * 0.012), z + Math.sin(i * 1.1) * 0.075] as V3), 0.014, 60, 4), { mat: 'paint', color: c, blocks: false }); }
     const bit = new THREE.PlaneGeometry(0.1, 0.062).rotateX(-Math.PI / 2); for (let i = 0; i < 260; i++) { const x = r.range(-w / 2 + 0.2, w / 2 - 0.2), z = r.range(-2.2, 3.2); s.add(bit, { mat: 'paint', color: i % 6 ? cs[i % 5] : P.cream, at: [x, 0.03 + r.range(0, 0.012), z], rot: [r.range(-0.12, 0.12), r.range(0, 6.3), r.range(-0.12, 0.12)], blocks: false, casts: false }); }
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.312), new THREE.MeshBasicMaterial({ map: drawn(1024, 164, sign('HAPPY NEW YEAR 2027', P.glaze, P.cream)) })); banner.name = 'banner'; banner.position.set(3.6, 2.38, -d / 2 + 0.14); banner.rotation.z = 0.03; s.group.add(banner);
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.312), new THREE.MeshBasicMaterial({ map: drawn(1024, 164, sign('HAPPY NEW YEAR 2027', P.glaze, P.cream)) })); banner.name = 'banner'; banner.scale.setScalar(1.45); banner.position.set(-1.15, 3.42, -d / 2 + 0.14); banner.rotation.z = 0.02; s.group.add(banner);
   }
   return { board };
 }

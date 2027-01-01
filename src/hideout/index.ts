@@ -19,7 +19,7 @@ import { DIGITS, ORDER } from '../core/combination';
 import { linkFrom, linkInto } from '../links/links';
 import { h, ICON } from '../ui/ui';
 import { settingsSheet } from '../ui/settings';
-import { bigSafe, dressHideout, vanGeometry } from './room';
+import { bigSafe, dressHideout, vanGeometry, vanSign } from './room';
 import { AFTER, ALL_DONE, BICKER, ON_TAP, SAFE_LINES } from './lines';
 import { nextJob } from '../core/route';
 import { planBoard, tuningMenu, wardrobe } from './overlays';
@@ -27,8 +27,8 @@ import './hideout.css';
 
 interface Spot { at: [number, number, number]; yaw: number; clip: ClipName; over?: ClipName }
 const SPOTS: Record<CrewId, Spot> = {
-  muscle: { at: [-4.05, 0, -1.7], yaw: 0.45, clip: 'idle' }, safecracker: { at: [0.72, 0, 0.35], yaw: -0.25, clip: 'rant' }, lookout: { at: [-1.35, -0.33, -1.02], yaw: 0.1, clip: 'sit', over: 'phone' },
-  insideman: { at: [-2.75, 0, 0.55], yaw: 0.5, clip: 'lean' }, driver: { at: [2.25, 0, 0.55], yaw: -0.3, clip: 'lean' },
+  muscle: { at: [-3.25, 0, 0.95], yaw: 0.42, clip: 'idle' }, safecracker: { at: [0.72, 0, 0.35], yaw: -0.25, clip: 'rant' }, lookout: { at: [-1.35, -0.33, -1.02], yaw: 0.1, clip: 'sit', over: 'phone' },
+  insideman: { at: [-3.35, 0, -1.95], yaw: 0.3, clip: 'lean' }, driver: { at: [2.25, 0, 0.55], yaw: -0.3, clip: 'lean' },
 };
 const MIRROR = new THREE.Vector3(-3.3, 0, 1.9), HOME = { p: new THREE.Vector3(0.1, 1.95, 7.5), t: new THREE.Vector3(-0.15, 1.28, -0.8), fov: 35 };
 
@@ -43,7 +43,7 @@ class Hideout implements GameModule {
     const rig = new LightRig(scene, ctx.stage, { key: '#ffdcae', keyPower: 2.3, keyFrom: [2.5, 7, 5], sky: '#ffdcc8', ground: '#8a4a78', fill: 1.05, haze: '#5a3352', hazeNear: 9, hazeFar: 30, shadowSize: 6.5, environment: 0.5 }); rig.follow(0, 0, 0);
     const s = new Scenery({ sky: '#e8c6d8', ground: '#8e5570', power: 0.42, bounce: 0.6, bounceColor: '#b06a72', reach: 2.2 }), { board } = dressHideout(s, save.data.finaleDone); this.board = board; s.contact(3.75, 0, -1.3, 4.3, 1.9, 1.15); s.contact(1.35, 0, -2.75, 2.2, 1.3, 1.1);
     s.occluders.add(new THREE.Box3(new THREE.Vector3(1.8, 0.3, -2.3), new THREE.Vector3(5.6, 2.1, -0.4))); s.occluders.add(new THREE.Box3(new THREE.Vector3(0.25, 0, -3.4), new THREE.Vector3(2.45, 2.4, -2.1))); scene.add(await s.build(ctx.progress));
-    const van = new THREE.Mesh(vanGeometry(), toyMaterial()); van.castShadow = van.receiveShadow = true; van.position.set(3.85, 0, -1.35); van.rotation.y = Math.PI + 0.3; van.scale.setScalar(0.92); scene.add(van);
+    const van = new THREE.Mesh(vanGeometry(), toyMaterial()); van.castShadow = van.receiveShadow = true; van.position.set(3.85, 0, -1.35); van.rotation.y = Math.PI + 0.3; van.scale.setScalar(0.92); scene.add(van); const plate = vanSign(); plate.position.set(-0.95, 1.5, -0.872); plate.rotation.y = Math.PI; van.add(plate);
     this.safe = bigSafe(); this.safe.root.position.set(1.15, 0, -2.2); this.safe.root.rotation.y = -0.06; this.safe.root.name = 'safe'; scene.add(this.safe.root, this.fx.group);
     for (const id of ORDER) { const a = new Actor(id, save.data.worn[id]); this.crew.set(id, a); scene.add(a.root); this.settle(id); }
     this.prop(); this.drawBoard(); this.hud(); ctx.input.on('tap', (t) => this.tap(t.x, t.y));
@@ -78,19 +78,21 @@ class Hideout implements GameModule {
   }
   private pick(id: CrewId): void {
     const { ui, save, audio } = this.ctx; this.closeCard(false); this.hush(); this.chrome(false); const a = this.crew.get(id)!, hd = a.rig.bones.head.getWorldPosition(new THREE.Vector3()), into = linkInto(id), from = linkFrom(id), ready = save.data.favors.includes(into.id); audio.play('whoosh', { gain: 0.4 });
-    this.goal = { p: new THREE.Vector3(hd.x + 0.75, hd.y + 0.1, hd.z + 3.5), t: new THREE.Vector3(hd.x + 0.72, hd.y - 0.32, hd.z), fov: 32 }; a.play(MANNERS[id].moves[0], { then: SPOTS[id].clip, restart: true }); a.boing(-4); if (id === 'lookout') a.play('sit');
-    const c = (this.card = h('div', 'card crewcard', `<h2 class="big">${CREW[id].role}</h2><p>${CREW[id].blurb}</p><div class="facts"><div>Certain the safe holds <b>${CREW[id].thinks}</b>.</div><div class="${ready ? 'ready' : ''}">${ready ? `<b>Help ready:</b> ${into.effect}.` : `<b>${CREW[into.from].role}</b> could help: ${into.effect.toLowerCase()}.`}</div><div>Winning helps <b>${CREW[from.to].role}</b>.</div></div>`, ui.layer)); c.style.setProperty('--accent-dark', ACCENT[id].dark); c.dataset.crew = id;
+    this.goal = { p: new THREE.Vector3(hd.x + 0.78, hd.y + 0.12, hd.z + 3.7), t: new THREE.Vector3(hd.x + 0.75, hd.y - 0.2, hd.z), fov: 34 }; this.clearView(id, hd.x, hd.z); a.play(MANNERS[id].moves[0], { then: SPOTS[id].clip, restart: true }); a.boing(-4); if (id === 'lookout') a.play('sit');
+    const c = (this.card = h('div', 'card crewcard', `<h2 class="big">${CREW[id].role}</h2><p>${CREW[id].blurb}</p><div class="facts"><div>Certain the safe holds <b>${CREW[id].thinks}</b>.</div><div class="${ready ? 'ready' : ''}">${ready ? `<b>Help ready:</b> ${into.effect}.` : `Easier with <b>${CREW[into.from].role}</b>: ${into.effect.charAt(0).toLowerCase()}${into.effect.slice(1)}.`}</div><div>Winning helps <b>${CREW[from.to].role}</b>.</div></div>`, ui.layer)); c.style.setProperty('--accent-dark', ACCENT[id].dark); c.dataset.crew = id;
     const row = h('div', 'row', '', c); ui.button(save.data.won[id] ? 'Play again' : 'Play', () => { if (!save.data.returnTo || save.data.returnTo === id) save.change((d) => { d.returnTo = null; }); this.ctx.goTo(id); }, 'pink play', row).dataset.act = 'play'; ui.round(ICON.hanger, 'Outfits', () => { this.closeCard(); this.openWardrobe(id); }, row); ui.round('<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" stroke="#24142f" stroke-width="5" stroke-linecap="round"/></svg>', 'Close', () => this.closeCard(), c).classList.add('x');
     this.time.after(0.25, () => this.say(id, ui.draw(`tap.${id}`, ON_TAP[id])), 'pick'); this.chat = 9;
   }
-  private closeCard(back = true): void { this.card?.remove(); this.card = null; this.time.cancel('pick'); if (back) { this.goal = HOME; this.chrome(true); this.hush(); } }
+  /** Anyone who would block the shot steps out of it. */
+  private clearView(star: CrewId | null, x = 0, z = 0): void { for (const [id, a] of this.crew) a.root.visible = star === null || id === star || a.root.position.z < z + 0.5 || Math.abs(a.root.position.x - x) > 2.1; }
+  private closeCard(back = true): void { this.card?.remove(); this.card = null; this.time.cancel('pick'); if (back) { this.clearView(null); this.goal = HOME; this.chrome(true); this.hush(); } }
   private openPlan(): void { this.closeCard(); this.hush(); this.ctx.audio.play('whoosh', { gain: 0.4 }); this.overlay = planBoard(this.ctx, (id) => this.pick(id), () => this.ctx.goTo('finale')); }
   private openWardrobe(who: CrewId = nextJob(this.ctx.save.data.won) ?? 'muscle'): void {
     this.closeCard(); this.hush(); this.chrome(false);
-    this.overlay = wardrobe(this.ctx, who, (id, w) => this.tryOn(id, w), (id, w) => this.portraits.shot(id, w, 'body'), () => { if (this.trying) this.settle(this.trying); this.trying = null; this.goal = HOME; this.hud(); });
+    this.overlay = wardrobe(this.ctx, who, (id, w) => this.tryOn(id, w), (id, w) => this.portraits.shot(id, w, 'body'), () => { if (this.trying) this.settle(this.trying); this.trying = null; this.clearView(null); this.goal = HOME; this.hud(); });
   }
   private tryOn(id: CrewId, w: Worn): void {
-    const a = this.crew.get(id)!; if (this.trying !== id) { if (this.trying) this.settle(this.trying); this.trying = id; a.root.position.copy(MIRROR); a.root.rotation.y = 0.15; a.overlay(null); a.play('idle', { restart: true }); } const changed = a.worn.outfit !== w.outfit || a.worn.hat !== w.hat; a.wear(w);
+    const a = this.crew.get(id)!; if (this.trying !== id) { if (this.trying) this.settle(this.trying); this.trying = id; a.root.position.copy(MIRROR); a.root.rotation.y = 0.32; a.overlay(null); a.lookAt(null); this.clearView(null); for (const [o, b] of this.crew) if (o !== id && b.root.position.distanceTo(MIRROR) < 2.2) b.root.visible = false; a.play('idle', { restart: true }); } const changed = a.worn.outfit !== w.outfit || a.worn.hat !== w.hat; a.wear(w);
     if (changed) { a.boing(-7); this.fx.burst({ kind: 'puff', at: new THREE.Vector3(MIRROR.x, 0.9, MIRROR.z), count: 16, speed: [1.5, 3.5], jitter: 0.4 }); this.fx.burst({ kind: 'star', at: new THREE.Vector3(MIRROR.x, 1.2, MIRROR.z + 0.3), count: 8 }); a.play(MANNERS[id].moves[1] === 'phone' ? 'shrug' : MANNERS[id].win, { then: 'idle', restart: true }); this.time.after(1.9, () => { if (this.trying === id) a.play('idle'); }); }
     const top = a.def.build.face.hatY + a.rig.world.head.y + 0.25; this.goal = { p: new THREE.Vector3(MIRROR.x + 1.15, top * 0.55, MIRROR.z + top * 1.5 + 1.5), t: new THREE.Vector3(MIRROR.x + 1.1, top * 0.5, MIRROR.z), fov: 34 };
   }
