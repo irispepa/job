@@ -53,7 +53,7 @@ export class Sim {
   private law(name: string): void { this.laws.set(name, (this.laws.get(name) ?? 0) + 1); }
   /** Make the law late. */
   gain(metres: number, why: string): void { if (metres <= 0) return; this.debt += metres; if (metres >= 4) this.emit({ type: 'gain', metres: Math.round(metres), why }); }
-  hurt(n: number): void { const v = this.van; if (n <= 0 || this.state !== 'run') return; const from = stageOf(v.hp); v.hp = Math.max(0, v.hp - n); const to = stageOf(v.hp); if (to > from) this.emit({ type: 'hurt', from, to }); if (v.hp <= 0) this.lose('wrecked'); }
+  hurt(n: number): void { const v = this.van; if (n <= 0 || this.state !== 'run') return; const from = stageOf(v.hp); v.hp = Math.max(0, v.hp - n * 1.16); const to = stageOf(v.hp); if (to > from) this.emit({ type: 'hurt', from, to }); if (v.hp <= 0) this.lose('wrecked'); }
   private lose(why: 'boxed' | 'wrecked'): void { if (this.state !== 'run') return; this.state = 'lost'; this.why = why; this.emit({ type: 'lost', why }); }
 
   step(dt: number, c: Controls): void {
