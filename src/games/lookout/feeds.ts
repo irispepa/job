@@ -41,6 +41,8 @@ const PLAY: Record<GagId, (p: Pix, t: number) => void> = {
 /** The one that goes off while your team is quitting. */
 export function blast(p: Pix, t: number): void { const k = clamp(t / 0.25), r = 10 + k * 34 + t * 4, sm = clamp((t - 0.5) / 1.4); if (t < 0.12) { p.box(0, 0, FW, FH, 'white'); return; } for (let i = 0; i < 11; i++) { const a = i * 2.4, d = r * (0.3 + (i % 3) * 0.28); p.oval(44 + Math.cos(a) * d, 38 + Math.sin(a) * d * 0.8, r * 0.42, r * 0.42, sm > 0.5 ? (i % 2 ? 'plum' : 'slate') : i % 2 ? 'tomato' : 'mustard'); } p.oval(44, 40, r * 0.55 * (1 - sm * 0.6), r * 0.5 * (1 - sm * 0.6), 'lemon'); p.oval(44, 40, r * 0.3 * (1 - sm), r * 0.28 * (1 - sm), 'white'); for (let i = 0; i < 16; i++) { const a = i * 0.9, d = 12 + t * (26 + (i % 5) * 9); p.box(Math.round(44 + Math.cos(a) * d), Math.round(36 + Math.sin(a) * d * 0.7 + t * t * 10), 2 + (i % 2), 2, (['cream', 'glaze', 'mustard', 'ink'] as Ink[])[i % 4]); } }
 
+/** Afterwards. */
+const dead = (p: Pix, t: number): void => { p.box(0, 0, FW, FH, 'night'); for (let y = 0; y < FH; y += 2) for (let x = 0; x < FW; x += 2) { const n = grain(x, y, Math.floor(t * 12)); if (n > 0.6) p.box(x, y, 2, 2, n > 0.85 ? 'fog' : 'dusk'); } p.box(14, 26, 60, 15, 'ink'); letter(p, 'NO TOWER', 21, 30, 'tomato'); };
 /** Six little pictures on one sheet, redrawn a few times a second and only where something moves. */
 export class Feeds {
   readonly canvas = document.createElement('canvas'); private readonly g: CanvasRenderingContext2D; private readonly still: Pix[] = []; gag: { id: GagId; t: number } | null = null; private boom = -1; private t = 0; private last = -1; private bag: GagId[] = []; private wait = 9; private blinked = -1;
@@ -54,7 +56,7 @@ export class Feeds {
     const f = Math.floor(this.t * 12); if (f === this.last) return { began, painted: false }; this.last = f; return { began, painted: this.paint(false) };
   }
   private paint(all: boolean): boolean {
-    const blink = Math.floor(this.t * 1.4); let did = false; for (let i = 0; i < 6; i++) { const busy = this.gag && GAGS[this.gag.id].cam === i, out = this.boom >= 0; if (!all && !busy && !out && blink === this.blinked) continue; did = true; const p = new Pix(FW, FH); p.d.set(this.still[i].d); if (out) { if (this.boom > i * 0.05) blast(p, this.boom - i * 0.05); } else if (busy) PLAY[this.gag!.id](p, this.gag!.t); this.label(p, i, !!busy || out, blink); p.onto(this.g, (i % COLS) * FW, ((i / COLS) | 0) * FH); }
+    const blink = Math.floor(this.t * 1.4); let did = false; for (let i = 0; i < 6; i++) { const busy = this.gag && GAGS[this.gag.id].cam === i, out = this.boom >= 0; if (!all && !busy && !out && blink === this.blinked) continue; did = true; const p = new Pix(FW, FH); p.d.set(this.still[i].d); if (out) { if (this.boom > i * 0.05) { const b = this.boom - i * 0.05; if (b < 2.6) blast(p, b); else dead(p, b); } } else if (busy) PLAY[this.gag!.id](p, this.gag!.t); this.label(p, i, !!busy || out, blink); p.onto(this.g, (i % COLS) * FW, ((i / COLS) | 0) * FH); }
     this.blinked = blink; return did;
   }
   private label(p: Pix, i: number, busy: boolean, blink: number): void { if (blink % 2 || busy) p.oval(FW - 7, 6, 2, 2, 'tomato'); p.box(2, 2, 31, 10, 'ink'); letter(p, `CAM ${i + 1}`, 4, 4, 'cream'); for (let y = 0; y < FH; y += 3) for (let x = (y / 3) % 2; x < FW; x += 2) { const c = p.name(x, y); if (c && grain(x, y, 3) > 0.72) p.px(x, y, c === 'night' ? 'ink' : c === 'dusk' ? 'night' : c); } }

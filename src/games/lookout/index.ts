@@ -25,7 +25,7 @@ type Phase = 'intro' | 'play' | 'lost' | 'won' | 'end';
 const KEY = 'lookout.', FOV = 38, EYE = new THREE.Vector3(0, 1.5, 0.66), GAZE = -0.045, SEAT = new THREE.Vector3(0, -0.36, 0.62);
 interface Shot { p: THREE.Vector3; at: THREE.Vector3; fov: number }
 const shot = (px: number, py: number, pz: number, ax: number, ay: number, az: number, fov: number): Shot => ({ p: new THREE.Vector3(px, py, pz), at: new THREE.Vector3(ax, ay, az), fov });
-const FRONT = shot(-0.78, 1.34, -0.72, 0.06, 1.18, 0.5, 44), SIDE = shot(-1.16, 1.72, 0.9, 0.16, 1.28, -0.3, 50), BACK = shot(0.62, 1.86, 1.5, -0.18, 1.3, -0.7, 50), OVER = shot(0.2, 1.72, 0.98, 0, 1.36, 0, 42);
+const FRONT = shot(-0.62, 1.0, -0.66, 0.1, 1.27, 0.5, 46), SIDE = shot(-1.16, 1.72, 0.9, 0.16, 1.28, -0.3, 50), PROOF = shot(-1.28, 1.56, 0.7, 0.02, 1.27, -0.06, 54), BACK = shot(0.62, 1.86, 1.5, -0.18, 1.3, -0.7, 50), OVER = shot(0.2, 1.72, 0.98, 0, 1.36, 0, 42);
 
 /** The van, the phone, and somebody who is not looking at anything else. */
 class Lookout implements GameModule, Host {
@@ -97,7 +97,7 @@ class Lookout implements GameModule, Host {
     this.time.after(2.4, () => this.feeds.start('fire')); this.time.after(3.6, () => this.pullOut(1.5)); this.time.after(4.4, () => { this.actor.mood = 'smug'; this.actor.boing(5); this.actorSays(ui.draw('lo.won', LINES.won)); this.confettiRoom(); }); const end = () => this.end(true); this.skip = end; this.time.after(7.6, end);
   }
   private confettiRoom(): void { for (const x of [-0.7, 0.7]) this.fx.burst({ kind: 'confetti', at: new THREE.Vector3(x, 0.9, 0.1), count: 70, size: [0.014, 0.03], speed: [1.2, 2.8], dir: new THREE.Vector3(-x * 0.5, 1, 0), spread: 0.5, gravity: -1.6, drag: 1.4, life: [1.6, 3], floor: 0.02 }); this.ctx.audio.play('pop', { gain: 0.5 }); }
-  private pullOut(dur: number): void { const from = this.povShot(), list = [from, OVER, SIDE, FRONT]; this.time.tween(dur, (k) => { const x = k * 3, i = Math.min(2, Math.floor(x)); this.mixShot(list[i], list[i + 1], x - i); this.povK = 1 - smooth(clamp(k / 0.3)); }, smooth, undefined, 'cam'); }
+  private pullOut(dur: number): void { const from = this.povShot(), list = [from, OVER, SIDE, PROOF]; this.time.after(dur * 0.75, () => { this.turned = true; }); this.time.tween(dur, (k) => { const x = k * 3, i = Math.min(2, Math.floor(x)); this.mixShot(list[i], list[i + 1], x - i); this.povK = 1 - smooth(clamp(k / 0.3)); }, smooth, undefined, 'cam'); }
   private end(won: boolean): void {
     if (this.phase === 'end') return; this.phase = 'end'; this.skip = null; const g = this.game, { ui, rng } = this.ctx, mins = Math.max(1, Math.round(g.seconds / 60)), pool = won ? RESULT.won : RESULT.lost, names = g.crew.map((w) => spec(w).name), cap = (s: string) => s.charAt(0) + s.slice(1).toLowerCase(), quip = ui.draw(`lo.quip.${won}`, pool.quips).replace('{a}', cap(names[0])).replace('{b}', cap(names[1] ?? 'the sock')); void rng;
     this.ctx.finish({ won, cash: won ? 210 + g.staff.length * 10 : 30 + Math.min(40, g.staff.length * 5 + g.beaten.size * 10), headline: ui.draw(`lo.head.${won}`, pool.heads), quip, stats: [{ label: 'wretches hired', value: `${g.staff.length}/8` }, { label: won ? 'minutes on shift' : 'rivals beaten', value: won ? String(mins) : `${g.beaten.size}/3` }, { label: 'times everyone fainted', value: String(g.faints) }, { label: 'times looked out', value: '0' }], stars: won ? (g.faints === 0 ? 3 : g.faints < 3 ? 2 : 1) : 0 });
@@ -107,7 +107,7 @@ class Lookout implements GameModule, Host {
   update(dt: number): void {
     this.clock += dt; this.time.update(dt); if (this.auto.on) this.drive(dt); this.phone.update(dt); this.sinceSave += dt; if (this.phase === 'play' && this.wrote && this.sinceSave > 5 && this.phone.mode === 'walk' && this.game.standing) this.save(); else if (this.phase === 'play' && !this.wrote && this.game.fights > 0) this.save();
     if (this.finger && this.last) this.set.poke(this.last.x, this.last.y); this.trouble(dt); this.tension = damp(this.tension, this.tense, 5, dt); this.set.tension = this.tension; this.hands = damp(this.hands, this.povK > 0.4 ? 1 : 0, 13, dt); this.set.raise(this.povK >= 1 && this.phase === 'play' ? Math.max(this.hands, 0.6) : this.hands); this.set.show(this.povK > 0.15); this.set.update(dt); this.fx.update(dt);
-    const look = this.ctx.stage.look, t = this.tension; look.vignette = 0.34 + t * 0.42; look.exposure = damp(look.exposure, 1 - t * 0.16, 6, dt); if (this.povK < 1) { this.actor.lookAt(this.set.root.position); this.actor.update(dt); } this.place(); if (this.phone.draw()) this.set.tex.needsUpdate = true;
+    const look = this.ctx.stage.look, t = this.tension; look.vignette = 0.34 + t * 0.42; look.exposure = damp(look.exposure, 1 - t * 0.16, 6, dt); if (this.povK < 1) { const a = this.actor; a.lookAt(this.turned ? this.ctx.camera.position : this.set.root.position); a.root.rotation.y = damp(a.root.rotation.y, this.turned ? Math.PI + 0.62 : Math.PI, 7, dt); a.update(dt); } this.place(); if (this.phone.draw()) this.set.tex.needsUpdate = true;
   }
   /** Seat everything for this frame: camera, then the phone, in the hands or right in front of you. */
   private place(): void {
@@ -117,7 +117,7 @@ class Lookout implements GameModule, Host {
     const eye = this.phase === 'play' ? c : null; if (eye) { this.pov.position.copy(c.position); this.pov.quaternion.copy(c.quaternion); } else { const s = this.povShot(); this.pov.position.copy(s.p); this.pov.quaternion.setFromRotationMatrix(M.lookAt(s.p, s.at, UP)); } this.pov.position.add(A.set(0, -0.0055, -this.dist).applyQuaternion(this.pov.quaternion));
     r.position.lerpVectors(this.hold.position, this.pov.position, k); r.quaternion.slerpQuaternions(this.hold.quaternion, this.pov.quaternion, k); r.scale.setScalar(0.62 + 0.38 * k); this.set.face = 1 - k; r.updateMatrixWorld(); this.actor.root.visible = k < 0.62; this.van.update(1 / 60, this.painted, this.feeds.gag ? GAGS[this.feeds.gag.id].cam : this.phase === 'lost' && this.clock > 1.45 ? 5 : null); this.painted = false;
   }
-  private painted = true;
+  private painted = true; /** The Lookout finally looks at something: you. */ private turned = false;
   /** Alarming things, on a timer. */
   private trouble(dt: number): void {
     const { ui, audio } = this.ctx, calm = this.tense > 0.2 || this.phone.held || this.phase !== 'play', r = this.feeds.update(dt, calm); this.painted ||= r.painted; this.quiet -= dt; if (r.began) { const q = GAGS[r.began]; audio.play('farBeep', { gain: 0.12, pan: -0.7 }); if (q.sound) audio.play(q.sound, { gain: 0.16, delay: q.at, pan: q.cam > 1 ? 0.7 : -0.7 }); if (this.phone.mode === 'walk' && !ui.speaking && this.quiet < 0) this.time.after(1.5, () => { if (this.phone.mode === 'walk' && this.phase === 'play') this.remark(r.began!); }, 'chat'); return; }

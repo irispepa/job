@@ -1,6 +1,6 @@
 import { Rng } from '../../core/rng';
 import { BEATS, LURKERS, RIVALS, THIRD, specOf, type Kind, type Move, type Rival, type RivalId, type Spec, type Species } from './cast';
-import { DESK, EDGE, H, KIOSK, PATCHES, SOLID, START, W, at, inside, patchAt, type Spot } from './town';
+import { DESK, DOORWAY, EDGE, H, KIOSK, PATCHES, SOLID, START, W, at, inside, patchAt, type Spot } from './town';
 
 /** Rules of Lil' Wretches: walking, meeting, fighting, hiring. No drawing in here. */
 export interface Wretch { id: Species; level: number; xp: number; hp: number }
@@ -118,7 +118,7 @@ export class Game {
   blocked(x: number, y: number): boolean { if (!inside(x, y) || SOLID[at(x, y)]) return true; if (x >= EDGE && !this.signal) return true; return RIVALS.some((r) => { const [a, b] = this.rivalAt(r); return a === x && b === y; }); }
   /** Head for a tile. Things that cannot be stood on are walked up to and prodded. */
   walkTo(tx: number, ty: number): boolean {
-    tx = Math.max(0, Math.min(W - 1, Math.round(tx))); ty = Math.max(0, Math.min(H - 1, Math.round(ty))); const sx = this.x, sy = this.y, from = new Int32Array(W * H).fill(-1), q = [at(sx, sy)]; from[q[0]] = q[0];
+    tx = Math.max(0, Math.min(W - 1, Math.round(tx))); ty = Math.max(0, Math.min(H - 1, Math.round(ty))); if (tx >= EDGE && !this.signal) { tx = EDGE; ty = Math.max(DOORWAY.y - 1, Math.min(DOORWAY.y + 1, ty)); } const sx = this.x, sy = this.y, from = new Int32Array(W * H).fill(-1), q = [at(sx, sy)]; from[q[0]] = q[0];
     for (let i = 0; i < q.length; i++) { const cx = q[i] % W, cy = (q[i] / W) | 0; for (const [dx, dy] of DIRS) { const x = cx + dx, y = cy + dy; if (this.blocked(x, y) || from[at(x, y)] >= 0) continue; from[at(x, y)] = q[i]; q.push(at(x, y)); } }
     const want = at(tx, ty); let end = -1; this.poke = null;
     if (from[want] >= 0) end = want; else { let best = Infinity; for (const c of q) { const dx = (c % W) - tx, dy = ((c / W) | 0) - ty, d = dx * dx + dy * dy; if (d < best) { best = d; end = c; } } if (best <= 2.01) this.poke = { x: tx, y: ty }; }

@@ -50,7 +50,7 @@ export class FightView {
     if (!this.menu && !this.over) { if (this.b.need === 'over') this.over = true; else { this.menu = this.b.need === 'pick' ? 'pick' : 'moves'; this.hurry = 1; this.caption = ''; this.lesson(); } return true; }
     return this.bits.length > 0 || this.pops.length > 0 || this.us.shown !== this.us.hp || this.them.shown !== this.them.hp || this.shake > 0;
   }
-  private lesson(): void { const h = this.host; this.teach = ''; if (this.menu !== 'moves') return; if (!h.seen('lookout.move')) this.teach = 'Green arrow:\nhits hard'; else if (!this.b.rival && !this.game.owns(this.b.foe.id) && this.game.biscuits > 0 && !h.seen('lookout.hire') && hireChance(this.b.foe) > 0.45) this.teach = 'It is tired.\nOffer a job!'; }
+  private lesson(): void { const h = this.host; this.teach = ''; if (this.menu !== 'moves') return; if (!h.seen('lookout.move')) { const fit = movesOf(this.b.me).map((m) => (m.kind ? matchup(m.kind, spec(this.b.foe).kind) : 1)); this.teach = fit.some((k) => k > 1.2) ? 'Green arrow:\nhits hard' : fit.some((k) => k < 0.8) ? 'Red arrow:\nhits soft' : 'Pick any\nmove'; } else if (!this.b.rival && !this.game.owns(this.b.foe.id) && this.game.biscuits > 0 && !h.seen('lookout.hire') && hireChance(this.b.foe) > 0.45) this.teach = 'It is tired.\nOffer a job!'; }
 
   /** Advance the current beat. True when it is finished. */
   private run(): boolean {

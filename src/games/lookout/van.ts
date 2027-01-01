@@ -43,7 +43,7 @@ export class Van {
     s.add(lathe([[0, 0], [0.2, 0], [0.23, 0.06], [0.19, 0.3], [0.24, 0.42], [0.24, 0.5], [0, 0.52]], 18), { mat: 'fabric', color: P.mustard, at: [0, 0, 0.62] });
     // light: one warm bulb overhead, the cold screens, and whatever is out of the window
     s.add(lathe([[0, 0.02], [0.1, 0], [0.16, -0.07], [0.15, -0.08], [0.05, -0.02]], 18, 1), { mat: 'gold', color: P.mustard, at: [0.34, T - 0.02, 0.5], blocks: false }); s.glow(ball(0.06, 12), '#ffd9a0', 2.2, { at: [0.34, T - 0.1, 0.5] }); s.lamp({ at: [0.34, T - 0.2, 0.5], color: '#ffc58a', power: 1.9, range: 3.4, size: 0.12 }); s.lamp({ at: [W.x - 0.1, W.y, F + 0.3], color: this.wifi ? '#ff6fb0' : '#7c8cff', power: this.wifi ? 2.1 : 0.55, range: 2.4, size: 0.2 });
-    for (let i = 0; i < 15; i++) { const k = i / 14, x = -X + 0.1 + k * (X * 2 - 0.2), y = T - 0.06 - Math.sin(k * Math.PI * 3) ** 2 * 0.06; s.glow(ball(0.019, 8), [P.lemon, P.glaze, P.mint][i % 3], 1.7, { at: [x, y, F + 0.14] }); }
+    s.lamp({ at: [0.2, 1.7, 1.3], color: '#ff9fb8', power: 1.3, range: 2.2, size: 0.15 }); for (let i = 0; i < 15; i++) { const k = i / 14, x = -X + 0.1 + k * (X * 2 - 0.2), y = T - 0.06 - Math.sin(k * Math.PI * 3) ** 2 * 0.06; s.glow(ball(0.019, 8), [P.lemon, P.glaze, P.mint][i % 3], 1.7, { at: [x, y, F + 0.14] }); }
     this.group.add(await s.build(progress)); this.clutter();
   }
   /** Loose things on the desk: one mesh, no excuses. */
@@ -61,7 +61,7 @@ export class Van {
   }
   /** Nowhere in particular: a wall, a drainpipe and weather. */
   private alley(): void {
-    const t = drawn(256, 192, (g, w, h) => { g.fillStyle = '#35396f'; g.fillRect(0, 0, w, h); for (let y = 0; y < 12; y++) for (let x = -1; x < 9; x++) { const r = new Rng(y * 31 + x + 5); g.fillStyle = r.pick(['#4b3a66', '#54406b', '#473560', '#5e4672']); g.fillRect(x * 32 + (y % 2) * 16 + 1, y * 16 + 1, 30, 14); } const k = g.createLinearGradient(0, 0, w, h); k.addColorStop(0, 'rgba(255,190,120,.35)'); k.addColorStop(0.6, 'rgba(36,20,47,.35)'); k.addColorStop(1, 'rgba(36,20,47,.8)'); g.fillStyle = k; g.fillRect(0, 0, w, h); g.fillStyle = P.cream; g.fillRect(100, 66, 112, 80); g.fillStyle = P.ink; g.font = '800 30px Futura, "Avenir Next Condensed", sans-serif'; g.textAlign = 'center'; g.fillText('WI-FI', 156, 100); g.fillStyle = P.tomato; g.fillText('NEVER', 156, 134); });
+    const t = drawn(256, 192, (g, w, h) => { g.fillStyle = '#35396f'; g.fillRect(0, 0, w, h); for (let y = 0; y < 12; y++) for (let x = -1; x < 9; x++) { const r = new Rng(y * 31 + x + 5); g.fillStyle = r.pick(['#4b3a66', '#54406b', '#473560', '#5e4672']); g.fillRect(x * 32 + (y % 2) * 16 + 1, y * 16 + 1, 30, 14); } const k = g.createLinearGradient(0, 0, w, h); k.addColorStop(0, 'rgba(255,190,120,.35)'); k.addColorStop(0.6, 'rgba(36,20,47,.35)'); k.addColorStop(1, 'rgba(36,20,47,.8)'); g.fillStyle = k; g.fillRect(0, 0, w, h); g.fillStyle = P.cream; g.fillRect(96, 66, 96, 76); g.fillStyle = P.ink; g.font = '800 25px Futura, "Avenir Next Condensed", sans-serif'; g.textAlign = 'center'; g.fillText('WI-FI', 144, 98); g.fillStyle = P.tomato; g.fillText('NEVER', 144, 128); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.125), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.85, 0.85, 0.95), fog: false })); m.position.set(1.4, 1.74, ROOM.front - 0.55); this.outside.add(m, new THREE.Mesh(join([part(cyl(0.035, 0.035, 1.4, 10), P.slate, FIN.steel, { at: [0.98, 1.8, ROOM.front - 0.45] })]), toyMaterial()));
   }
   /** Parked beautifully, in a fountain, under the best signal in the city. */
