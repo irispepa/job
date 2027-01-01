@@ -54,7 +54,8 @@ export class Cast {
       const g = a.def.girth; m.makeScale(g * 2.7, 1, g * 2.5); m.setPosition(p.x, 0.032 + i * 0.0005, p.z); (this.blobs as THREE.InstancedMesh).setMatrixAt(i++, m);
     } (this.blobs as THREE.InstancedMesh).instanceMatrix.needsUpdate = true;
   }
-  dispose(): void { for (const a of this.actors.values()) a.dispose(); this.actors.clear(); }
+  /** Props and stand-ins leave with their owner, so the scene sweep never sees them. */
+  dispose(): void { for (const a of this.actors.values()) { a.root.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); a.dispose(); } this.actors.clear(); }
 }
 
 const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); GHOST.userData.shared = true;
