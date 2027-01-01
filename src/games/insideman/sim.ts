@@ -7,7 +7,7 @@ export type EventKind = 'rat' | 'fire' | 'power' | 'glaze';
 export type Phase = 'raw' | 'gold' | 'done' | 'smoke' | 'burnt';
 export interface Item { id: number; recipe: Recipe; /** Which step of the recipe it is on, or the number of steps when finished. */ step: number; state: 'held' | 'fly' | 'wait' | 'work' | 'cook' | 'ready' | 'burnt'; spot: Spot; from: Spot; /** Seconds in this state. */ t: number; cook: number; /** Lifted straight off the heat. */ hot: boolean; perfect: boolean; seat: number; order: number }
 export interface Order { id: number; recipe: Recipe; seat: number; left: number; max: number; /** The dish on its way to this diner. */ item: number }
-export interface Job { verb: Verb; spot: Spot; item: number; /** Where he stands for it. */ stand: number; dur: number; /** Moments within the job, 0 to 1, when something lands. */ beats: readonly number[] }
+export interface Job { verb: Verb; spot: Spot; item: number; /** Where he stands for it. */ stand: number; /** What he is looking at. */ aim: number; dur: number; /** Moments within the job, 0 to 1, when something lands. */ beats: readonly number[] }
 export interface Trouble { kind: EventKind; t: number; /** Telegraph first, then trouble, then it is being dealt with. */ state: 'warn' | 'on' | 'handled'; spot: Spot; left: number; max: number }
 export type Ev =
   | { t: 'order'; order: Order } | { t: 'lift'; item: Item } | { t: 'send'; item: Item } | { t: 'land'; item: Item } | { t: 'putback'; item: Item }
@@ -103,7 +103,7 @@ export class Sim {
     if (spot === 'sink') { if (this.dirty && !this.jobs.some((j) => j.verb === 'wash') && this.man.job?.verb !== 'wash') this.push('wash', 'sink', 0); return; }
     const i = this.lift(spot); if (i) this.drop(i, 'auto');
   }
-  private push(verb: Verb, spot: Spot, item: number, urgent = false, stand = SPOTS[spot].stand): void { const w = WORK[verb], j: Job = { verb, spot, item, stand, dur: w.dur, beats: w.beats }; if (urgent) this.jobs.unshift(j); else this.jobs.push(j); }
+  private push(verb: Verb, spot: Spot, item: number, urgent = false, stand = SPOTS[spot].stand): void { const w = WORK[verb], j: Job = { verb, spot, item, stand, aim: verb === 'serve' ? SEATS[this.get(item)!.seat] : SPOTS[spot].x, dur: w.dur, beats: w.beats }; if (urgent) this.jobs.unshift(j); else this.jobs.push(j); }
 
   // ---- time ----
   step(dt: number, tune: Tune): void {

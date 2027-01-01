@@ -4,7 +4,7 @@ import { toEuler, type ClipName } from '../../characters/clips';
 import type { BoneName } from '../../characters/rig';
 import type { Worn } from '../../core/save';
 import { clamp, damp, dampAngle, lerp } from '../../core/math';
-import { SEATS, SPOTS, type Verb } from './layout';
+import { SPOTS, type Verb } from './layout';
 import type { Sim } from './sim';
 import { Dishes } from './dishes';
 
@@ -19,7 +19,7 @@ export class Chef {
   update(dt: number, sim: Sim): void {
     const a = this.actor, m = sim.man, j = m.job, moving = Math.abs(m.v) > 0.6, working = !!j && m.t >= 0, root = a.root; if (this.free) { a.update(dt); return; }
     const face = j ? SPOTS[j.spot].face : m.face; this.z = damp(this.z, j ? (face < 0 ? -0.4 : 0.34) : 0.12, 14, dt); root.position.set(m.x, 0, this.z); this.gloat = Math.max(0, this.gloat - dt); if (moving) this.gloat = 0;
-    let want = 0; if (moving) want = Math.sign(m.v) * 1.35 + (face < 0 && Math.abs(m.v) < 3 ? Math.sign(m.v) * 0.5 : 0); else if (working && this.gloat <= 0) { const p = SPOTS[j!.spot], x = j!.verb === 'serve' ? m.x + (m.x > 0 ? 0.46 : -0.46) : p.x; void SEATS; want = Math.atan2(x - m.x, p.z - this.z) * (face < 0 ? 0.86 : 0.8); }
+    let want = 0; if (moving) want = Math.sign(m.v) * 1.35 + (face < 0 && Math.abs(m.v) < 3 ? Math.sign(m.v) * 0.5 : 0); else if (working && this.gloat <= 0) { const p = SPOTS[j!.spot]; want = Math.atan2(j!.aim - m.x, p.z - this.z) * (face < 0 ? 0.86 : 0.8); }
     this.yaw = dampAngle(this.yaw, want, moving ? 20 : 17, dt); root.rotation.y = this.yaw; const serve = Dishes.serving(sim);
     if (moving) { a.play('run', { speed: clamp(Math.abs(m.v) / 4.2, 0.8, 1.7) }); this.busy = 'run'; this.step += dt * Math.abs(m.v); if (this.step > 0.85) { this.step = 0; this.onStep(); } } else if (working && serve < 0 && this.busy !== j!.verb) { const w = WORK[j!.verb]; if (w) { a.play(w[0], { speed: w[1], restart: true, then: 'idle' }); a.boing(-3); } this.busy = j!.verb; } else if (!j && this.busy && this.gloat <= 0) { a.play('lean'); this.busy = ''; } else if (serve >= 0 && this.busy !== 'serve') { a.play('idle'); this.busy = 'serve'; }
     a.update(dt);
