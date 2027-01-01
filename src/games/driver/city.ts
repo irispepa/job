@@ -24,7 +24,7 @@ export const AIRS: Record<'sunset' | 'night', Air> = {
 
 /** Builds a whole chase worth of street, lights it, and shows only the part you are in. */
 export class City {
-  readonly group = new THREE.Group(); readonly signs: SignSheet; private readonly chunks: Chunk[] = []; private readonly look: Look; private readonly solid = new Set<number>(); private readonly rng: Rng; private readonly night: boolean; private readonly f: Frame;
+  /** Built and lit. */ ready = false; readonly group = new THREE.Group(); readonly signs: SignSheet; private readonly chunks: Chunk[] = []; private readonly look: Look; private readonly solid = new Set<number>(); private readonly rng: Rng; private readonly night: boolean; private readonly f: Frame;
   constructor(readonly map: CityMap, private readonly help: boolean) { this.night = map.mood === 'night'; this.rng = new Rng(4040 + map.id); this.signs = new SignSheet(map.id); this.look = { night: this.night, signs: this.signs, rng: this.rng }; this.f = map.main.at(0); this.group.name = 'city'; }
 
   /** Lay, light and hand over, a slice at a time so the loading bar moves. */
@@ -35,7 +35,7 @@ export class City {
     for (const z of M.zones) for (const side of [-1, 1] as const) { const kind = EDGES[this.map.mood][z.tag] ?? (this.night ? 'sheds' : this.rng.chance(0.75) ? 'shops' : 'flats'); await this.edge(0, side, z.from, z.to, kind, () => rest(0.1 + 0.45 * (z.from / M.length))); }
     for (const side of [-1, 1] as const) await this.edge(2, side, LAP - 2, this.map.cuts[1].path.length - LAP + 2, this.night ? 'sheds' : 'flats', () => rest(0.58)); const G = this.map.cuts[0].path.length; for (const side of [-1, 1] as const) for (const [a, b] of [[LAP - 2, GATE_AT - 2], [G - GATE_AT + 2, G - LAP + 2]]) await this.edge(1, side, a, b, this.night ? 'sheds' : 'flats', () => rest(0.6)); this.garage(); this.landmarks(); this.furniture(); await rest(0.62);
     const all = this.chunks.flatMap((c) => c.mason.lamps), lampsNear = (c: Chunk): Glow[] => { const p = roadOf(this.map, c.road), a = p.at((c.from + c.to) / 2); return all.filter((l) => Math.hypot(l.x - a.x, l.z - a.z) < CHUNK * 0.5 + 62); };
-    for (let i = 0; i < this.chunks.length; i++) { const c = this.chunks[i]; c.group = c.mason.build(AIRS[this.map.mood], lampsNear(c), this.signs.material); c.group.visible = false; this.group.add(c.group); await rest(0.62 + 0.38 * (i / this.chunks.length)); }
+    for (let i = 0; i < this.chunks.length; i++) { const c = this.chunks[i]; c.group = c.mason.build(AIRS[this.map.mood], lampsNear(c), this.signs.material); c.group.visible = false; this.group.add(c.group); await rest(0.62 + 0.38 * (i / this.chunks.length)); } this.ready = true;
   }
   /** Only what the van could see from here. */
   show(road: number, s: number, prog: number, back = 34, front = 176): void {
