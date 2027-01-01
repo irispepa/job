@@ -3,7 +3,7 @@ import type { GameContext, GameModule } from '../../core/types';
 import { LightRig } from '../../kit/lighting';
 import { Scenery } from '../../kit/scenery';
 import { Actor } from '../../characters/actor';
-import { dressLobby } from './lobby';
+import { dressLobby } from './rooms/lobby';
 import { stub } from '../stub';
 
 /** Proof room: the lobby, lit. The raid is built on top of this. */

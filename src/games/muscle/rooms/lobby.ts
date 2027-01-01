@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { Scenery } from '../../kit/scenery';
-import { column, frame, glazePortrait, lightShaft, plant, rope, sconce, sign } from '../../kit/props';
-import { doughnut, drum, lathe, ring, type V3 } from '../../kit/geo';
-import { P } from '../../kit/palette';
-import { toyMaterial } from '../../kit/materials';
+import { Scenery } from '../../../kit/scenery';
+import { column, frame, glazePortrait, lightShaft, plant, rope, sconce, sign } from '../../../kit/props';
+import { doughnut, drum, lathe, ring, type V3 } from '../../../kit/geo';
+import { P } from '../../../kit/palette';
+import { toyMaterial } from '../../../kit/materials';
 
 /** Lobby of Glaze Tower: 16 by 22 metres, six high. Player enters at +z and the lifts are at -z. */
 export const LOBBY = { w: 16, d: 22, h: 6 };
