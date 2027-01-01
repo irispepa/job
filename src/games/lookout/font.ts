@@ -1,4 +1,4 @@
-import { C, type Ink } from './pix';
+import { C, type Ink, type Pix } from './pix';
 
 /** Our own letters. One digit per row, top to bottom, its bits are the pixels. Rows 8 and 9 hang below the line. */
 const WIDE: Record<string, string> = {
@@ -25,3 +25,5 @@ export function text(g: CanvasRenderingContext2D, s: string, x: number, y: numbe
   const big = o.big ?? 1, p = picture(s, color, o.edge ?? null, big), w = p.width - 2 * big; g.drawImage(p, Math.round(x - (o.align === 'c' ? w / 2 : o.align === 'r' ? w : 0)) - big, Math.round(y) - big);
 }
 export const dropLetters = (): void => cache.clear();
+/** Lettering painted into a picture, for shop fronts. */
+export function letter(p: Pix, s: string, x: number, y: number, color: Ink): void { for (const ch of s) { const [w, rows] = glyph(ch); for (let j = 0; j < rows.length; j++) { const v = parseInt(rows[j], 32); for (let i = 0; i < w; i++) if (v & (1 << (w - 1 - i))) p.px(x + i, y + j, color); } x += w + 1; } }

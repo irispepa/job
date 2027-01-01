@@ -30,6 +30,7 @@ export class Pix {
   spot(x: number, y: number): XY { const [X, Y] = this.at(x, y); return [Math.round(X), Math.round(Y)]; }
   private put(x: number, y: number, c: number): void { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; (this.mask ?? this.d)[y * this.w + x] = c; }
   get(x: number, y: number): number { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.d[y * this.w + x]; }
+  name(x: number, y: number): Ink | null { const c = this.get(x, y); return c ? NAMES[c - 1] : null; }
   /** One pixel, moved with the figure but never stretched. */
   dot(x: number, y: number, c: Ink | null): this { const [X, Y] = this.at(x, y); this.put(Math.round(X), Math.round(Y), c ? INDEX[c] : 0); return this; }
   px(x: number, y: number, c: Ink): this { this.put(x | 0, y | 0, INDEX[c]); return this; }
