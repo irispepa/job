@@ -38,7 +38,7 @@ export const SPEC: Record<RobotType, Spec> = {
   greeter: { hp: 3, r: 0.42, h: 1.55, speed: 2.9, reach: 2.7, wind: 0.75, dmg: 16, rest: 1.2, tray: 0 },
   usher: { hp: 4, r: 0.42, h: 1.75, speed: 2, reach: 11, wind: 0.8, dmg: 13, rest: 0.5, tray: 0 },
   bouncer: { hp: 8, r: 0.6, h: 2, speed: 1.55, reach: 3.3, wind: 0.95, dmg: 26, rest: 1.7, tray: 5 },
-  boss: { hp: 88, r: 1.0, h: 3, speed: 1.7, reach: 99, wind: 1, dmg: 26, rest: 1.5, tray: 1 },
+  boss: { hp: 88, r: 1.0, h: 3, speed: 1.7, reach: 99, wind: 1, dmg: 20, rest: 1.5, tray: 1 },
 };
 export const WEAPON = {
   ladle: { range: 17, time: 0.5, at: 0.13, dmg: 1, speed: 18, drop: 11 },
@@ -248,7 +248,7 @@ export class Sim {
     if (d < 2.6 && Math.abs(want) > 1.25) { /* behind the barrel: it can only look worried */ }
     if (t.state === 'sweep') { t.yaw += t.dir * 0.62 * DT; if (Math.abs(t.yaw) > 0.95) { t.yaw = clamp(t.yaw, -0.95, 0.95); t.dir = -t.dir; } if (this.active && see && Math.abs(off) < 0.13) go('lock'); }
     else if (t.state === 'lock') { turnTo(0.95); if (t.t > 0.95) { t.shots = 0; go('fire'); } }
-    else if (t.state === 'fire') { turnTo(0.42); while (t.shots < 10 && t.t > t.shots * 0.15) { t.shots++; const j = this.rng.range(-0.035, 0.035); this.addShot('glaze', TURRET.x + Math.sin(t.yaw) * 2.3, 1.3, TURRET.z + Math.cos(t.yaw) * 2.3, t.yaw + j, 13.5, 'turret', 9.5); this.emit({ t: 'shot', id: -1, kind: 'glaze' }); } if (t.t > 1.65) go('cool'); }
+    else if (t.state === 'fire') { turnTo(0.5); while (t.shots < 10 && t.t > t.shots * 0.15) { t.shots++; const j = this.rng.range(-0.035, 0.035); this.addShot('glaze', TURRET.x + Math.sin(t.yaw) * 2.3, 1.3, TURRET.z + Math.cos(t.yaw) * 2.3, t.yaw + j, 13.5, 'turret', 8.4); this.emit({ t: 'shot', id: -1, kind: 'glaze' }); } if (t.t > 1.65) go('cool'); }
     else if (t.state === 'cool' && t.t > 1.8) { t.dir = off > 0 ? 1 : -1; go('sweep'); }
   }
 
@@ -303,9 +303,9 @@ export class Sim {
         if (pil >= 0) { this.smash(pil, 9999, Math.sin(r.dir), Math.cos(r.dir)); this.emit({ t: 'crash', x: r.x, z: r.z, pillar: true }); go('dizzy'); r.stun = 3; } else if (wall) { this.emit({ t: 'crash', x: r.x, z: r.z, pillar: false }); go('dizzy'); r.stun = 2; } else if (r.t > 1.15) { go('recover'); }
         if (r.state !== 'attack') { r.vx = r.vz = 0; } return;
       }
-      if (r.move === 'fan') { turn = 3; const volleys = r.phase === 1 ? 1 : 2; if (r.shots < volleys && r.t > r.shots * 0.85) { const n = r.shots % 2 ? 6 : 5, gap = 0.3, mid = Math.atan2(p.x - r.x, p.z - r.z); for (let i = 0; i < n; i++) this.addShot('stamp', r.x + Math.sin(mid) * 1.2, 1.25, r.z + Math.cos(mid) * 1.2, mid + (i - (n - 1) / 2) * gap, 7, 'stamp', 14); r.shots++; this.emit({ t: 'shot', id: r.id, kind: 'stamp' }); this.emit({ t: 'strike', id: r.id, move: 'fan' }); } if (r.t > volleys * 0.85) go('recover'); }
+      if (r.move === 'fan') { turn = 3; const volleys = r.phase === 1 ? 1 : 2; if (r.shots < volleys && r.t > r.shots * 0.85) { const n = r.shots % 2 ? 6 : 5, gap = 0.3, mid = Math.atan2(p.x - r.x, p.z - r.z); for (let i = 0; i < n; i++) this.addShot('stamp', r.x + Math.sin(mid) * 1.2, 1.25, r.z + Math.cos(mid) * 1.2, mid + (i - (n - 1) / 2) * gap, 7, 'stamp', 12); r.shots++; this.emit({ t: 'shot', id: r.id, kind: 'stamp' }); this.emit({ t: 'strike', id: r.id, move: 'fan' }); } if (r.t > volleys * 0.85) go('recover'); }
       else { // slam: up, over, down where you were standing
-        const T = 0.95, k = Math.min(1, r.t / T), v = r.exit / T; r.x += Math.sin(r.dir) * v * DT; r.z += Math.cos(r.dir) * v * DT; r.y = Math.sin(k * Math.PI) * 2.6; if (k >= 1) { r.y = 0; slide(r, r.r, this.solids); this.emit({ t: 'slam', x: r.x, z: r.z }); if (Math.hypot(p.x - r.x, p.z - r.z) < SLAM_R) this.hurt(24, r.x, r.z, 'slam'); PROPS.forEach((q, i) => { if (q.room === 3 && !this.broken[i] && q.kind !== 'pillar' && Math.hypot(q.x - r.x, q.z - r.z) < 2.4) this.smash(i, 99, 0, 0); }); go('recover'); } return;
+        const T = 0.95, k = Math.min(1, r.t / T), v = r.exit / T; r.x += Math.sin(r.dir) * v * DT; r.z += Math.cos(r.dir) * v * DT; r.y = Math.sin(k * Math.PI) * 2.6; if (k >= 1) { r.y = 0; slide(r, r.r, this.solids); this.emit({ t: 'slam', x: r.x, z: r.z }); if (Math.hypot(p.x - r.x, p.z - r.z) < SLAM_R) this.hurt(18, r.x, r.z, 'slam'); PROPS.forEach((q, i) => { if (q.room === 3 && !this.broken[i] && q.kind !== 'pillar' && Math.hypot(q.x - r.x, q.z - r.z) < 2.4) this.smash(i, 99, 0, 0); }); go('recover'); } return;
       }
     } else if (r.state === 'recover') { turn = 1.6; if (r.t > (r.phase === 3 ? 1 : 1.4)) go('walk'); } else if (r.state === 'dizzy') { turn = 0; if (r.t > r.stun) go('walk'); } else if (r.state === 'beaten') turn = 0.5;
     r.vx = damp(r.vx, gx * SPEC.boss.speed, 5, DT); r.vz = damp(r.vz, gz * SPEC.boss.speed, 5, DT); r.x += r.vx * DT; r.z += r.vz * DT; slide(r, r.r, this.solids); if (turn > 0) r.yaw += wrapAngle((r.state === 'windup' ? r.dir : face) - r.yaw) * Math.min(1, turn * DT);

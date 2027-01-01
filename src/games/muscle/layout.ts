@@ -28,8 +28,8 @@ export const ROOMS: readonly Room[] = [
       { at: 99, list: [{ type: 'greeter', at: [0.5, 4.2], yaw: 0 }] },
       { at: 0, list: [{ type: 'greeter', hatch: 0 }, { type: 'greeter', at: [-3, -7.6], yaw: 0.4 }] },
       { at: 1, list: [{ type: 'usher', hatch: 1 }, { type: 'greeter', hatch: 0 }] },
-      { at: 1, list: [{ type: 'usher', hatch: 0 }, { type: 'greeter', hatch: 1 }, { type: 'greeter', hatch: 0 }] },
-      { at: 1, list: [{ type: 'bouncer', hatch: 1 }] },
+      { at: 2, list: [{ type: 'usher', hatch: 0 }, { type: 'greeter', hatch: 1 }, { type: 'greeter', hatch: 0 }] },
+      { at: 2, list: [{ type: 'bouncer', hatch: 1 }, { type: 'usher', hatch: 0 }] },
     ],
   }),
   room(1, 'Offices', -26, 20, 24, 3.9, {
@@ -37,9 +37,9 @@ export const ROOMS: readonly Room[] = [
     waves: [
       { at: 99, list: [{ type: 'greeter', at: [0.9, -22], yaw: 0 }, { type: 'usher', at: [-3.1, -28.6], yaw: 0.2 }] },
       { at: 1, list: [{ type: 'bouncer', at: [2.6, -35.6], yaw: 0 }, { type: 'greeter', hatch: 0 }, { type: 'greeter', hatch: 1 }] },
-      { at: 1, list: [{ type: 'usher', hatch: 1 }, { type: 'usher', hatch: 0 }, { type: 'greeter', hatch: 1 }] },
-      { at: 1, list: [{ type: 'greeter', hatch: 0 }, { type: 'greeter', hatch: 1 }, { type: 'greeter', hatch: 0 }, { type: 'usher', hatch: 1 }] },
-      { at: 1, list: [{ type: 'bouncer', hatch: 1 }, { type: 'bouncer', hatch: 0 }, { type: 'usher', hatch: 0 }] },
+      { at: 2, list: [{ type: 'usher', hatch: 1 }, { type: 'usher', hatch: 0 }, { type: 'greeter', hatch: 1 }] },
+      { at: 2, list: [{ type: 'greeter', hatch: 0 }, { type: 'greeter', hatch: 1 }, { type: 'greeter', hatch: 0 }, { type: 'usher', hatch: 1 }] },
+      { at: 3, list: [{ type: 'bouncer', hatch: 1 }, { type: 'bouncer', hatch: 0 }, { type: 'usher', hatch: 0 }] },
     ],
   }),
   room(2, 'Security', -56, 18, 22, 5.2, {
