@@ -14,6 +14,7 @@ export interface Host {
   /** Touched the edge of the signal. */ signal(): void;
   lost(): void; won(): void; save(): void;
   say(key: 'caught' | 'lostFight' | 'kiosk' | 'wifi'): void;
+  /** Clear the air: the top of the phone is about to matter. */ hush(): void;
   hint(text: string | null): void; seen(key: string): boolean; mark(key: string): void;
 }
 const icons = new Map<string, HTMLCanvasElement>();

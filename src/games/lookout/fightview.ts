@@ -7,7 +7,7 @@ import { HIRED, INSPECTING, REFUSED } from './lines';
 import { bust } from './people';
 import { Pad, SH, SW, biscuit, kindColor, kindIcon, type Host } from './pad';
 import { C, Pix, R, grain, type Ink } from './pix';
-import { TIME, hireChance, matchup, maxHp, movesOf, needs, spec, type Battle, type BattleEvent, type Choice, type Game, type Side, type Wretch } from './sim';
+import { TIME, matchup, maxHp, movesOf, needs, spec, type Battle, type BattleEvent, type Choice, type Game, type Side, type Wretch } from './sim';
 
 const FLOOR = 94, PANEL = 104, XS: Record<Side, number> = { us: 58, them: 198 };
 interface Doll { w: Wretch; hp: number; shown: number; level: number; xp: number; act: Act; frame: number; x: number; y: number; flash: number; here: boolean; sx: number; sy: number; gloom: boolean; brace: boolean; fade: number }
@@ -50,7 +50,7 @@ export class FightView {
     if (!this.menu && !this.over) { if (this.b.need === 'over') this.over = true; else { this.menu = this.b.need === 'pick' ? 'pick' : 'moves'; this.hurry = 1; this.caption = ''; this.lesson(); } return true; }
     return this.bits.length > 0 || this.pops.length > 0 || this.us.shown !== this.us.hp || this.them.shown !== this.them.hp || this.shake > 0;
   }
-  private lesson(): void { const h = this.host; this.teach = ''; if (this.menu !== 'moves') return; if (!h.seen('lookout.move')) { const fit = movesOf(this.b.me).map((m) => (m.kind ? matchup(m.kind, spec(this.b.foe).kind) : 1)); this.teach = fit.some((k) => k > 1.2) ? 'Green arrow:\nhits hard' : fit.some((k) => k < 0.8) ? 'Red arrow:\nhits soft' : 'Pick any\nmove'; } else if (!this.b.rival && !this.game.owns(this.b.foe.id) && this.game.biscuits > 0 && !h.seen('lookout.hire') && hireChance(this.b.foe) > 0.45) this.teach = 'It is tired.\nOffer a job!'; }
+  private lesson(): void { const h = this.host; this.teach = ''; if (this.menu !== 'moves') return; if (!h.seen('lookout.move')) { const fit = movesOf(this.b.me).map((m) => (m.kind ? matchup(m.kind, spec(this.b.foe).kind) : 1)); this.teach = fit.some((k) => k > 1.2) ? 'Green arrow:\nhits hard' : fit.some((k) => k < 0.8) ? 'Red arrow:\nhits soft' : 'Pick any\nmove'; } else if (!this.b.rival && !this.game.owns(this.b.foe.id) && this.game.biscuits > 0 && !h.seen('lookout.hire') && this.b.chance > 0.45) this.teach = 'It is tired.\nOffer a job!'; }
 
   /** Advance the current beat. True when it is finished. */
   private run(): boolean {
@@ -141,7 +141,7 @@ export class FightView {
     if (!this.waiting) { pad.paper(6, PANEL + 7, SW - 12, 42); pad.words(this.caption, 128, PANEL + (width(this.caption) > SW - 34 ? 17 : 22), SW - 34, 'ink', 'c'); return; }
     if (this.menu === 'moves') {
       const ms = movesOf(b.me); ms.forEach((m, i) => { const fit = m.kind ? matchup(m.kind, spec(b.foe).kind) : 1, can = b.usable(b.me, i); pad.button(`m${i}`, m.name, 3 + i * 84, PANEL + 3, 82, 26, can ? () => { this.host.mark('lookout.move'); this.choose({ do: 'move', i }); } : null, { icon: kindIcon(m.kind), mark: fit > 1.2 ? 1 : fit < 0.8 ? -1 : 0, color: m.kind ? (m.kind === 'soggy' ? 'ice' : m.kind === 'crispy' ? 'lemon' : 'blush') : 'cream', low: m.kind ? (m.kind === 'soggy' ? 'sky' : m.kind === 'crispy' ? 'mustard' : 'glaze') : 'sand' }); }); if (ms.length < 3) text(g, `at level ${THIRD}`, 212, PANEL + 12, 'lilac', { align: 'c' });
-      const own = this.game.owns(b.foe.id), chance = hireChance(b.foe, 1, b.tries), none = this.game.biscuits <= 0, y = PANEL + 29; if (!b.rival) pad.button('hire', own ? 'ALREADY HIRED' : none ? 'NO BISCUITS' : `OFFER JOB: ${chance > 0.8 ? 'KEEN' : chance > 0.55 ? 'TEMPTED' : chance > 0.35 ? 'UNSURE' : 'PROUD'}`, 3, y, 139, 26, own || none ? null : () => this.choose({ do: 'hire' }), { color: 'mint', low: 'leaf', icon: biscuit() }); else pad.words(b.rival.id === 'inspector' ? 'No job offers. He is watching.' : 'They already have a job.', 9, y + 2, 134, 'fog');
+      const own = this.game.owns(b.foe.id), chance = b.chance, none = this.game.biscuits <= 0, y = PANEL + 29; if (!b.rival) pad.button('hire', own ? 'ALREADY HIRED' : none ? 'NO BISCUITS' : `OFFER JOB: ${chance > 0.8 ? 'KEEN' : chance > 0.55 ? 'TEMPTED' : chance > 0.35 ? 'UNSURE' : 'PROUD'}`, 3, y, 139, 26, own || none ? null : () => this.choose({ do: 'hire' }), { color: 'mint', low: 'leaf', icon: biscuit() }); else pad.words(b.rival.id === 'inspector' ? 'No job offers. He is watching.' : 'They already have a job.', 9, y + 2, 134, 'fog');
       const spare = b.team.some((_, i) => b.canSwap(i)); pad.button('swap', 'SWAP', 144, y, 54, 26, spare ? () => { this.menu = 'swap'; this.host.play('chipTap', { gain: 0.4 }); } : null); pad.button('run', b.rival ? 'NO EXIT' : 'LEAVE', 200, y, 53, 26, b.rival ? null : () => this.choose({ do: 'run' }));
       if (this.teach) { const bob = (pad.tick >> 2) & 1; pad.paper(86, 36 + bob, 84, 32, 'lemon', 'mustard'); pad.words(this.teach, 128, 40 + bob, 80, 'ink', 'c'); }
       return;

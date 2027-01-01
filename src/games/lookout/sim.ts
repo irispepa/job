@@ -33,6 +33,8 @@ export class Battle {
   /** Moves that can be used now. Mending works once per fight. */
   usable(w: Wretch, i: number): boolean { const m = movesOf(w)[i]; return !!m && !(m.twist === 'heal' && this.mended.has(w)); }
   get me(): Wretch { return this.team[this.us]; }
+  /** Odds of a yes right now, with the live tuning applied. */
+  get chance(): number { return hireChance(this.foe, this.rate(), this.tries); }
   get foe(): Wretch { return this.foes[this.them]; }
   private who(s: Side): Wretch { return s === 'us' ? this.me : this.foe; }
 
@@ -53,7 +55,7 @@ export class Battle {
     this.turns++;
     if (c.do === 'run') { if (this.rival) return out; this.finish('fled', out); return out; }
     if (c.do === 'hire') {
-      if (this.rival) return out; const p = hireChance(this.foe, this.rate(), this.tries), ok = this.rng.chance(p) || this.sure; this.tries++;
+      if (this.rival) return out; const p = this.chance, ok = this.rng.chance(p) || this.sure; this.tries++;
       out.push({ k: 'offer', ok, wobbles: ok ? 2 : this.rng.int(1, 2) }); if (ok) { this.reward(out, 0.8); this.finish('hired', out); return out; }
     } else if (c.do === 'swap') { if (!this.canSwap(c.i)) return out; this.us = c.i; this.seen.add(c.i); this.gloom.us = this.brace.us = false; out.push({ k: 'send', side: 'us', i: c.i }); }
     else { if (!this.usable(this.me, c.i)) { this.turns--; return out; } const move = movesOf(this.me)[c.i]; this.strike('us', move, out); if (this.foe.hp <= 0) { this.down(out); return out; } }

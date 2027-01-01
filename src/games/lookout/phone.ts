@@ -47,7 +47,7 @@ export class Phone {
     const g = this.game, t = TALK[r.id]; if (g.beaten.has(r.id)) { this.talk(r, t.after, r.id === 'inspector' ? 'weep' : 'calm'); return; } if (!g.ready(r)) { this.talk(r, SHORT_STAFFED.replace('{n}', String(TEAM - g.staff.length)), 'calm'); return; }
     this.talk(r, t.hello, r.id === 'nan' ? 'smug' : 'calm', { yes: () => { this.chat = null; this.startFight(() => g.challenge(r)); }, no: () => { this.host.play('chipTap', { gain: 0.4 }); this.chat = null; this.mode = 'walk'; } });
   }
-  private startFight(make: () => void): void { this.mode = 'walk'; this.finger = null; this.host.hint(null); this.wipe(() => { const g = this.game, place = g.x >= EDGE ? 'nice' : g.y < 8 && g.x < 21 ? 'canteen' : 'street'; make(); const b = g.battle!; this.fight = new FightView(this.pad, g, b, this.host, place); this.mode = 'fight'; }); }
+  private startFight(make: () => void): void { this.mode = 'walk'; this.finger = null; this.host.hint(null); this.host.hush(); this.wipe(() => { const g = this.game, place = g.x >= EDGE ? 'nice' : g.y < 8 && g.x < 21 ? 'canteen' : 'street'; make(); const b = g.battle!; this.fight = new FightView(this.pad, g, b, this.host, place); this.mode = 'fight'; }); }
   /** Start a particular wild fight, for tests and pictures. */
   meet(id: Species, level: number, hp = 1, sure = false): void { this.startFight(() => { const b = this.game.meet({ n: 0, id, level, x: 0, y: 0, px: 0, py: 0, hop: 1, wait: 0, away: 0 }); b.foe.hp = Math.max(1, Math.round(b.foe.hp * hp)); b.sure = sure; }); }
   private events(list: WalkEvent[]): void {
@@ -109,7 +109,7 @@ export class Phone {
   private title(): void {
     const { pad } = this, g = pad.g, t = this.clock; pad.fill('teal'); g.fillStyle = 'rgba(143,224,194,0.25)'; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + t * 0.12; g.beginPath(); g.moveTo(128, 70); g.lineTo(128 + Math.cos(a) * 240, 70 + Math.sin(a) * 240); g.lineTo(128 + Math.cos(a + 0.31) * 240, 70 + Math.sin(a + 0.31) * 240); g.fill(); }
     pad.fill('pine', 0, 128, SW, 32); pad.fill('mint', 0, 127, SW, 1); for (let i = 0; i < 4; i++) { const id = SPECS[this.order[(i + Math.floor(t / 8)) % 8]].id, hop = Math.max(0, Math.sin(t * 5 + i * 1.3)), x = 2 + i * 62; g.globalAlpha = 0.3; pad.fill('ink', x + 16, 129, 44, 4); g.globalAlpha = 1; g.drawImage(beast(id, hop > 0.1 ? 'cheer' : 'idle', hop > 0.1 ? 1 : pad.tick % 4, i > 1), x, Math.round(70 - hop * 6)); }
-    const sway = Math.round(Math.sin(t * 2) * 2); pad.paper(30, 10 + sway, 196, 54, 'cream', 'sand'); text(g, "LIL'", 46, 17 + sway, 'rose', { big: 2 }); text(g, 'WRETCHES', 128, 31 + sway, 'ink', { big: 3, align: 'c' }); text(g, 'a game about staffing', 212, 18 + sway, 'crust', { align: 'r' });
+    const sway = Math.round(Math.sin(t * 2) * 2); pad.paper(30, 7 + sway, 196, 58, 'cream', 'sand'); text(g, "LIL'", 46, 13 + sway, 'rose', { big: 2 }); text(g, 'WRETCHES', 128, 31 + sway, 'ink', { big: 3, align: 'c' }); text(g, 'a game about staffing', 212, 17 + sway, 'crust', { align: 'r' });
     const s = this.game.fights ? 'TAP TO CLOCK BACK ON' : 'TAP TO CLOCK ON'; if (pad.tick % 10 < 7) text(g, s, 128, 143, 'lemon', { edge: 'ink', align: 'c' });
   }
   private drawChat(): void {

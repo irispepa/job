@@ -9,6 +9,8 @@ import { Rng } from '../../core/rng';
 import { LightRig } from '../../kit/lighting';
 import { Fx } from '../../kit/fx';
 import { P } from '../../kit/palette';
+import { FIN, ball, part } from '../../kit/geo';
+import { toyMaterial } from '../../kit/materials';
 import { Bot } from './bot';
 import { RIVALS, type RivalId, type Species } from './cast';
 import { GAGS, Feeds, type GagId } from './feeds';
@@ -25,7 +27,7 @@ type Phase = 'intro' | 'play' | 'lost' | 'won' | 'end';
 const KEY = 'lookout.', FOV = 38, EYE = new THREE.Vector3(0, 1.5, 0.66), GAZE = -0.045, SEAT = new THREE.Vector3(0, -0.36, 0.62);
 interface Shot { p: THREE.Vector3; at: THREE.Vector3; fov: number }
 const shot = (px: number, py: number, pz: number, ax: number, ay: number, az: number, fov: number): Shot => ({ p: new THREE.Vector3(px, py, pz), at: new THREE.Vector3(ax, ay, az), fov });
-const FRONT = shot(-0.62, 1.0, -0.66, 0.1, 1.27, 0.5, 46), SIDE = shot(-1.16, 1.72, 0.9, 0.16, 1.28, -0.3, 50), PROOF = shot(-1.28, 1.56, 0.7, 0.02, 1.27, -0.06, 54), BACK = shot(0.62, 1.86, 1.5, -0.18, 1.3, -0.7, 50), OVER = shot(0.2, 1.72, 0.98, 0, 1.36, 0, 42);
+const FRONT = shot(-0.62, 1.0, -0.66, 0.1, 1.27, 0.5, 46), SIDE = shot(-1.16, 1.72, 0.9, 0.16, 1.28, -0.3, 50), PROOF = shot(-1.28, 1.58, 0.72, 0.02, 1.39, -0.04, 56), BACK = shot(0.62, 1.86, 1.5, -0.18, 1.3, -0.7, 50), OVER = shot(0.2, 1.72, 0.98, 0, 1.36, 0, 42);
 
 /** The van, the phone, and somebody who is not looking at anything else. */
 class Lookout implements GameModule, Host {
@@ -41,7 +43,7 @@ class Lookout implements GameModule, Host {
     Object.assign(stage.look, { bloom: 0.5, bloomThreshold: 1.25, vignette: 0.34, saturation: 1.07, contrast: 1.03 }); ctx.progress(0.15);
     this.feeds = new Feeds(ctx.rng.fork()); this.van = new Van(this.feeds.canvas, ctx.links.active); await this.van.build((k) => ctx.progress(0.15 + k * 0.4)); scene.add(this.van.group);
     this.phone = new Phone(this.game, this, worn.outfit === 'lifeguard' ? 'beach' : 'you'); ctx.progress(0.7); this.set = new Handset(this.phone.pad.canvas, worn.outfit); scene.add(this.set.root, this.fx.group); this.phone.draw(); this.set.tex.needsUpdate = true;
-    this.actor = new Actor('lookout', worn); this.actor.root.position.copy(SEAT); this.actor.root.rotation.y = Math.PI; this.actor.play('sit'); this.actor.overlay('phone'); scene.add(this.actor.root); for (let i = 0; i < 20; i++) this.actor.update(1 / 60);
+    this.actor = new Actor('lookout', worn); this.actor.root.position.copy(SEAT); this.actor.root.rotation.y = Math.PI; this.actor.play('sit'); this.actor.overlay('phone'); scene.add(this.actor.root); const hair = new THREE.Mesh(part(ball(0.187, 18), '#2f6f73', FIN.matte, { at: [0, 0.16, -0.05], scale: [0.985, 1.06, 0.86] }), toyMaterial()); hair.castShadow = true; this.actor.rig.bones.head.add(hair); /* seen from behind, which nobody else ever is */ for (let i = 0; i < 20; i++) this.actor.update(1 / 60);
     this.fit(); this.offs.push(stage.onResize(() => this.fit()), ctx.input.on('down', (t) => this.down(t)), ctx.input.on('move', (t) => this.move(t)), ctx.input.on('up', (t) => this.up(t)));
     this.hum = audio.loop('hum'); this.hum.set({ gain: 0.018, cutoff: 260, rate: 0.5 }); this.fx.warm(); this.set.warm(); audio.prepare(EARLY); this.enter(back || save.data.plays.lookout > 0); this.place();
   }
@@ -59,7 +61,7 @@ class Lookout implements GameModule, Host {
   private onGlass(x: number, y: number): { x: number; y: number } { const c = this.ctx.camera, i = this.ctx.input; c.updateMatrixWorld(); V.set((x / i.width) * 2 - 1, 1 - (y / i.height) * 2, 0.5).unproject(c).sub(c.position); N.set(0, 0, 1).applyQuaternion(this.set.root.quaternion); const k = A.copy(this.set.root.position).sub(c.position).dot(N) / V.dot(N); A.copy(c.position).addScaledVector(V, k); this.set.root.worldToLocal(A); return { x: A.x / PX + SW / 2, y: SH / 2 - A.y / PX }; }
   /** The other way round, for bots and tests. */
   private toCss(x: number, y: number): { x: number; y: number } { const c = this.ctx.camera, i = this.ctx.input; c.updateMatrixWorld(); this.set.root.updateMatrixWorld(); A.set((x - SW / 2) * PX, (SH / 2 - y) * PX, 0).applyMatrix4(this.set.root.matrixWorld).project(c); return { x: ((A.x + 1) / 2) * i.width, y: ((1 - A.y) / 2) * i.height }; }
-  private down(t: Touch): void { if (this.skip && (this.phase !== 'intro' || t.age >= 0)) { const s = this.skip; if (this.phase === 'intro' || this.clock > 1.2) s(); return; } if (this.phase !== 'play' || this.finger || this.phone.held) return; this.finger = t; const p = this.onGlass(t.x, t.y); this.last = p; this.set.poke(p.x, p.y); this.phone.press(p.x, p.y); }
+  private down(t: Touch): void { if (this.skip && (this.phase !== 'intro' || t.age >= 0)) { const s = this.skip; if (this.phase === 'intro' || this.clock > 3) s(); return; } if (this.phase !== 'play' || this.finger || this.phone.held) return; this.finger = t; const p = this.onGlass(t.x, t.y); this.last = p; this.set.poke(p.x, p.y); this.phone.press(p.x, p.y); }
   private move(t: Touch): void { if (t !== this.finger) return; const p = this.onGlass(t.x, t.y); this.last = p; this.phone.drag(p.x, p.y); }
   private up(t: Touch): void { if (t !== this.finger) return; this.finger = null; this.set.lift(); const p = this.onGlass(t.x, t.y); this.last = p; this.phone.release(p.x, p.y, t.cancelled); }
 
@@ -80,6 +82,7 @@ class Lookout implements GameModule, Host {
     const { ui, links } = this.ctx, l = links.link; if (!l || links.active) return; this.save(); this.phone.held = true; this.ctx.ui.prompt(null); void ui.sayOne(l.from, 'offer', l.offer, { urgent: true }); this.time.after(0.7, () => ui.help(l, () => { this.phone.held = false; void ui.sayOne('driver', 'lo.long', DRIVER_LONG, { urgent: true }); }));
   }
   say(key: 'caught' | 'lostFight' | 'kiosk' | 'wifi'): void { if (key === 'wifi' && this.ctx.links.link) { void this.ctx.ui.sayOne('driver', 'active', this.ctx.links.link.active, { urgent: true }); this.ctx.ui.toast('The nice bit has loaded'); } this.actorSays(this.ctx.ui.draw(`lo.${key}`, LINES[key])); }
+  hush(): void { this.time.cancel('chat'); this.ctx.ui.hush(); }
   hint(text: string | null): void { this.ctx.ui.prompt(text); } seen(key: string): boolean { return this.ctx.save.hasSeen(key); } mark(key: string): void { this.ctx.save.markSeen(key); }
   private actorSays(s: string): void { this.quiet = 14; void this.ctx.ui.say('lookout', s); }
 
