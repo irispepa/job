@@ -14,7 +14,7 @@ const mixPose = (a: Pose, b: Pose, k: number): Pose => a.map((v, i) => lerp(v, b
 type Keys = Array<[t: number, pose: Pose, e: (k: number) => number]>;
 const along = (keys: Keys, t: number): Pose => { let i = 0; while (i < keys.length - 1 && t >= keys[i + 1][0]) i++; if (i === keys.length - 1) return keys[i][1]; const [a, p] = keys[i], [b, q, e] = keys[i + 1]; return mixPose(p, q, e(clamp((t - a) / (b - a)))); };
 
-const LADLE: Pose = [0.37, -0.25, -0.62, 0.1, 0.2, 0.05], PAN: Pose = [0.42, -0.27, -0.58, 0.52, -0.06, -0.5], POT: Pose = [-0.47, -0.45, -0.82, 0.16, 0.2, 0.06];
+const LADLE: Pose = [0.44, -0.3, -0.64, 0.1, 0.2, 0.05], PAN: Pose = [0.42, -0.27, -0.58, 0.52, -0.06, -0.5], POT: Pose = [-0.49, -0.47, -0.88, 0.16, 0.2, 0.06];
 const A = WEAPON.ladle, B = WEAPON.pan;
 /** Cock, fling, dip for seconds, bring it back loaded. */
 const FLING: Keys = [[0, LADLE, ease.out], [A.at * 0.72, [0.34, -0.25, -0.42, 1.55, 0.02, 0.12], ease.out], [A.at + 0.03, [0.2, -0.34, -0.8, -0.5, 0.12, 0], ease.in], [A.at + 0.1, [0.19, -0.37, -0.82, -0.62, 0.12, -0.02], ease.out], [A.at + 0.21, [-0.06, -0.3, -0.56, -0.62, 0.55, 0.1], smooth], [A.at + 0.27, [-0.08, -0.36, -0.58, -0.35, 0.5, 0.3], ease.out], [A.time, LADLE, ease.back]];

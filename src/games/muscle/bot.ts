@@ -6,7 +6,7 @@ import { DT, fwd, yawTo, type Cmd, type Robot, type Sim } from './sim';
 
 /** How good the thumbs are. */
 export interface Skill { /** Seconds to notice something. */ react: number; /** Wobble in the aim, radians. */ wobble: number; /** Fastest look, radians a second. */ turn: number; /** Chance of stepping out of an attack. */ dodge: number; /** Chance of remembering the pan. */ pan: number }
-export const CLUMSY: Skill = { react: 0.42, wobble: 0.085, turn: 2.5, dodge: 0.5, pan: 0.6 };
+export const CLUMSY: Skill = { react: 0.48, wobble: 0.09, turn: 2.4, dodge: 0.42, pan: 0.6 };
 export const TIDY: Skill = { react: 0.22, wobble: 0.03, turn: 4, dodge: 0.9, pan: 0.95 };
 
 /** Plays through the same `Cmd` a thumb makes: sees late, aims badly, forgets things. */

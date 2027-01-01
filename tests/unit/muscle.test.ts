@@ -11,10 +11,10 @@ const all = (o: unknown): string[] => (typeof o === 'string' ? [o] : Array.isArr
 const still: Cmd = { mx: 0, my: 0, lx: 0, ly: 0, swap: false, busy: false };
 
 describe('the raid, played by clumsy thumbs', () => {
-  const plain = Array.from({ length: 12 }, (_, i) => run(i + 1)), helped = Array.from({ length: 12 }, (_, i) => run(i + 1, { help: true }));
+  const plain = Array.from({ length: 24 }, (_, i) => run(i + 1)), helped = Array.from({ length: 24 }, (_, i) => run(i + 1, { help: true }));
   it('always ends', () => { for (const r of [...plain, ...helped]) expect(r.over).not.toBeNull(); });
-  it('can be won without help', () => expect(plain.filter((r) => r.won).length).toBeGreaterThanOrEqual(4));
-  it('can be lost', () => expect(plain.filter((r) => !r.won).length).toBeGreaterThanOrEqual(1));
+  it('can be won without help', () => expect(plain.filter((r) => r.won).length).toBeGreaterThanOrEqual(8));
+  it('can be lost', () => expect(plain.filter((r) => !r.won).length).toBeGreaterThanOrEqual(2));
   it('is easier and quicker with help', () => { const w = (l: typeof plain) => l.filter((r) => r.won).length; expect(w(helped)).toBeGreaterThan(w(plain)); const t = (l: typeof plain) => l.filter((r) => r.won).reduce((a, r) => a + r.time, 0) / w(l); expect(t(helped)).toBeLessThan(t(plain)); });
   it('can be picked up again from any floor', () => { for (const start of [1, 2, 3] as const) expect([1, 2, 3, 4, 5, 6].some((s) => run(s, { start }).won)).toBe(true); });
   it('plays the same from the same seed', () => { const a = run(5), b = run(5); expect(a.time).toBe(b.time); expect(a.sim.stats).toEqual(b.sim.stats); });

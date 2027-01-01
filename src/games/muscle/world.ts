@@ -21,7 +21,7 @@ const warm: Lit = { key: '#ffb071', keyPower: 0, keyFrom: [-4, 9, 3], sky: '#ffe
 /** One palette, seven times of day. */
 export const MOODS: Record<PlaceName, Lit> = {
   lobby: { key: '#ffb071', keyPower: 11, keyFrom: [-10, 7.4, 3.4], sky: '#ffdcc0', ground: '#b0566a', fill: 1.15, haze: '#e59a8c', hazeNear: 8, hazeFar: 70, shadowSize: 12.5, environment: 0.5, at: [0, 0], exposure: 1, bloom: 0.5, shadow: [0.93, 0.95, 1.1], light: [1.03, 1, 0.95] },
-  offices: { key: '#ffa585', keyPower: 15, keyFrom: [10, 5.2, 2.6], sky: '#d5e4ff', ground: '#7a6aa8', fill: 1.15, haze: '#b690b8', hazeNear: 7, hazeFar: 62, shadowSize: 14, environment: 0.5, at: [0, -26], exposure: 1, bloom: 0.5, shadow: [0.9, 0.96, 1.14], light: [1.03, 1, 0.97] },
+  offices: { key: '#ffa585', keyPower: 12, keyFrom: [10, 5.2, 2.6], sky: '#d5e4ff', ground: '#7a6aa8', fill: 1.15, haze: '#b690b8', hazeNear: 7, hazeFar: 62, shadowSize: 14, environment: 0.5, at: [0, -26], exposure: 1, bloom: 0.5, shadow: [0.9, 0.96, 1.14], light: [1.03, 1, 0.97] },
   security: { key: '#cfdcff', keyPower: 5, keyFrom: [1.6, 12, 2.6], sky: '#9fb4ff', ground: '#b04a6a', fill: 0.95, haze: '#33407f', hazeNear: 6, hazeFar: 48, shadowSize: 12.5, environment: 0.45, at: [0, -56], exposure: 1.08, bloom: 0.62, shadow: [0.86, 0.94, 1.2], light: [1.02, 1, 1] },
   penthouse: { key: '#a9bdff', keyPower: 8, keyFrom: [-10, 7.6, 3], sky: '#c9ceff', ground: '#c0507a', fill: 1.05, haze: '#5a4688', hazeNear: 10, hazeFar: 80, shadowSize: 14.5, environment: 0.5, at: [0, -82], exposure: 1.05, bloom: 0.6, shadow: [0.9, 0.93, 1.16], light: [1.04, 1, 0.96] },
   lift1: warm, lift2: { ...warm, at: [0, -68.5] }, hall: { ...warm, at: [0, -41.5], haze: '#8a5570', fill: 1.5 },
@@ -31,7 +31,7 @@ const AMB: Record<PlaceName, Ambient> = {
   lobby: { sky: '#ffe3cc', ground: '#c9705f', power: 0.5, bounce: 0.6, bounceColor: '#d9776a', reach: 2.4 },
   offices: { sky: '#d8deff', ground: '#b08fb8', power: 0.6, bounce: 0.55, bounceColor: '#8a8fc0', reach: 2.2 },
   security: { sky: '#aab6f2', ground: '#8f6aa8', power: 0.5, bounce: 0.5, bounceColor: '#4f5aa8', reach: 2.2 },
-  penthouse: { sky: '#b9b4f0', ground: '#a04a78', power: 0.4, bounce: 0.6, bounceColor: '#a04a78', reach: 2.6 },
+  penthouse: { sky: '#c4bff6', ground: '#a8568a', power: 0.5, bounce: 0.6, bounceColor: '#a04a78', reach: 2.6 },
   lift1: { sky: '#ffe3cc', ground: '#c9705f', power: 0.42, bounce: 0.6, reach: 1.4 }, lift2: { sky: '#ffe3cc', ground: '#c9705f', power: 0.42, bounce: 0.6, reach: 1.4 }, hall: { sky: '#ffe0cc', ground: '#a0607a', power: 0.4, bounce: 0.6, reach: 1.8 },
   step: { sky: '#a99cf0', ground: '#9a5f90', power: 0.34, bounce: 0.5, reach: 2.2 },
 };

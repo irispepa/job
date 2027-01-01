@@ -36,9 +36,9 @@ export type Ev =
 interface Spec { hp: number; r: number; h: number; speed: number; reach: number; wind: number; dmg: number; rest: number; tray: number }
 export const SPEC: Record<RobotType, Spec> = {
   greeter: { hp: 3, r: 0.42, h: 1.55, speed: 2.9, reach: 2.7, wind: 0.75, dmg: 16, rest: 1.2, tray: 0 },
-  usher: { hp: 4, r: 0.42, h: 1.75, speed: 2, reach: 11, wind: 0.8, dmg: 11, rest: 0.5, tray: 0 },
+  usher: { hp: 4, r: 0.42, h: 1.75, speed: 2, reach: 11, wind: 0.8, dmg: 13, rest: 0.5, tray: 0 },
   bouncer: { hp: 8, r: 0.6, h: 2, speed: 1.55, reach: 3.3, wind: 0.95, dmg: 26, rest: 1.7, tray: 5 },
-  boss: { hp: 88, r: 1.0, h: 3, speed: 1.7, reach: 99, wind: 1, dmg: 28, rest: 1.5, tray: 1 },
+  boss: { hp: 88, r: 1.0, h: 3, speed: 1.7, reach: 99, wind: 1, dmg: 32, rest: 1.5, tray: 1 },
 };
 export const WEAPON = {
   ladle: { range: 17, time: 0.5, at: 0.13, dmg: 1, speed: 18, drop: 11 },
@@ -67,7 +67,7 @@ export class Sim {
 
   /** `vaultWaits`: hold the security door until the view has finished the radio call. */
   constructor(readonly rng: Rng, readonly help = false, start: RoomId = 0, readonly vaultWaits = false) {
-    this.turret = { state: help ? 'asleep' : 'sweep', yaw: 0, t: 0, hp: 22, max: 22, dir: 1, shots: 0, range: 40 }; this.room = start; const p = this.p;
+    this.turret = { state: help ? 'asleep' : 'sweep', yaw: 0, t: 0, hp: 25, max: 25, dir: 1, shots: 0, range: 40 }; this.room = start; const p = this.p;
     if (start === 1) { p.z = -12.5; this.ride = 1.6; } else if (start === 2) { p.z = -40.6; this.enterHall(); } else if (start === 3) { p.z = -68.5; this.ride = 1.6; }
     this.refresh();
   }
@@ -102,7 +102,7 @@ export class Sim {
     this.navT -= DT; if (this.navT <= 0) { this.navT = 0.2; this.nav.aim(this.p.x, this.p.z); this.wide.aim(this.p.x, this.p.z); }
     for (const r of this.robots) if (r.state !== 'flat') { if (r.type === 'boss') this.bossStep(r); else this.robotStep(r); }
     this.separate(); this.turretStep(); this.mashStep(tune); this.shotStep(tune);
-    const p = this.p; p.hurtAgo += DT; p.safe = Math.max(0, p.safe - DT); const calm = this.hall || this.ride > 0; if ((calm || p.hurtAgo > 3.2) && p.hp < HP) p.hp = Math.min(HP, p.hp + (calm ? 34 : 9) * DT); // a sit-down does wonders
+    const p = this.p; p.hurtAgo += DT; p.safe = Math.max(0, p.safe - DT); const calm = this.hall || this.ride > 0; if ((calm || p.hurtAgo > 3.8) && p.hp < HP) p.hp = Math.min(HP, p.hp + (calm ? 34 : 7.5) * DT); // a sit-down does wonders
     ROOMS[this.room].dinners.forEach(([x, z], i) => { const key = this.room * 10 + i; if (!this.eaten.has(key) && p.hp < HP - 8 && Math.hypot(p.x - x, p.z - z) < 0.95) { this.eaten.add(key); p.hp = Math.min(HP, p.hp + 50); this.emit({ t: 'pickup', i: key }); } });
   }
 
@@ -246,8 +246,8 @@ export class Sim {
     if (d < 2.6 && Math.abs(want) > 1.25) { /* behind the barrel: it can only look worried */ }
     if (t.state === 'sweep') { t.yaw += t.dir * 0.62 * DT; if (Math.abs(t.yaw) > 0.95) { t.yaw = clamp(t.yaw, -0.95, 0.95); t.dir = -t.dir; } if (this.active && see && Math.abs(off) < 0.13) go('lock'); }
     else if (t.state === 'lock') { turnTo(0.95); if (t.t > 0.95) { t.shots = 0; go('fire'); } }
-    else if (t.state === 'fire') { turnTo(0.36); while (t.shots < 11 && t.t > t.shots * 0.15) { t.shots++; const j = this.rng.range(-0.035, 0.035); this.addShot('glaze', TURRET.x + Math.sin(t.yaw) * 2.3, 1.3, TURRET.z + Math.cos(t.yaw) * 2.3, t.yaw + j, 13.5, 'turret', 9); this.emit({ t: 'shot', id: -1, kind: 'glaze' }); } if (t.t > 1.8) go('cool'); }
-    else if (t.state === 'cool' && t.t > 2.5) { t.dir = off > 0 ? 1 : -1; go('sweep'); }
+    else if (t.state === 'fire') { turnTo(0.42); while (t.shots < 10 && t.t > t.shots * 0.15) { t.shots++; const j = this.rng.range(-0.035, 0.035); this.addShot('glaze', TURRET.x + Math.sin(t.yaw) * 2.3, 1.3, TURRET.z + Math.cos(t.yaw) * 2.3, t.yaw + j, 13.5, 'turret', 9.5); this.emit({ t: 'shot', id: -1, kind: 'glaze' }); } if (t.t > 1.65) go('cool'); }
+    else if (t.state === 'cool' && t.t > 1.8) { t.dir = off > 0 ? 1 : -1; go('sweep'); }
   }
 
   // ---- projectiles ----
@@ -265,7 +265,7 @@ export class Sim {
         for (const r of this.robots) { if (r.state === 'flat' || r.state === 'beaten' || m.y < r.y || m.y > r.y + r.h + 0.15 || (m.x - r.x) ** 2 + (m.z - r.z) ** 2 > (r.r + 0.2) ** 2) continue; m.live = false; this.stats.landed++; const was = r.tray; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, nx: -dx, ny: 0, nz: -dz, on: r.id, tray: r.type === 'bouncer' && was > 0 }); this.damage(r, WEAPON.ladle.dmg, 'ladle', dx, dz, tune); break; }
         if (!m.live) break;
         if (this.room === 2 && this.turret.hp > 0 && this.turret.state !== 'asleep' && m.y > 0.3 && m.y < 3.8 && (m.x - TURRET.x) ** 2 + (m.z - TURRET.z) ** 2 < 1.55 ** 2) { m.live = false; this.stats.landed++; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, nx: -dx, ny: 0, nz: -dz, on: -1 }); this.hurtTurret(WEAPON.ladle.dmg, tune); break; }
-        const q = this.hitProp(m.x, m.y, m.z, 0.12); if (q >= 0) { m.live = false; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, nx: -dx, ny: 0, nz: -dz, on: PROPS[q].kind === 'pillar' ? 0 : -2 }); this.smash(q, 1, dx, dz); break; }
+        const q = this.hitProp(m.x, m.y, m.z, 0.12); if (q >= 0) { m.live = false; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, nx: -dx, ny: 0, nz: -dz, on: -2 }); this.smash(q, 1, dx, dz); break; }
         const w = this.wallHit(m.x, m.y, m.z, px, pz); if (w) { m.live = false; this.emit({ t: 'splat', x: m.x, y: m.y, z: m.z, ...w, on: 0 }); }
       }
       if (m.t > 3) m.live = false;
@@ -300,9 +300,9 @@ export class Sim {
         if (pil >= 0) { this.smash(pil, 9999, Math.sin(r.dir), Math.cos(r.dir)); this.emit({ t: 'crash', x: r.x, z: r.z, pillar: true }); go('dizzy'); r.stun = 3; } else if (wall) { this.emit({ t: 'crash', x: r.x, z: r.z, pillar: false }); go('dizzy'); r.stun = 2; } else if (r.t > 1.15) { go('recover'); }
         if (r.state !== 'attack') { r.vx = r.vz = 0; } return;
       }
-      if (r.move === 'fan') { turn = 3; const volleys = r.phase === 1 ? 1 : 2; if (r.shots < volleys && r.t > r.shots * 0.85) { const n = r.shots % 2 ? 6 : 5, gap = 0.3, mid = Math.atan2(p.x - r.x, p.z - r.z); for (let i = 0; i < n; i++) this.addShot('stamp', r.x + Math.sin(mid) * 1.2, 1.25, r.z + Math.cos(mid) * 1.2, mid + (i - (n - 1) / 2) * gap, 7, 'stamp', 12); r.shots++; this.emit({ t: 'shot', id: r.id, kind: 'stamp' }); this.emit({ t: 'strike', id: r.id, move: 'fan' }); } if (r.t > volleys * 0.85) go('recover'); }
+      if (r.move === 'fan') { turn = 3; const volleys = r.phase === 1 ? 1 : 2; if (r.shots < volleys && r.t > r.shots * 0.85) { const n = r.shots % 2 ? 6 : 5, gap = 0.3, mid = Math.atan2(p.x - r.x, p.z - r.z); for (let i = 0; i < n; i++) this.addShot('stamp', r.x + Math.sin(mid) * 1.2, 1.25, r.z + Math.cos(mid) * 1.2, mid + (i - (n - 1) / 2) * gap, 7, 'stamp', 14); r.shots++; this.emit({ t: 'shot', id: r.id, kind: 'stamp' }); this.emit({ t: 'strike', id: r.id, move: 'fan' }); } if (r.t > volleys * 0.85) go('recover'); }
       else { // slam: up, over, down where you were standing
-        const T = 0.95, k = Math.min(1, r.t / T), v = r.exit / T; r.x += Math.sin(r.dir) * v * DT; r.z += Math.cos(r.dir) * v * DT; r.y = Math.sin(k * Math.PI) * 2.6; if (k >= 1) { r.y = 0; slide(r, r.r, this.solids); this.emit({ t: 'slam', x: r.x, z: r.z }); if (Math.hypot(p.x - r.x, p.z - r.z) < SLAM_R) this.hurt(24, r.x, r.z, 'slam'); PROPS.forEach((q, i) => { if (q.room === 3 && !this.broken[i] && q.kind !== 'pillar' && Math.hypot(q.x - r.x, q.z - r.z) < 2.4) this.smash(i, 99, 0, 0); }); go('recover'); } return;
+        const T = 0.95, k = Math.min(1, r.t / T), v = r.exit / T; r.x += Math.sin(r.dir) * v * DT; r.z += Math.cos(r.dir) * v * DT; r.y = Math.sin(k * Math.PI) * 2.6; if (k >= 1) { r.y = 0; slide(r, r.r, this.solids); this.emit({ t: 'slam', x: r.x, z: r.z }); if (Math.hypot(p.x - r.x, p.z - r.z) < SLAM_R) this.hurt(26, r.x, r.z, 'slam'); PROPS.forEach((q, i) => { if (q.room === 3 && !this.broken[i] && q.kind !== 'pillar' && Math.hypot(q.x - r.x, q.z - r.z) < 2.4) this.smash(i, 99, 0, 0); }); go('recover'); } return;
       }
     } else if (r.state === 'recover') { turn = 1.6; if (r.t > (r.phase === 3 ? 1 : 1.4)) go('walk'); } else if (r.state === 'dizzy') { turn = 0; if (r.t > r.stun) go('walk'); } else if (r.state === 'beaten') turn = 0.5;
     r.vx = damp(r.vx, gx * SPEC.boss.speed, 5, DT); r.vz = damp(r.vz, gz * SPEC.boss.speed, 5, DT); r.x += r.vx * DT; r.z += r.vz * DT; slide(r, r.r, this.solids); if (turn > 0) r.yaw += wrapAngle((r.state === 'windup' ? r.dir : face) - r.yaw) * Math.min(1, turn * DT);

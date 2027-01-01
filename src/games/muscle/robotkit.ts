@@ -12,7 +12,7 @@ export const LOOKS: Record<RobotType, Look> = {
   greeter: { body: P.cream, trim: P.glaze, accent: P.mustard, dark: P.plum, face: '#2c1a44', eye: '#7ff3e0' },
   usher: { body: '#22a79c', trim: P.mustard, accent: P.cream, dark: P.pine, face: '#16283f', eye: P.lemon },
   bouncer: { body: '#5b4a9c', trim: P.tomato, accent: P.steel, dark: P.ink, face: '#24142f', eye: '#ff9a7a' },
-  boss: { body: P.mustard, trim: P.rose, accent: P.cream, dark: P.plum, face: '#2c1a44', eye: '#ffd1e4' },
+  boss: { body: P.lemon, trim: P.rose, accent: P.cream, dark: P.plum, face: '#2c1a44', eye: '#ffd1e4' },
 };
 /** Proportions in metres: everything else follows. */
 interface Size { base: number; hip: number; bodyH: number; bodyW: number; headY: number; headW: number; headH: number; sx: number; sy: number; upper: number; fore: number; arm: number; glove: number }
