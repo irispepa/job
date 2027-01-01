@@ -4,7 +4,7 @@ import type { Ambient, BakeLight } from '../kit/bake';
 import { FIN, ball, drum, join, lathe, part, placeMatrix, rbox, ring, slab, type Place, type V3 } from '../kit/geo';
 import { P } from '../kit/palette';
 import { toyMaterial } from '../kit/materials';
-import { drawn } from '../kit/textures';
+import { blobTexture, drawn } from '../kit/textures';
 import { ROOM, bigSafe, dressHideout, vanGeometry } from '../hideout/room';
 import { ease } from '../core/math';
 import { MARKS, TARGETS } from './sim';
@@ -51,6 +51,9 @@ export class Set {
     const grip: THREE.BufferGeometry[] = [part(drum(0.274, 0.05, 0.012, 48), P.ink, FIN.gloss, { at: [0, 0, -0.004], rot: [Math.PI / 2, 0, 0] }), part(lathe([[0, 0], [0.118, 0], [0.118, 0.012], [0.1, 0.02], [0.095, 0.075], [0.083, 0.09], [0, 0.092]], 36, 0), P.mustard, FIN.brass, { at: [0, 0, 0.022], rot: [Math.PI / 2, 0, 0] }), part(rbox(0.014, 0.07, 0.012, 0.004, 1), P.tomato, FIN.gloss, { at: [0, 0.045, 0.114] })];
     for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; grip.push(part(rbox(0.013, 0.013, 0.058, 0.004, 1), '#ffd27a', FIN.brass, { at: [Math.cos(a) * 0.097, Math.sin(a) * 0.097, 0.064], rot: [0, 0, a] })); } mk(join(grip), this.dial);
     mk(join([part(slab([[-0.062, 0.07], [0.062, 0.07], [0, -0.075]], 0.05, 0.012), P.tomato, [0.3, 0, 0.35], { at: [0.9, 0.715, 0.19] }), part(rbox(1.0, 0.155, 0.06, 0.03, 2), P.ink, FIN.gloss, { at: [0.9, 0.875, 0.145] }), part(rbox(1.05, 0.185, 0.04, 0.03, 2), P.mustard, FIN.brass, { at: [0.9, 0.875, 0.135] })]), door);
+    // the clever side of the door, which nobody was meant to see
+    const gear = (x: number, y: number, r: number, c: string): THREE.BufferGeometry[] => [part(ring(r, r * 0.2, 28, 7), c, FIN.brass, { at: [x, y, -0.125] }), part(drum(r * 0.3, 0.05, 0.01, 14), P.tomato, FIN.gloss, { at: [x, y, -0.13], rot: [Math.PI / 2, 0, 0] }), ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return part(rbox(r * 0.3, r * 0.24, 0.05, 0.01, 1), c, FIN.brass, { at: [x + Math.cos(a) * r * 1.24, y + Math.sin(a) * r * 1.24, -0.125], rot: [0, 0, a] }); }), ...[0, 1, 2].map((i) => part(rbox(r * 1.9, r * 0.13, 0.025, 0.006, 1), c, FIN.brass, { at: [x, y, -0.125], rot: [0, 0, (i / 3) * Math.PI] }))];
+    mk(join([part(rbox(1.5, 1.6, 0.05, 0.05, 2), '#3c4468', [0.4, 0.5, 0], { at: [0.9, 0, -0.1] }), ...gear(0.78, 0.2, 0.27, P.mustard), ...gear(1.22, -0.1, 0.18, '#d98a4a'), ...gear(0.72, -0.34, 0.16, P.steel), ...[0.6, 0, -0.6].map((y) => part(rbox(0.5, 0.07, 0.05, 0.02, 1), P.steel, FIN.steel, { at: [1.5, y, -0.135] }))]), door);
     // five windows, one for each number
     this.lampTex = drawn(1000, 150, () => {}); this.lampMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.144), new THREE.MeshBasicMaterial({ map: this.lampTex, color: new THREE.Color(1.5, 1.5, 1.5) })); this.lampMesh.position.set(0.9, 0.875, 0.178); door.add(this.lampMesh);
     // three bolts that slide out of the frame, one after another
@@ -126,13 +129,22 @@ const PORTAL = /* glsl */ `
     gl_FragColor = vec4(mix(warm, party, fun) * power, 1.0);
   }`;
 
+/** Escaping air. Soft cards that swell and thin out. */
+export class Steam {
+  readonly mesh: THREE.InstancedMesh; private readonly list: Array<{ p: THREE.Vector3; v: THREE.Vector3; t: number; life: number; s: number; r: number }> = []; private readonly m = new THREE.Matrix4(); private readonly q = new THREE.Quaternion(); private readonly c = new THREE.Color();
+  constructor() { this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffe9d0' }), 90); this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(270), 3); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.count = 1; this.mesh.setMatrixAt(0, this.m.makeScale(0, 0, 0)); }
+  puff(p: THREE.Vector3, v: THREE.Vector3, s: number, life: number): void { if (this.list.length < 90) this.list.push({ p: p.clone(), v: v.clone(), t: 0, life, s, r: this.list.length * 1.7 }); }
+  update(dt: number, cam: THREE.Camera): void { for (let i = this.list.length - 1; i >= 0; i--) if ((this.list[i].t += dt) >= this.list[i].life) this.list.splice(i, 1); this.list.forEach((e, i) => { const k = e.t / e.life; e.v.multiplyScalar(Math.exp(-2.6 * dt)); e.v.y += 0.5 * dt; e.p.addScaledVector(e.v, dt); this.q.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(Z, e.r + e.t * 0.6)); this.mesh.setMatrixAt(i, this.m.compose(e.p, this.q, new THREE.Vector3().setScalar(e.s * (0.35 + k * 1.5)))); this.mesh.setColorAt(i, this.c.setScalar(0.34 * Math.min(1, k * 9) * (1 - k) ** 1.6)); }); if (!this.list.length) this.mesh.setMatrixAt(0, this.m.makeScale(0, 0, 0)); this.mesh.count = Math.max(1, this.list.length); this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor!.needsUpdate = true; }
+}
+const Z = new THREE.Vector3(0, 0, 1);
+
 /** Sheets of light between the door and its frame. They open out as it does. */
 function fan(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const N = 9, pos: number[] = [], ix: number[] = []; for (let i = 0; i < N; i++) { const b = pos.length / 3; for (let j = 0; j <= 6; j++) for (const y of [0, 1]) pos.push(i / (N - 1), j / 6, y); for (let j = 0; j < 6; j++) { const k = b + j * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { from: { value: 0 }, to: { value: 0 }, near: { value: new THREE.Vector2(1, 1) }, power: { value: 0 }, t: { value: 0 } },
     vertexShader: `uniform float from, to, t; uniform vec2 near; varying vec3 k; varying vec3 see, m3; void main(){ float a = mix(from, to, position.x), d = mix(near.x, near.y, position.x) + position.y * position.y * 6.2; k = position; vec3 p = vec3(0.1 + sin(a) * d, mix(0.34 - position.y * 0.3, 2.18 + position.y * 1.5, position.z), -0.95 + cos(a) * d); vec4 m = modelViewMatrix * vec4(p, 1.0); see = normalize(mat3(modelViewMatrix) * vec3(cos(a), 0.0, -sin(a))); m3 = m.xyz; gl_Position = projectionMatrix * m; }`,
-    fragmentShader: `uniform float power, t; varying vec3 k; varying vec3 see, m3; void main(){ float face = abs(dot(normalize(see), normalize(m3))), e = smoothstep(0.0, 0.2, k.z) * smoothstep(1.0, 0.7, k.z), dust = 0.82 + 0.18 * sin(k.z * 31.0 + k.x * 17.0 + t * 1.3) * sin(k.y * 9.0 - t * 0.7); gl_FragColor = vec4(vec3(1.0, 0.72, 0.36) * power * e * dust * face * face * smoothstep(0.3, 3.0, length(m3)) * pow(1.0 - k.y, 1.6) * 0.3, 1.0); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; return m;
+    fragmentShader: `uniform float power, t; varying vec3 k; varying vec3 see, m3; void main(){ float face = abs(dot(normalize(see), normalize(m3))), e = smoothstep(0.0, 0.2, k.z) * smoothstep(1.0, 0.7, k.z), dust = 0.82 + 0.18 * sin(k.z * 31.0 + k.x * 17.0 + t * 1.3) * sin(k.y * 9.0 - t * 0.7); gl_FragColor = vec4(vec3(1.0, 0.72, 0.36) * power * e * dust * face * face * smoothstep(0.3, 3.0, length(m3)) * pow(1.0 - k.y, 1.6) * 0.2, 1.0); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; return m;
 }
 /** A fat curved arrow round the dial. */
 function arrow(): THREE.Group {

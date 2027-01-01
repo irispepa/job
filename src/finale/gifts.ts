@@ -11,7 +11,7 @@ const font = (px: number): string => `800 ${px}px Futura, "Avenir Next Condensed
 
 /** What was in the safe, for each of them. Held in the right hand; sized to read on a phone. */
 export function gift(id: CrewId, portrait: string): THREE.Group {
-  const g = new THREE.Group(), mk = (b: THREE.BufferGeometry[]): THREE.Mesh => { const m = new THREE.Mesh(join(b), toyMaterial()); m.castShadow = true; g.add(m); return m; };
+  const g = new THREE.Group(), mk = (b: THREE.BufferGeometry[]): THREE.Mesh => { const m = new THREE.Mesh(join(b), toyMaterial()); g.add(m); return m; };
   if (id === 'muscle') mk([part(tube([[0, 0, 0], [0, 0.34, 0.015], [0, 0.66, 0], [0, 0.72, -0.06], [0, 0.68, -0.1]], 0.024, 22, 8), COPPER, [0.2, 1, 0.08]), part(lathe([[0, -0.15], [0.1, -0.13], [0.16, -0.05], [0.175, 0.03], [0.165, 0.035], [0.145, -0.04], [0.09, -0.11], [0, -0.125]], 24, 1), COPPER, [0.18, 1, 0.1], { at: [0, -0.02, 0.13] }), part(ring(0.17, 0.014, 28, 6), '#ffc08a', FIN.brass, { at: [0, 0.012, 0.13], rot: [Math.PI / 2, 0, 0] }), part(slab([[0, 0.055], [0.014, 0.014], [0.055, 0], [0.014, -0.014], [0, -0.055], [-0.014, -0.014], [-0.055, 0], [-0.014, 0.014]], 0.01, 0.002), P.white, FIN.glow, { at: [0.11, 0.03, 0.24] })]);
   else if (id === 'safecracker') { const s = '#5b6a8c'; mk([part(rbox(0.42, 0.42, 0.34, 0.035, 3), '#6f80a6', [0.34, 0.6, 0]), part(rbox(0.34, 0.34, 0.03, 0.02, 2), s, [0.34, 0.6, 0], { at: [0, 0, 0.175] }), part(drum(0.085, 0.03, 0.008, 24), P.ink, FIN.gloss, { at: [0, 0.06, 0.2], rot: [Math.PI / 2, 0, 0] }), part(drum(0.035, 0.05, 0.01, 16), P.mustard, FIN.brass, { at: [0, 0.06, 0.215], rot: [Math.PI / 2, 0, 0] }), part(ring(0.055, 0.01, 18, 6), P.mustard, FIN.brass, { at: [0, -0.09, 0.21] }), part(slab([[-0.02, 0], [0.02, 0], [0, -0.03]], 0.015, 0.003), P.tomato, FIN.gloss, { at: [0, 0.17, 0.2] }), ...[-1, 1].flatMap((x) => [-1, 1].map((y) => part(ball(0.02, 8), P.mustard, FIN.brass, { at: [x * 0.17, y * 0.17, 0.185] })))]); }
   else if (id === 'lookout') { mk([part(rbox(0.46, 0.1, 0.28, 0.04, 2), P.white, FIN.gloss), part(rbox(0.47, 0.03, 0.285, 0.014, 1), P.teal, FIN.gloss, { at: [0, -0.03, 0] }), ...[-0.17, 0, 0.17].flatMap((x, i) => [part(cyl(0.014, 0.018, 0.34, 8), P.ink, FIN.vinyl, { at: [x, 0.2, -0.1], rot: [-0.08, 0, (i - 1) * -0.22] }), part(ball(0.026, 8), P.teal, FIN.softGlow, { at: [x + (i - 1) * 0.07, 0.37, -0.115] })]), ...[0, 1, 2, 3, 4].map((i) => part(rbox(0.045, 0.04 + i * 0.034, 0.03, 0.01, 1), P.mint, [0.5, 0, 2.2], { at: [-0.13 + i * 0.065, 0.1 + i * 0.017, 0.15] }))]); }
@@ -23,7 +23,7 @@ export function gift(id: CrewId, portrait: string): THREE.Group {
 export const GRIP: Record<CrewId, { at: [number, number, number]; tip: number; scale: number }> = {
   muscle: { at: [0, 0.36, 0.02], tip: Math.PI + 0.2, scale: 1.15 }, safecracker: { at: [-0.08, 0.24, 0.06], tip: 0.08, scale: 1.05 }, lookout: { at: [-0.2, 0.12, 0.06], tip: -0.06, scale: 1.1 }, insideman: { at: [-0.12, 0.24, 0.08], tip: 0.07, scale: 1.15 }, driver: { at: [-0.12, 0.2, 0.08], tip: -0.07, scale: 1.2 },
 };
-export const bun = (): THREE.Mesh => { const m = new THREE.Mesh(doughnut(0.17, P.glaze, 4, 18), toyMaterial()); m.rotation.x = Math.PI / 2 - 0.3; return m; };
+export const bun = (): THREE.Mesh => { const m = new THREE.Mesh(doughnut(0.17, P.glaze, 4, 10), toyMaterial()); m.rotation.x = Math.PI / 2 - 0.3; return m; };
 
 /** A doughnut made of mirrors. Turns slowly and fills the air with dots. */
 export function mirror(): { root: THREE.Group; ball: THREE.Mesh } {

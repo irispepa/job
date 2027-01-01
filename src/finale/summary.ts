@@ -12,12 +12,11 @@ const NOTE: Record<CrewId, [string, string, string]> = { // never lost, once or 
   lookout: ['did not notice winning', 'did not notice losing', 'ran out of battery'],
   insideman: ['employee of the month', 'one written warning', 'several written warnings'],
 };
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 /** The whole heist on one card. Everything is read from the save, and it must cope with a save that has nothing in it. */
 export function summarise(d: SaveData): Summary {
   const sum = (r: Record<CrewId, number>): number => ORDER.reduce((a, id) => a + r[id], 0), plays = sum(d.plays), losses = sum(d.losses);
-  const hats = d.owned.filter((k) => k.startsWith('hat.')).length, worn = ORDER.filter((id) => d.worn[id].hat).length, favors = new Set(d.favors).size;
+  const hats = d.owned.filter((k) => k.startsWith('hat.')).length, favors = new Set(d.favors).size;
   const worst = [...ORDER].sort((a, b) => d.losses[b] - d.losses[a])[0];
   const [title, quip] = ((): [string, string] => {
     if (!plays) return ['Suspiciously Quick', 'You robbed nobody, and still threw a party.'];
@@ -33,7 +32,7 @@ export function summarise(d: SaveData): Summary {
   })();
   return {
     title, quip, earned: d.earned,
-    rows: [{ value: String(plays), label: plays === 1 ? 'attempt' : 'attempts' }, { value: String(losses), label: losses === 1 ? 'small setback' : 'small setbacks' }, { value: `${favors} of 5`, label: 'favors called in' }, { value: String(hats), label: worn ? `hats bought, ${plural(worn, 'head')} covered` : 'hats bought' }],
+    rows: [{ value: String(plays), label: plays === 1 ? 'attempt' : 'attempts' }, { value: String(losses), label: losses === 1 ? 'small setback' : 'small setbacks' }, { value: `${favors} of 5`, label: 'favors called in' }, { value: String(hats), label: hats === 1 ? 'hat bought' : 'hats bought' }],
     losses: ORDER.map((id) => { const n = d.losses[id]; return { id, n, note: !d.plays[id] ? 'was told about it later' : NOTE[id][n === 0 ? 0 : id === worst && n > 2 ? 2 : n > 3 ? 2 : 1] }; }),
   };
 }

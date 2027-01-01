@@ -36,7 +36,7 @@ export class Cast {
   jolt(v: number): void { for (const a of this.actors.values()) a.boing(v); }
   stethoscope(on: boolean): void { this.scope.visible = on; }
   get moving(): boolean { return this.walks.size > 0; }
-  shadows(on: boolean): void { for (const a of this.actors.values()) a.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = on && o.name !== 'head'; }); }
+  shadows(on: boolean): void { for (const a of this.actors.values()) a.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = on && o.name === 'body'; }); }
   update(dt: number): void {
     this.t += dt; const m = new THREE.Matrix4(); let i = 0;
     for (const [id, a] of this.actors) {
