@@ -18,9 +18,9 @@ Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was c
 |---|---|---|
 | Safecracker | `game/safecracker` | Merged to `main` |
 | Muscle | `game/muscle` | Merged to `main` |
-| Driver | `game/driver` | Being built |
+| Driver | `game/driver` | Merged to `main` |
 | Inside Man | `game/insideman` | Being built |
-| Lookout | `game/lookout` | Waiting |
+| Lookout | `game/lookout` | Being built |
 | Final Job | none yet | Stub in `src/finale/` until the finish pass |
 
 ## Decisions
@@ -33,9 +33,12 @@ Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was c
 - Tone curve is Khronos neutral, in our own small post chain (`src/core/stage.ts`). Characters are one rigid-skinned mesh per head and body.
 - `.claude/` stays out of the public repo.
 
+Jan 1, 06:45: the 5-hour limit stopped both builders at about 04:45. Their work was committed as snapshots and both were resumed.
+
 ## For the finish pass
 - Safecracker: safes 1 to 5 probably take under a minute each; the brief asks for 1 to 3. Consider harder middle safes.
 - Muscle: the turret room causes nearly all losses without help; the first two rooms cause none.
+- Driver: help makes no measurable difference in chase 1 (86% either way), only chase 2 (80% to 94%). Tyre smoke looks like popcorn. Hugging a wall fills the view with shopfront.
 - Checkpoints live in `notes['<game>.checkpoint']`. "Start over" in the pause menu clears it; retry after a loss keeps it.
 
 ## Cut or simplified
