@@ -5,6 +5,7 @@ A heist game for iPhone in landscape: five small games, one crew, one save. thre
 ## Commands
 - `npm run dev` – dev server at http://localhost:4316/job/ (exposes `window.__game`)
 - `npm run check` – types, unit tests, production build. Must pass before every push to `main`.
+- `scripts/push.sh` – push `main`, wait for the deploy and say whether the live site is serving it. Use this, not `git push`: GitHub's machine is slower than yours and can fail where you pass.
 - `npm run e2e` – Playwright in WebKit at 874x402, against a test build on port 4317. `-- -g name` for one test.
 - `node scripts/shot.mjs <name> --go <place> [--steps 120] [--eval "js using g"] [--sheet 12x5]` – picture or frame-by-frame contact sheet into `shots/` (dev server must be running; `--url` for another port). `g` is `window.__game`.
 - `node scripts/sheet.mjs out.png 2 a.png b.png` – tile pictures.

@@ -43,5 +43,5 @@ describe('a thumb on a sofa', () => {
 describe('words and noises', () => {
   it('keeps every line to twelve words', () => { const all = ALL_LINES(); expect(all.length).toBeGreaterThan(60); for (const l of all) expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(12); for (const h of [...RESULT.won.heads, ...RESULT.lost.heads]) expect(h.split(/\s+/).length, h).toBeLessThanOrEqual(6); });
   it('has enough variety where it is heard often', () => { for (const k of ['mutter', 'duringGag', 'caught'] as const) expect(LINES[k].length).toBeGreaterThanOrEqual(4); expect(REFUSED.length).toBeGreaterThanOrEqual(4); expect(REVIEWS.length).toBeGreaterThanOrEqual(8); });
-  it('renders every chip sound without clipping', () => { for (const [n, l] of Object.entries(SOUNDBOX)) { const s = render(l, 1); let peak = 0; for (const v of s) { expect(Number.isFinite(v)).toBe(true); peak = Math.max(peak, Math.abs(v)); } expect(peak, n).toBeGreaterThan(0.04); expect(peak, n).toBeLessThanOrEqual(1); } });
+  it('renders every chip sound without clipping', () => { for (const [n, l] of Object.entries(SOUNDBOX)) { const s = render(l, 1); let peak = 0; let bad = 0; for (const v of s) { if (!Number.isFinite(v)) bad++; peak = Math.max(peak, Math.abs(v)); } expect(bad, n).toBe(0); expect(peak, n).toBeGreaterThan(0.04); expect(peak, n).toBeLessThanOrEqual(1); } });
 });
