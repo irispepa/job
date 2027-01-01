@@ -4,7 +4,7 @@ import { P } from '../../kit/palette';
 export const C = {
   ink: P.ink, plum: P.plum, night: P.night, dusk: P.dusk, lilac: '#8d86c9', cream: P.cream, paper: P.paper, sand: '#e6c58f', dough: P.dough, crust: P.crust, cocoa: P.cocoa,
   rose: P.rose, glaze: P.glaze, blush: P.blush, rust: P.rust, tomato: P.tomato, coral: '#ff8f6b', mustard: P.mustard, lemon: P.lemon, pine: P.pine, moss: '#15766a', teal: P.teal, leaf: '#4fbd9f', mint: P.mint, sky: P.sky, ice: '#c6ecff',
-  slate: P.slate, steel: P.steel, fog: '#cdd2de', white: P.white, skin: P.skinE, skinLit: P.skinB, tan: P.skinA, tanLow: P.skinC,
+  slate: P.slate, steel: P.steel, fog: '#cdd2de', white: P.white, skin: P.skinE, skinLit: P.skinB, tan: P.skinA, tanLow: P.skinC, pale: '#ecd3bd', paleLow: '#c99f86', suit: '#8d96ab', suitLow: '#6c758d',
 } as const;
 export type Ink = keyof typeof C;
 const NAMES = Object.keys(C) as Ink[], INDEX = Object.fromEntries(NAMES.map((n, i) => [n, i + 1])) as Record<Ink, number>;
@@ -13,7 +13,7 @@ const RGB = NAMES.map((n) => { const v = parseInt(C[n].slice(1), 16); return [v 
 export type Ramp = readonly [Ink, Ink, Ink, Ink];
 export const R = {
   gum: ['rose', 'glaze', 'blush', 'white'], jam: ['rust', 'tomato', 'coral', 'cream'], water: ['night', 'dusk', 'sky', 'ice'], damp: ['dusk', 'lilac', 'fog', 'white'], leaf: ['pine', 'teal', 'mint', 'cream'], hedge: ['pine', 'moss', 'leaf', 'mint'],
-  toast: ['cocoa', 'crust', 'dough', 'sand'], bread: ['crust', 'dough', 'sand', 'cream'], butter: ['dough', 'mustard', 'lemon', 'cream'], paper: ['dough', 'sand', 'cream', 'white'], tea: ['cocoa', 'crust', 'dough', 'sand'], steel: ['slate', 'steel', 'fog', 'white'], hair: ['ink', 'plum', 'dusk', 'lilac'], dark: ['ink', 'ink', 'plum', 'dusk'], stone: ['slate', 'lilac', 'fog', 'white'], milk: ['sand', 'cream', 'white', 'white'], blue: ['night', 'dusk', 'lilac', 'fog'], skin: ['cocoa', 'skin', 'skinLit', 'dough'], tan: ['crust', 'tanLow', 'tan', 'cream'],
+  toast: ['cocoa', 'crust', 'dough', 'sand'], bread: ['crust', 'dough', 'sand', 'cream'], butter: ['dough', 'mustard', 'lemon', 'cream'], paper: ['dough', 'sand', 'cream', 'white'], tea: ['cocoa', 'crust', 'dough', 'sand'], steel: ['slate', 'steel', 'fog', 'white'], hair: ['ink', 'plum', 'dusk', 'lilac'], dark: ['ink', 'ink', 'plum', 'dusk'], stone: ['slate', 'lilac', 'fog', 'white'], milk: ['sand', 'cream', 'white', 'white'], blue: ['night', 'dusk', 'lilac', 'fog'], skin: ['cocoa', 'skin', 'skinLit', 'dough'], tan: ['crust', 'tanLow', 'tan', 'cream'], pale: ['paleLow', 'pale', 'pale', 'white'], suit: ['slate', 'suitLow', 'suit', 'fog'], hat: ['ink', 'slate', 'suitLow', 'suit'],
 } satisfies Record<string, Ramp>;
 
 /** How a figure is being pulled about. Applied to every shape as it is drawn. */
@@ -67,6 +67,8 @@ export class Pix {
   stamp(o: Pix, x: number, y: number, flip = false): this { for (let j = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) { const c = o.d[j * o.w + (flip ? o.w - 1 - i : i)]; if (c) this.put(x + i, y + j, c); } return this; }
   /** Swap colours, for flashes and shadows. */
   recolor(f: (c: Ink, x: number, y: number) => Ink | null): Pix { const q = new Pix(this.w, this.h); this.d.forEach((c, i) => { if (c) { const n = f(NAMES[c - 1], i % this.w, (i / this.w) | 0); q.d[i] = n ? INDEX[n] : 0; } }); return q; }
+  /** Straight onto a page, holes and all. */
+  onto(g: CanvasRenderingContext2D, x: number, y: number): void { const img = g.createImageData(this.w, this.h); this.d.forEach((v, i) => { const q = v ? RGB[v - 1] : RGB[0]; img.data[i * 4] = q[0]; img.data[i * 4 + 1] = q[1]; img.data[i * 4 + 2] = q[2]; img.data[i * 4 + 3] = 255; }); g.putImageData(img, x, y); }
   /** Onto a real canvas, at one pixel each. */
   canvas(): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = this.w; c.height = this.h; const g = c.getContext('2d')!, img = g.createImageData(this.w, this.h); this.d.forEach((v, i) => { if (!v) return; const [r, b, l] = RGB[v - 1]; img.data[i * 4] = r; img.data[i * 4 + 1] = b; img.data[i * 4 + 2] = l; img.data[i * 4 + 3] = 255; }); g.putImageData(img, 0, 0); return c; }
 }
