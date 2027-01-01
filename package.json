@@ -7,7 +7,6 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:test": "vite build --mode test --outDir dist-test",
-    "preview:test": "vite preview --mode test --outDir dist-test --port 4317 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test --trace off",

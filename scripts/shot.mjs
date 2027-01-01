@@ -22,7 +22,7 @@ if (o.sheet) {
   const cols = Number(o.cols ?? 4), w = Number(o.cell ?? 440), q = await b.newPage({ viewport: { width: cols * w, height: Math.ceil(n / cols) * Math.round(w * height / width) } });
   await q.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${w}px);background:#000">${shots.map((s, i) => `<div style="position:relative"><img width=${w} src="data:image/jpeg;base64,${s}"><b style="position:absolute;left:4px;top:2px;color:#ff0;font:14px monospace;background:#000">f${i * gap}</b></div>`).join('')}`);
   await q.waitForTimeout(200); await q.screenshot({ path: `shots/${name}.png`, fullPage: true });
-} else await p.screenshot({ path: `shots/${name}.png` });
+} else { await p.waitForTimeout(450); await p.screenshot({ path: `shots/${name}.png` }); }
 console.log(`shots/${name}.png`, JSON.stringify(await p.evaluate(() => window.__game.stats())), await p.evaluate(() => window.__game.errors.join(' | ')));
 if (logs.length) { writeFileSync(`shots/${name}.log`, logs.join('\n')); console.log([...new Set(logs)].slice(0, 6).join('\n')); }
 await b.close();

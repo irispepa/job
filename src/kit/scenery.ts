@@ -17,6 +17,8 @@ export interface StaticOpts extends Place {
   contact?: boolean;
   /** Texture rotation by 90 degrees, for plank direction. */
   turn?: boolean;
+  /** Casts a real-time shadow from the key light. Room shells default to false so the sun can get in. */
+  casts?: boolean;
 }
 
 /** Collects static scenery, lights it once, and ships it as a handful of meshes. */
@@ -26,7 +28,8 @@ export class Scenery {
   /** Solid boxes for collision, filled by `solid` and `wall`. */
   readonly solids: THREE.Box3[] = [];
   readonly lights: BakeLight[] = [];
-  private bins = new Map<WorldMat, THREE.BufferGeometry[]>();
+  private bins = new Map<string, { mat: WorldMat; casts: boolean; list: THREE.BufferGeometry[] }>();
+  private blockers: THREE.BufferGeometry[] = [];
   private glows = new Map<string, { m: THREE.Material; g: THREE.BufferGeometry[] }>();
   private contacts: THREE.BufferGeometry[] = [];
   baker: Baker | null = null;
@@ -42,7 +45,7 @@ export class Scenery {
       uv[i * 2] = (o.turn ? v : u) * k; uv[i * 2 + 1] = (o.turn ? u : v) * k; C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b;
     }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-    const list = this.bins.get(o.mat); if (list) list.push(g); else this.bins.set(o.mat, [g]);
+    const casts = o.casts ?? true, key = `${o.mat}|${casts}`, bin = this.bins.get(key); if (bin) bin.list.push(g); else this.bins.set(key, { mat: o.mat, casts, list: [g] });
     g.computeBoundingBox(); const b = g.boundingBox!;
     if (o.blocks ?? true) this.occluders.add(b.clone().expandByScalar(-0.015));
     if (o.contact) this.contact((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2, b.max.x - b.min.x, b.max.z - b.min.z);
@@ -59,8 +62,16 @@ export class Scenery {
   plane(w: number, h: number, at: V3, face: 'up' | 'down' | 'n' | 's' | 'e' | 'w', o: Omit<StaticOpts, 'at' | 'rot'>, grid = 0.45): this {
     const g = new THREE.PlaneGeometry(w, h, Math.max(1, Math.round(w / grid)), Math.max(1, Math.round(h / grid)));
     const rot: Record<string, V3> = { up: [-Math.PI / 2, 0, 0], down: [Math.PI / 2, 0, 0], s: [0, 0, 0], n: [0, Math.PI, 0], e: [0, Math.PI / 2, 0], w: [0, -Math.PI / 2, 0] };
-    return this.add(g, { ...o, at, rot: rot[face], blocks: o.blocks ?? false });
+    return this.add(g, { ...o, at, rot: rot[face], blocks: o.blocks ?? false, casts: o.casts ?? false });
   }
+  /** Invisible wall that only throws shadow: the gaps in it are where sunlight gets in. `holes` are [centre along, centre up, width, height]. */
+  sunWall(len: number, h: number, at: V3, along: 'x' | 'z', holes: Array<[number, number, number, number]>, bars = 2): this {
+    const sh = new THREE.Shape([new THREE.Vector2(-len / 2, 0), new THREE.Vector2(len / 2, 0), new THREE.Vector2(len / 2, h), new THREE.Vector2(-len / 2, h)]);
+    for (const [x, y, w, k] of holes) for (let i = 0; i < bars; i++) for (let j = 0; j < bars + 1; j++) { const cw = w / bars - 0.1, ch = k / (bars + 1) - 0.1, cx = x - w / 2 + (i + 0.5) * (w / bars), cy = y - k / 2 + (j + 0.5) * (k / (bars + 1)); sh.holes.push(new THREE.Path([new THREE.Vector2(cx - cw / 2, cy - ch / 2), new THREE.Vector2(cx - cw / 2, cy + ch / 2), new THREE.Vector2(cx + cw / 2, cy + ch / 2), new THREE.Vector2(cx + cw / 2, cy - ch / 2)])); }
+    const g = clean(new THREE.ShapeGeometry(sh)); if (along === 'z') g.rotateY(Math.PI / 2); g.translate(...at); this.blockers.push(g); return this;
+  }
+  /** Invisible roof, so the sun only comes through the windows. */
+  sunRoof(w: number, d: number, at: V3): this { const g = clean(new THREE.PlaneGeometry(w, d)); g.rotateX(Math.PI / 2); g.translate(...at); this.blockers.push(g); return this; }
   /** Solid unlit shape that glows, such as a lamp or screen. */
   glow(geo: THREE.BufferGeometry, color: string, power: number, place: Place = {}): this {
     const g = clean(geo).applyMatrix4(placeMatrix(place)), k = `${color}|${power}`; const e = this.glows.get(k);
@@ -74,15 +85,16 @@ export class Scenery {
   /** Light and merge. Yields between batches so the loading bar moves. */
   async build(progress?: (k: number) => void): Promise<THREE.Group> {
     this.baker = new Baker(this.lights, this.ambient, this.occluders);
-    const total = [...this.bins.values()].reduce((a, l) => a + l.length, 0); let done = 0, slice = performance.now();
-    for (const [mat, list] of this.bins) {
+    const total = [...this.bins.values()].reduce((a, l) => a + l.list.length, 0); let done = 0, slice = performance.now();
+    for (const { mat, casts, list } of this.bins.values()) {
       for (const g of list) { this.baker.bake(g); done++; if (performance.now() - slice > 24) { progress?.(done / total); await new Promise((r) => setTimeout(r)); slice = performance.now(); } }
-      const m = new THREE.Mesh(mergeGeometries(list, false)!, worldMaterial(mat)); m.name = `static-${mat}`; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m);
+      const m = new THREE.Mesh(mergeGeometries(list, false)!, worldMaterial(mat)); m.name = `static-${mat}`; m.castShadow = casts; m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m);
       list.forEach((g) => g.dispose());
     }
     for (const { m, g } of this.glows.values()) { const k = new THREE.Mesh(mergeGeometries(g, false)!, m); k.matrixAutoUpdate = false; this.group.add(k); }
     if (this.contacts.length) { const k = new THREE.Mesh(mergeGeometries(this.contacts, false)!, contactMaterial()); k.renderOrder = 1; k.matrixAutoUpdate = false; this.group.add(k); }
-    this.bins.clear(); this.glows.clear(); this.contacts = [];
+    if (this.blockers.length) { const k = new THREE.Mesh(mergeGeometries(this.blockers, false)!, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })); k.castShadow = true; k.name = 'blockers'; this.group.add(k); }
+    this.bins.clear(); this.blockers = []; this.glows.clear(); this.contacts = [];
     return this.group;
   }
   /** Ambient light where a moving thing stands, so characters sit in the room's light. */
