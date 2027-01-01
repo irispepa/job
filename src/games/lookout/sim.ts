@@ -23,7 +23,7 @@ export type BattleEvent =
   | { k: 'heal'; side: Side; by: number; hp: number } | { k: 'mood'; side: Side; twist: 'gloom' | 'brace' } | { k: 'faint'; side: Side }
   | { k: 'offer'; ok: boolean; wobbles: number } | { k: 'xp'; i: number; by: number } | { k: 'level'; i: number; level: number; move?: Move } | { k: 'end'; how: 'won' | 'lost' | 'hired' | 'fled' };
 /** Seconds each thing takes on screen when nobody is hurrying. The view uses these too. */
-export const TIME: Record<BattleEvent['k'] | 'think' | 'open' | 'text', number> = { send: 0.75, move: 0.5, hit: 0.6, heal: 0.7, mood: 0.6, faint: 0.75, offer: 4.2, xp: 0.3, level: 1.1, end: 0.5, think: 1.8, open: 1.5, text: 2.4 };
+export const TIME: Record<BattleEvent['k'] | 'think' | 'open' | 'text', number> = { send: 0.75, move: 0.5, hit: 0.6, heal: 0.7, mood: 0.6, faint: 0.75, offer: 5.2, xp: 0.3, level: 1.1, end: 0.5, think: 1.8, open: 1.5, text: 2.4 };
 
 /** One fight, wild or otherwise. The player always moves first: it is that sort of app. */
 export class Battle {
