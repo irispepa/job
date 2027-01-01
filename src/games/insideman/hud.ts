@@ -14,6 +14,8 @@ export class Hud {
     this.rail = h('div', 'im-rail', '', ui.layer); this.panel = h('div', 'im-panel', '', ui.layer); this.clock = h('div', 'im-clock', '', this.panel); const s = h('div', 'im-strikes', '', this.panel); for (let i = 0; i < 3; i++) this.strikes.push(h('b', '', '', s)); this.panel.setAttribute('aria-label', 'Violations');
     this.say = h('div', 'im-say', '', ui.layer); this.words = h('span', '', '', this.say); this.arrow = h('div', 'im-arrow', '<svg viewBox="0 0 34 38"><path d="M11 3h12v15h9L17 35 2 18h9z" fill="#ffe066" stroke="#24142f" stroke-width="3.5" stroke-linejoin="round"/></svg>', ui.layer); this.arrow.style.display = 'none';
   }
+  /** Nothing but the speech bubble. */
+  bubble(): void { this.show(false); this.say.style.display = ''; }
   show(on: boolean): void { for (const e of [this.rail, this.panel, this.say]) e.style.display = on ? '' : 'none'; if (!on) this.arrow.style.display = 'none'; }
   add(order: Order): void { const el = h('div', 'im-ticket', '<div class="back"></div>', this.rail); el.style.setProperty('--c', TINT[order.recipe]); const i = h('img', '', '', el); i.src = this.icon(order.recipe); i.alt = order.recipe; i.draggable = false; const bar = h('i', '', '', h('div', 'bar', '', el)); h('div', 'spike', '', el); this.tickets.push({ el, bar, x: 320, order, state: 'on', t: 0, seed: order.id * 1.7 }); }
   spear(id: number): void { const k = this.tickets.find((q) => q.order.id === id); if (k) { k.state = 'speared'; k.t = 0; k.el.classList.add('speared'); } }

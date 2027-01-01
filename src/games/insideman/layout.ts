@@ -14,7 +14,7 @@ const back = (x: number, side: number, y = TOP, z = BACK): Place => ({ x, y, z, 
 const front = (x: number, side = 0, y = TOP, z = FRONT): Place => ({ x, y, z, stand: x + side, face: 1 });
 export const SPOTS: Record<Spot, Place> = {
   dough: front(-3.62), veg: front(-2.86), board0: front(-1.96, 0.1), board1: front(-1.2, -0.1), sink: front(-0.26), fount0: front(0.62, 0.16, TOP, 1.2), fount1: front(1.34, -0.16, TOP, 1.2), torch: front(2.16), pasta: front(2.96), mould: front(3.72),
-  fryer0: back(-4.06, 0.56), fryer1: back(-3.34, 0.54), hob0: back(-2.66, 0.5), hob1: back(-1.96, -0.52), oven0: back(2.06, -0.5), oven1: back(2.8, 0.52),
+  fryer0: back(-4.06, 0.56), fryer1: back(-3.34, 0.54), hob0: back(-2.65, 0.5), hob1: back(-1.96, -0.52), oven0: back(2.06, -0.5), oven1: back(2.8, 0.52),
   pass: back(0, 0, 1.02, -1.2), bin: front(-0.72, 0, 0.3, 0.3), fuse: back(3.5, -0.3, 1.72, WALL), glaze: back(2.44, 0.1, 2.02, WALL),
 };
 /** Four seats at the pass. A diner, a plate and a ticket share a number. */

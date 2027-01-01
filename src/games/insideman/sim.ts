@@ -24,7 +24,7 @@ export const RULES = { shift: 115, violations: 3, tickets: 4, gold: 1.8, done: 3
 const SHIFTS = [
   { gap: 9, patience: 36, first: ['tower', 'tower', 'soup'] as Recipe[], trouble: [['rat', 52], ['glaze', 84]] as Array<[EventKind, number]> },
   { gap: 6.2, patience: 31, first: ['lasagna', 'tower'] as Recipe[], trouble: [['fire', 27], ['power', 58], ['rat', 88]] as Array<[EventKind, number]> },
-  { gap: 4.6, patience: 27, first: ['pudding', 'soup'] as Recipe[], trouble: [['glaze', 21], ['fire', 45], ['rat', 69], ['power', 92]] as Array<[EventKind, number]> },
+  { gap: 4.4, patience: 26, first: ['pudding', 'soup'] as Recipe[], trouble: [['glaze', 21], ['fire', 45], ['rat', 69], ['power', 92]] as Array<[EventKind, number]> },
 ] as const;
 const WORK: Record<Verb, { dur: number; beats: readonly number[] }> = {
   drop: { dur: 0.2, beats: [0.5] }, chop: { dur: 0.72, beats: [0.2, 0.42, 0.64, 0.86] }, layer: { dur: 0.72, beats: [0.25, 0.55, 0.85] }, glaze: { dur: 0.62, beats: [0.3] }, flambe: { dur: 0.86, beats: [0.34, 0.62] },
