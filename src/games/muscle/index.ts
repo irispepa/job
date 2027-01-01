@@ -3,6 +3,7 @@ import type { GameContext, GameModule } from '../../core/types';
 import { Rng } from '../../core/rng';
 import { Stick } from '../../core/input';
 import { clamp, damp, ease, lerp, smooth, wrapAngle } from '../../core/math';
+import { Timeline } from '../../core/timeline';
 import { Fx } from '../../kit/fx';
 import { P } from '../../kit/palette';
 import { Actor } from '../../characters/actor';
@@ -15,9 +16,9 @@ import { BOSS, MUSCLE, OUT, PROMPTS, ROBOT, WON } from './lines';
 import { Mess } from './mess';
 import { Outside } from './outside';
 import { Dinners, SCRAPS } from './props';
-import { LOOKS, forgetModels, headAt } from './robotkit';
+import { LOOKS, forgetModels } from './robotkit';
 import { Robots } from './robots';
-import { HP, SLAM_R, Sim, WEAPON, type Cmd, type Ev, type Robot } from './sim';
+import { SLAM_R, Sim, WEAPON, type Cmd, type Ev, type Robot } from './sim';
 import { SOUNDS } from './sounds';
 import { World, type PlaceName } from './world';
 
@@ -28,13 +29,14 @@ const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(
 /** The raid: reads thumbs, steps the rules, and turns what happened into light, noise and gravy. */
 class Raid implements GameModule {
   private ctx!: GameContext; private sim!: Sim; private world!: World; private robots!: Robots; private hands!: Hands; private mess!: Mess; private gunner!: Gunner; private dinners!: Dinners; private fx!: Fx; private hud!: Hud; private stick!: Stick; private actor!: Actor; private out: Outside | null = null; private bot: Bot | null = null;
-  private swap = false; private bark = 0; private t = 0; private stepAt = 0; private bob = 0; private snoreAt = 0; private offered = false; private offerT = -1; private finished = false; private free = false; private winShot = 0; private won = false; private compliments = 0; private said = { low: false }; private tut = { moved: 0, looked: 0, hits: 0, stage: 0, pan: false, dodge: 0 }; private clearT = 0; private flatAt = new THREE.Vector3(); private fov = 60; private puffT = 0;
+  /** Delayed lines and sounds, on game time so pausing holds them. */
+  private readonly later = new Timeline(); private swap = false; private bark = 0; private t = 0; private stepAt = 0; private bob = 0; private snoreAt = 0; private offered = false; private offerT = -1; private finished = false; private free = false; private winShot = 0; private won = false; private compliments = 0; private said = { low: false }; private tut = { moved: 0, looked: 0, hits: 0, stage: 0, pan: false, dodge: 0 }; private clearT = 0; private flatAt = new THREE.Vector3(); private fov = 60; private puffT = 0;
   private readonly a = new THREE.Vector3(); private readonly b = new THREE.Vector3(); private readonly c = new THREE.Vector3(); private readonly muzzle = new THREE.Vector3();
 
   async mount(ctx: GameContext): Promise<void> {
     this.ctx = ctx; for (const [n, l] of Object.entries(SOUNDS)) ctx.audio.define(n, l); const help = ctx.links.active, room = clamp(Math.round(ctx.save.data.notes[NOTE] ?? 0), 0, 3) as RoomId;
     this.world = new World(ctx, help); await this.world.build((k) => ctx.progress(k * 0.86)); const tint = (x: number, y: number, z: number, out: THREE.Color): THREE.Color => (this.out ? out.setRGB(1, 1, 1) : this.world.tint(this.where(), x, y, z, out));
-    this.robots = new Robots(tint); this.mess = new Mess(); this.gunner = new Gunner(help); this.dinners = new Dinners(); this.fx = new Fx(['crumb', 'spark', 'puff', 'star', 'sprinkle']); ctx.scene.add(this.robots.group, this.mess.group, this.dinners.group, this.fx.group); this.world.set('security').group.add(this.gunner.group); ctx.progress(0.94); await new Promise((r) => setTimeout(r));
+    this.robots = new Robots(tint); this.mess = new Mess(); this.gunner = new Gunner(help); this.dinners = new Dinners(); this.fx = new Fx(['crumb', 'spark', 'puff', 'star', 'sprinkle']); for (const m of this.fx.group.children) m.castShadow = false; ctx.scene.add(this.robots.group, this.mess.group, this.dinners.group, this.fx.group); this.world.set('security').group.add(this.gunner.group); ctx.progress(0.94); await new Promise((r) => setTimeout(r));
     const worn = ctx.save.data.worn.muscle; this.hands = new Hands(worn.outfit); ctx.camera.add(this.hands.group); ctx.scene.add(ctx.camera); this.actor = new Actor('muscle', worn); this.actor.root.visible = false; ctx.scene.add(this.actor.root);
     this.hud = new Hud(ctx.ui, () => { this.swap = true; }); this.stick = new Stick(ctx.input, 'move', (x) => x < ctx.input.width * 0.46, 50); ctx.input.on('down', (t) => { if (!t.owner) t.owner = 'look'; }); ctx.audio.prepare(['splat', 'squash', 'clang', 'smash', 'crunch', 'step', 'lob', 'bong', 'heave', 'pastry', 'servo', 'thud', 'whoosh']);
     this.begin(room); this.warm();
@@ -46,11 +48,11 @@ class Raid implements GameModule {
   private where(): PlaceName { return (['lobby', 'offices', 'security', 'penthouse'] as const)[this.sim.room]; }
 
   private begin(room: RoomId): void {
-    const { ctx } = this; if (this.out) { this.out.dispose(); this.out = null; this.world.force(null); this.actor.root.visible = false; this.hands.group.visible = this.dinners.group.visible = true; ctx.ui.layer.querySelectorAll('.mu').forEach((e) => e.remove()); this.hud = new Hud(ctx.ui, () => { this.swap = true; }); } this.sim = new Sim(ctx.rng.fork(), ctx.links.active, room, true); this.robots.clear(); this.mess.clear(); this.finished = this.won = this.offered = false; this.offerT = -1; this.winShot = 0; for (const d of Object.keys(DOORS) as Array<keyof typeof DOORS>) this.world.openDoor(d, this.sim.open[d], true);
+    const { ctx } = this; if (this.out) { this.out.dispose(); this.out = null; this.world.force(null); this.actor.root.visible = false; this.hands.group.visible = this.dinners.group.visible = true; ctx.ui.layer.querySelectorAll('.mu').forEach((e) => e.remove()); this.hud = new Hud(ctx.ui, () => { this.swap = true; }); } this.sim = new Sim(ctx.rng.fork(), ctx.links.active, room, true); this.later.clear(); this.robots.clear(); this.mess.clear(); this.finished = this.won = this.offered = false; this.offerT = -1; this.winShot = 0; for (const d of Object.keys(DOORS) as Array<keyof typeof DOORS>) this.world.openDoor(d, this.sim.open[d], true);
     this.world.jump(room === 0 ? 'lobby' : room === 1 ? 'lift1' : room === 2 ? 'hall' : 'lift2'); ctx.save.data.notes[NOTE] = room; this.hud.show(true); this.hud.weapon('ladle'); if (room === 2) this.enterHall(); else ctx.ui.sayOne('muscle', 'start', room ? MUSCLE.resume : MUSCLE.start);
     if (room === 0 && !ctx.save.hasSeen('muscle.tut')) this.tut.stage = 1; ctx.audio.music.intensity = 0.7;
   }
-  unmount(): void { this.out?.dispose(); this.stick.dispose(); this.actor.dispose(); forgetModels(); }
+  unmount(): void { this.later.clear(); this.out?.dispose(); this.stick.dispose(); this.actor.dispose(); forgetModels(); }
   pause(): void { this.swap = false; }
 
   // ---- thumbs ----
@@ -62,7 +64,7 @@ class Raid implements GameModule {
   }
 
   update(dt: number): void {
-    this.t += dt; this.settle();
+    this.t += dt; this.settle(); this.later.update(dt);
     if (this.free) { this.world.update(dt, this.sim.room, this.sim.hall, this.sim.ride > 0, this.sim.p.z); return; }
     if (this.out) { this.out.update(dt); this.robots.update(this.out.list, dt, this.out.list[0].x, 9); this.world.update(dt, 0, false, false, 0); this.fx.update(dt); this.hud.update(dt, this.ctx.camera, this.ctx.input.width, this.ctx.input.height, { lock: 0, ready: false }, { x: 0, z: 0, show: false }); if (this.out.done && !this.finished) this.lost(); return; }
     const sim = this.sim; const yaw = sim.p.yaw; sim.step(this.command(), this.ctx.tuning); this.tut.moved += Math.hypot(sim.p.vx, sim.p.vz) * dt; this.tut.looked += Math.abs(wrapAngle(sim.p.yaw - yaw)); for (const e of sim.events) this.on(e); if (this.out) return;
@@ -88,7 +90,7 @@ class Raid implements GameModule {
   private pin(text: string, x: number, y: number, z: number, cls: string, s = 1.5): void { const p = new THREE.Vector3(x, y, z); this.hud.say(text, () => p, s, cls); }
 
   private on(e: Ev): void {
-    const { ctx, sim, fx, mess, world, hud } = this, { audio, feel } = ctx, p = sim.p;
+    const { ctx, sim, fx, mess, world, hud } = this, { audio, feel } = ctx;
     switch (e.t) {
       case 'fire': audio.play(e.weapon === 'ladle' ? 'lob' : 'heave', { gain: e.weapon === 'ladle' ? 0.5 : 0.7 }); if (e.weapon === 'ladle') feel.kick(0.35, 0, 0.01); break;
       case 'swap': hud.weapon(e.weapon); audio.play(e.weapon === 'pan' ? 'clang' : 'servo', { gain: 0.3, rate: 1.3 }); if (e.weapon === 'pan') this.tut.pan = true; break;
@@ -98,7 +100,7 @@ class Raid implements GameModule {
       case 'trayHit': { const r = this.robot(e.id); if (!r) break; this.robots.view(e.id)?.jolt(-2); this.sparks(r.x + Math.sin(r.yaw) * 0.7, 1.1, r.z + Math.cos(r.yaw) * 0.7, 0, 0, 7); break; }
       case 'trayBreak': { const r = this.robot(e.id); if (!r) break; feel.freeze(4); feel.kick(-1, 0, 0.06); feel.shake(0.2); this.sfx('clang', r.x, r.z, 1); this.sfx('smash', r.x, r.z, 0.5); mess.chunk('plate', this.a.set(r.x + Math.sin(r.yaw) * 0.7, 1.2, r.z + Math.cos(r.yaw) * 0.7), this.b.set(0, 0.6, 0), 12, ['#e3ebf7', P.steel, P.mustard], 5, 1.5); this.robots.view(e.id)?.hit(-Math.sin(r.yaw), -Math.cos(r.yaw), r.yaw, 1.4); this.say(e.id, 'tray', ROBOT.tray, true); break; }
       case 'flatten': this.flatten(e); break;
-      case 'spawn': if (e.hatch >= 0) { world.openHatch(sim.room, e.hatch); const h = ROOMS[sim.room].hatches[e.hatch]; this.sfx('servo', h.x, h.z, 0.9, 0.7); this.sfx('ding', h.x, h.z, 0.35, 0.8); if (ctx.rng.chance(0.5)) setTimeout(() => this.say(e.id, 'greet', ROBOT.greet), 700); } break;
+      case 'spawn': if (e.hatch >= 0) { world.openHatch(sim.room, e.hatch); const h = ROOMS[sim.room].hatches[e.hatch]; this.sfx('servo', h.x, h.z, 0.9, 0.7); this.sfx('ding', h.x, h.z, 0.35, 0.8); if (ctx.rng.chance(0.5)) this.later.after(0.7, () => this.say(e.id, 'greet', ROBOT.greet)); } break;
       case 'wake': this.say(e.id, 'greet', ROBOT.greet, true); break;
       case 'windup': { const r = this.robot(e.id); if (!r) break; this.sfx('ping', r.x, r.z, 0.5, e.move === 'hug' ? 0.8 : e.move === 'stamp' ? 1.1 : 0.55); this.tut.dodge++; if (r.type === 'boss') { this.say(e.id, e.move, e.move === 'charge' ? BOSS.charge : e.move === 'fan' ? BOSS.fan : BOSS.slam, false, 'warn'); this.sfx('servo', r.x, r.z, 1, 0.5); } else if (ctx.rng.chance(0.55)) this.say(e.id, e.move, e.move === 'hug' ? ROBOT.hug : e.move === 'stamp' ? ROBOT.stamp : ROBOT.shove, false, 'warn'); break; }
       case 'strike': { const r = this.robot(e.id); if (!r) break; this.sfx('whoosh', r.x, r.z, 0.8, e.move === 'charge' ? 0.6 : 1); if (e.move !== 'stamp') this.robots.view(e.id)?.jolt(4); break; }
@@ -110,22 +112,22 @@ class Raid implements GameModule {
       case 'pickup': audio.play('pop', { gain: 0.8 }); audio.play('cash', { gain: 0.35, rate: 0.8 }); feel.flash(0.25, '#ffe9a8', 7); ctx.ui.toast(ctx.ui.draw('dinner', MUSCLE.dinner), 1.4); fx.burst({ kind: 'star', at: this.front(1.1, -0.2), count: 8 }); break;
       case 'door': world.openDoor(e.door, e.open); { const D = DOORS[e.door]; this.sfx(e.door === 'vault' ? 'heave' : 'servo', 0, D.z, 1, e.door === 'vault' ? 0.5 : 0.8); if (e.door === 'vault') { this.sfx('lock', 0, D.z, 1, 0.7); feel.shake(0.18); } } break;
       case 'clear': audio.play('ding', { gain: 0.8 }); audio.play('fanfare', { gain: 0.28 }); ctx.ui.toast(['Lobby served', 'Offices served', 'Turret room served', ''][e.room], 1.7); audio.music.intensity = 0.55; this.clearT = 0; break;
-      case 'ride': audio.music.intensity = 0.22; audio.play('servo', { gain: 0.5, rate: 0.5 }); setTimeout(() => { if (!this.finished && sim.ride > 0) { const l = ctx.ui.draw('lift', ROBOT.lift); audio.voice.speak('robot', l); this.pin(l, 0, 2.3, e.lift === 1 ? -13.7 : -69.7, '', 3); } }, 900); break;
+      case 'ride': audio.music.intensity = 0.22; audio.play('servo', { gain: 0.5, rate: 0.5 }); this.later.after(0.9, () => { if (!this.finished && sim.ride > 0) { const l = ctx.ui.draw('lift', ROBOT.lift); audio.voice.speak('robot', l); this.pin(l, 0, 2.3, e.lift === 1 ? -13.7 : -69.7, '', 3); } }); break;
       case 'room': this.robots.clear(); mess.clear(); break;
       case 'hall': this.enterHall(); break;
       case 'arrive': audio.play('ding', { gain: 0.9 }); feel.kick(0.8, 0, 0); break;
       case 'fight': this.fight(e.room); break;
       case 'turret': this.turretSays(e.state); break;
       case 'turretHit': this.gunner.hit(); this.sfx('clang', TURRET.x, TURRET.z, e.weak ? 0.8 : 0.45, e.weak ? 0.8 : 1.2); this.sparks(TURRET.x, 2.2, TURRET.z + 1.1, 0, 1, e.weak ? 14 : 5); break;
-      case 'tip': this.gunner.topple(); audio.play('pop', { gain: 0.5, rate: 0.6 }); setTimeout(() => { if (!this.finished) { audio.play('splat', { gain: 0.9, rate: 0.7 }); audio.play('thud', { gain: 0.5 }); fx.burst({ kind: 'crumb', at: this.a.set(SLEEPER.x - 0.4, 0.9, SLEEPER.z + 0.2), count: 26, colors: [P.tomato, P.lemon, P.crust], speed: [1, 4], floor: 0.02, linger: 9 }); } }, 650); this.mutter('tip', MUSCLE.tip); break;
+      case 'tip': this.gunner.topple(); audio.play('pop', { gain: 0.5, rate: 0.6 }); this.later.after(0.65, () => { if (!this.finished) { audio.play('splat', { gain: 0.9, rate: 0.7 }); audio.play('thud', { gain: 0.5 }); fx.burst({ kind: 'crumb', at: this.a.set(SLEEPER.x - 0.4, 0.9, SLEEPER.z + 0.2), count: 26, colors: [P.tomato, P.lemon, P.crust], speed: [1, 4], floor: 0.02, linger: 9 }); } }); this.mutter('tip', MUSCLE.tip); break;
       case 'phase': this.phase(e.phase); break;
       case 'slam': feel.shake(0.55); feel.kick(-2.2, 0, 0.1); this.sfx('boom', e.x, e.z, 0.9); fx.ring(this.a.set(e.x, 0.08, e.z), SLAM_R * 1.15, P.blush, 0.4); fx.burst({ kind: 'puff', colors: DUST, at: this.a.set(e.x, 0.2, e.z), count: 14, spread: 1.4, speed: [2, 6], size: [0.3, 0.8] }); break;
       case 'crash': feel.shake(0.5); this.sfx('thud', e.x, e.z, 1); if (sim.boss) { this.robots.view(sim.boss.id)?.hit(0, 0, 0, 1.2); this.robots.view(sim.boss.id)?.jolt(-7); this.say(sim.boss.id, 'dizzy', BOSS.dizzy, true); fx.burst({ kind: 'star', at: this.a.set(e.x, 2.9, e.z), count: 9 }); } break;
-      case 'beaten': audio.play('womp', { gain: 0.5 }); audio.music.intensity = 0.15; feel.freeze(6); feel.shake(0.4); if (sim.boss) this.say(sim.boss.id, 'beaten', BOSS.beaten, true); setTimeout(() => { if (!this.finished) void ctx.ui.sayOne('muscle', 'beaten', MUSCLE.beaten); }, 2300); break;
+      case 'beaten': audio.play('womp', { gain: 0.5 }); audio.music.intensity = 0.15; feel.freeze(6); feel.shake(0.4); if (sim.boss) this.say(sim.boss.id, 'beaten', BOSS.beaten, true); this.later.after(2.3, () => { if (!this.finished) void ctx.ui.sayOne('muscle', 'beaten', MUSCLE.beaten); }); break;
       case 'finisher': audio.play('heave', { gain: 1, rate: 0.55 }); ctx.ui.prompt(null); ctx.ui.hush(); break;
       case 'lose': this.caught(); break;
     }
-    void p;
+   
   }
   private front(d: number, y: number): THREE.Vector3 { const q = this.sim.p; return this.c.set(q.x - Math.sin(q.yaw) * d, EYE + y, q.z - Math.cos(q.yaw) * d); }
   private sparks(x: number, y: number, z: number, dx: number, dz: number, n: number): void { this.fx.burst({ kind: 'spark', at: this.a.set(x, y, z), count: n, dir: this.b.set(dx, 0.7, dz), spread: 1.1 }); }
@@ -139,7 +141,7 @@ class Raid implements GameModule {
     this.robots.flatten(r, e.dx, e.dz, !pan, (x, z) => {
       const at = this.a.set(x, 0.3, z), out = this.b.set(e.dx * 0.9, 0.4, e.dz * 0.9), cols = [L.body, L.trim, L.body, P.steel]; if (pan) { ctx.feel.shake(0.3); ctx.feel.kick(-0.9, 0, 0.03); } else { ctx.feel.freeze(3); ctx.feel.shake(0.2 * near); }
       fx.ring(at.set(x, 0.07, z), 1.9 * big, P.cream, 0.32); fx.burst({ kind: 'puff', colors: DUST, at: at.set(x, 0.14, z), count: 12, spread: 1.6, dir: out, speed: [2.2, 5.5], size: [0.2, 0.5] }); at.set(x, 0.45, z); mess.chunk('plate', at, out, Math.round(9 * big), cols, 4.6, big); mess.chunk('spring', at, out, 3, [P.steel, P.white], 5.2, big); mess.chunk('gear', at, out, 4, [P.mustard, P.steel, L.trim], 5, big); mess.chunk('bolt', at, out, 7, [P.steel, P.mustard], 5.4, big); fx.burst({ kind: 'crumb', at, count: 18, colors: cols, dir: out, speed: [2, 7], floor: 0.02, linger: 14, size: [0.03, 0.09] }); this.sfx('boing', x, z, 0.5, 1.2 / big); this.sfx('clang', x, z, 0.5, 0.9 / big);
-      if (e.by === 'peace') return; this.compliments++; this.pin(line, x, 1.7 * big, z, 'pay', 1.5); if (!ctx.ui.speaking && this.bark < 1.2) { ctx.audio.voice.speak('muscle', line); this.bark = 1.6; } if (e.type === 'boss' || ctx.rng.chance(0.45)) setTimeout(() => { if (!this.finished && !this.out) { this.pin(bye, x + e.dx * 0.7, 0.9 * big, z + e.dz * 0.7, '', 1.7); if (!ctx.ui.speaking) ctx.audio.voice.speak('robot', bye); } }, 950);
+      if (e.by === 'peace') return; this.compliments++; this.pin(line, x, 1.7 * big, z, 'pay', 1.5); if (!ctx.ui.speaking && this.bark < 1.2) { ctx.audio.voice.speak('muscle', line); this.bark = 1.6; } if (e.type === 'boss' || ctx.rng.chance(0.45)) this.later.after(0.95, () => { if (!this.finished && !this.out) { this.pin(bye, x + e.dx * 0.7, 0.9 * big, z + e.dz * 0.7, '', 1.7); if (!ctx.ui.speaking) ctx.audio.voice.speak('robot', bye); } });
     });
     this.flatAt.set(r.x, 0, r.z);
   }
@@ -154,13 +156,13 @@ class Raid implements GameModule {
   private enterHall(): void { const { ctx } = this; ctx.save.change((d) => { d.notes[NOTE] = 2; }); ctx.audio.music.intensity = 0.2; this.offerT = 1.4; this.offered = false; }
   private fight(room: RoomId): void {
     const { ctx } = this; if (room) ctx.save.change((d) => { d.notes[NOTE] = room; }); ctx.audio.music.intensity = 1; this.clearT = 0;
-    if (room === 1) { ctx.ui.toast('Offices', 1.3); this.mutter('offices', MUSCLE.offices); } else if (room === 2) { if (this.sim.help) { ctx.audio.music.intensity = 0.1; ctx.ui.toast('Operator: full', 2.2); setTimeout(() => this.mutter('asleep', MUSCLE.asleep), 1200); } else { ctx.ui.toast('Turret room', 1.3); setTimeout(() => this.mutter('turret', MUSCLE.turret), 900); } }
-    else if (room === 3) { ctx.audio.music.intensity = 0.3; const b = () => this.sim.boss; setTimeout(() => { const q = b(); if (q) this.say(q.id, 'intro', BOSS.intro, true); }, 1500); setTimeout(() => { if (!this.finished) this.mutter('boss', MUSCLE.boss); }, 4300); }
+    if (room === 1) { ctx.ui.toast('Offices', 1.3); this.mutter('offices', MUSCLE.offices); } else if (room === 2) { if (this.sim.help) { ctx.audio.music.intensity = 0.1; ctx.ui.toast('Operator: full', 2.2); this.later.after(1.2, () => this.mutter('asleep', MUSCLE.asleep)); } else { ctx.ui.toast('Turret room', 1.3); this.later.after(0.9, () => this.mutter('turret', MUSCLE.turret)); } }
+    else if (room === 3) { ctx.audio.music.intensity = 0.3; const b = () => this.sim.boss; this.later.after(1.5, () => { const q = b(); if (q) this.say(q.id, 'intro', BOSS.intro, true); }); this.later.after(4.3, () => { if (!this.finished) this.mutter('boss', MUSCLE.boss); }); }
   }
   private turretSays(s: Sim['turret']['state']): void {
     const { ctx } = this, say = (i: number) => { const l = ROBOT.turret[i]; this.pin(l, TURRET.x, 4.3, TURRET.z, i < 2 ? 'warn' : '', 1.4); if (!ctx.ui.speaking) ctx.audio.voice.speak('robot', l); this.bark = 1.8; };
     if (s === 'lock') { this.sfx('alarm', TURRET.x, TURRET.z, 0.4, 1.4); say(0); } else if (s === 'cool') { this.sfx('whoosh', TURRET.x, TURRET.z, 0.6, 0.6); this.fx.burst({ kind: 'puff', colors: DUST, at: this.a.set(TURRET.x, 2.8, TURRET.z - 0.4), count: 10, speed: [0.5, 2] }); say(2); }
-    else if (s === 'broken') { ctx.feel.impact(0.9); ctx.feel.flash(0.3); this.sfx('boom', TURRET.x, TURRET.z, 1); this.sfx('clang', TURRET.x, TURRET.z, 1, 0.6); const at = this.a.set(TURRET.x, 2.3, TURRET.z + 0.5), d = this.b.set(0, 0.9, 0.4); this.mess.chunk('plate', at, d, 20, [P.cream, P.glaze, P.tomato, P.steel], 6, 1.6); this.mess.chunk('spring', at, d, 6, [P.steel], 6, 1.4); this.mess.chunk('gear', at, d, 8, [P.mustard, P.steel], 6, 1.5); this.fx.burst({ kind: 'sprinkle', at, count: 60, speed: [2, 8], floor: 0.02, linger: 18 }); this.sparks(TURRET.x, 1.8, TURRET.z + 0.6, 0, 1, 40); this.fx.burst({ kind: 'puff', colors: DUST, at, count: 18, speed: [1, 5] }); setTimeout(() => this.mutter('turretWon', MUSCLE.turretWon), 900); }
+    else if (s === 'broken') { ctx.feel.impact(0.9); ctx.feel.flash(0.3); this.sfx('boom', TURRET.x, TURRET.z, 1); this.sfx('clang', TURRET.x, TURRET.z, 1, 0.6); const at = this.a.set(TURRET.x, 2.3, TURRET.z + 0.5), d = this.b.set(0, 0.9, 0.4); this.mess.chunk('plate', at, d, 20, [P.cream, P.glaze, P.tomato, P.steel], 6, 1.6); this.mess.chunk('spring', at, d, 6, [P.steel], 6, 1.4); this.mess.chunk('gear', at, d, 8, [P.mustard, P.steel], 6, 1.5); this.fx.burst({ kind: 'sprinkle', at, count: 60, speed: [2, 8], floor: 0.02, linger: 18 }); this.sparks(TURRET.x, 1.8, TURRET.z + 0.6, 0, 1, 40); this.fx.burst({ kind: 'puff', colors: DUST, at, count: 18, speed: [1, 5] }); this.later.after(0.9, () => this.mutter('turretWon', MUSCLE.turretWon)); }
   }
   private phase(n: number): void {
     const b = this.sim.boss; if (!b) return; const v = this.robots.view(b.id); if (n === 1) { this.ctx.audio.music.intensity = 1; return; } const { feel } = this.ctx; feel.impact(0.8); feel.flash(0.25); this.sfx('clang', b.x, b.z, 1, 0.7); this.sfx('smash', b.x, b.z, 0.8); if (v) { v.hit(-Math.sin(b.yaw), -Math.cos(b.yaw), b.yaw, 1.3); if (n === 2) v.armour[0] = 0; else v.armour[1] = v.armour[2] = 0; }
@@ -182,21 +184,21 @@ class Raid implements GameModule {
   }
   private hideT = 0;
   private guide(dt: number): void {
-    const { sim, ctx } = this, g = sim.goal(), fighting = sim.active && sim.left > 0, near = Math.hypot(g.x - sim.p.x, g.z - sim.p.z); this.clearT += dt; this.hud.hp(sim.p.hp); const t = sim.turret; this.hud.count(fighting && sim.room !== 3 ? sim.left : 0, sim.ride > 0 ? 'Going up' : sim.hall ? (sim.open.vault ? 'Through the round door' : 'Have a breather') : sim.room === 2 && sim.active && !sim.help && t.hp > 0 ? 'Stop the turret' : sim.room === 3 ? (sim.boss?.state === 'beaten' ? 'Say thank you' : 'See the manager') : sim.room === 1 ? 'Next: security' : 'To the lift');
+    const { sim, ctx } = this, g = sim.goal(), fighting = sim.active && sim.left > 0, near = Math.hypot(g.x - sim.p.x, g.z - sim.p.z); this.clearT += dt; this.hud.hp(sim.p.hp); const t = sim.turret; this.hud.count(fighting && sim.room !== 3 ? sim.left : 0, sim.ride > 0 ? 'Going up' : sim.hall ? (sim.open.vault ? 'Through the round door' : 'Have a breather') : sim.room === 2 && sim.active && !sim.help && t.hp > 0 ? 'Stop the turret' : sim.over === 'win' ? 'All served' : sim.room === 3 ? (sim.boss?.state === 'beaten' ? 'Say thank you' : 'See the manager') : sim.room === 1 ? 'Next: security' : 'To the lift');
     this.hud.bossBar(sim.room === 3 && sim.boss && sim.boss.state !== 'intro' && sim.boss.state !== 'beaten' && !sim.over ? sim.boss.hp / sim.boss.max : sim.room === 2 && sim.active && !sim.help && t.hp > 0 && !sim.hall && t.hp < t.max ? t.hp / t.max : null);
     const a = wrapAngle(Math.atan2(-(g.x - sim.p.x), -(g.z - sim.p.z)) - sim.p.yaw), lost = Math.abs(a) > 0.75; const show = !sim.over && !ctx.ui.helpOpen && sim.ride <= 0 && !(sim.hall && !sim.open.vault) && (g.kind === 'door' ? near > 2.5 : lost || (g.kind === 'boss' && sim.boss?.state === 'beaten')); this.hud.stick(this.stick); this.hud.update(dt, ctx.camera, ctx.input.width, ctx.input.height, { lock: sim.lock, ready: !!sim.act }, { x: g.x, z: g.z, show });
   }
 
   // ---- endings ----
   private caught(): void {
-    const { ctx } = this; this.settle(); ctx.feel.reset(); ctx.ui.prompt(null); ctx.ui.hush(); ctx.ui.closeHelp(); ctx.audio.play('womp', { gain: 0.7 }); ctx.audio.music.intensity = 0.2; this.hud.show(false); this.mess.clear(); this.mess.telegraphCircle(0, 0, 1, -1); this.mess.telegraphLane(0, 0, 0, -1); this.hands.group.visible = false; this.hud = new Hud(ctx.ui, () => {}); this.hudOnly(); this.dinners.group.visible = false; this.mess.update(0, [], [], this.a); this.out = new Outside(ctx, this.world, this.robots, this.hud, this.actor); ctx.feel.flash(0.9, '#24142f', 4);
+    const { ctx } = this; this.settle(); this.later.clear(); ctx.feel.reset(); ctx.ui.prompt(null); ctx.ui.hush(); ctx.ui.closeHelp(); ctx.audio.play('womp', { gain: 0.7 }); ctx.audio.music.intensity = 0.2; this.hud.show(false); this.mess.clear(); this.mess.telegraphCircle(0, 0, 1, -1); this.mess.telegraphLane(0, 0, 0, -1); this.hands.group.visible = false; this.hud = new Hud(ctx.ui, () => {}); this.hudOnly(); this.dinners.group.visible = false; this.mess.update(0, [], [], this.a); this.out = new Outside(ctx, this.world, this.robots, this.hud, this.actor); ctx.feel.flash(0.9, '#24142f', 4);
   }
   /** Speech bubbles without the fighting parts. */
   private hudOnly(): void { for (const s of ['.mu-meter', '.mu-left', '.mu-ret', '.mu-swap', '.mu-stick', '.mu-arrow', '.mu-boss']) this.ctx.ui.layer.querySelectorAll<HTMLElement>(s).forEach((e) => { e.style.display = 'none'; }); }
   private stats(): { label: string; value: string }[] { const s = this.sim.stats; return [{ label: 'Robots flattened', value: String(s.flat) }, { label: 'Compliments paid', value: String(this.compliments) }, { label: 'Things broken', value: String(s.broken) }, { label: 'Time', value: clock(s.time) }]; }
   private lost(): void { this.finished = true; const s = this.sim, { ui } = this.ctx, L = OUT.lose; this.ctx.finish({ won: false, cash: Math.round(clamp(30 + s.room * 12 + s.stats.flat, 30, 80)), headline: ui.draw('lh', L.headlines), quip: ui.draw('lq', L.quips), stats: this.stats(), stars: 0 }); }
   private ending(): void {
-    const { sim, ctx } = this, t = sim.endT, b = sim.boss; if (!this.won && t >= FINISH_HIT && b) { this.won = true; const dx = -Math.sin(sim.p.yaw), dz = -Math.cos(sim.p.yaw); this.hud.bossBar(null); this.flatten({ t: 'flatten', id: b.id, type: 'boss' as RobotType, x: b.x, z: b.z, dx, dz, by: 'pan' }); b.state = 'flat'; ctx.feel.impact(1.3, 0.5); ctx.feel.freeze(7); ctx.feel.flash(0.6, '#fff2d0', 7); ctx.audio.play('boom', { gain: 1 }); ctx.audio.play('bong', { gain: 1, rate: 0.6 }); this.fx.burst({ kind: 'sprinkle', at: this.a.set(b.x, 1.4, b.z), count: 110, speed: [3, 10], floor: 0.02, linger: 18 }); this.fx.ring(this.a.set(b.x, 0.1, b.z), 6, P.lemon, 0.6); ctx.audio.music.intensity = 1; }
+    const { sim, ctx } = this, t = sim.endT, b = sim.boss; if (!this.won && t >= FINISH_HIT && b) { this.won = true; const dx = -Math.sin(sim.p.yaw), dz = -Math.cos(sim.p.yaw); this.hud.bossBar(null); this.flatten({ t: 'flatten', id: b.id, type: 'boss' as RobotType, x: b.x, z: b.z, dx, dz, by: 'pan' }); b.state = 'flat'; ctx.feel.impact(1.3, 0.5); ctx.feel.freeze(7); ctx.feel.flash(0.38, '#fff2d0', 9); ctx.audio.play('boom', { gain: 1 }); ctx.audio.play('bong', { gain: 1, rate: 0.6 }); this.fx.burst({ kind: 'sprinkle', at: this.a.set(b.x, 1.4, b.z), count: 110, speed: [3, 10], floor: 0.02, linger: 18 }); this.fx.ring(this.a.set(b.x, 0.1, b.z), 6, P.lemon, 0.6); ctx.audio.music.intensity = 1; }
     if (t > 3.1) { // step back and let her take the credit
       const A = this.actor; if (!this.winShot) { this.winShot = t; ctx.feel.reset(); this.hud.show(false); this.hands.group.visible = false; A.root.visible = true; const f = this.flatAt, out = Math.atan2(-f.x, -81 - f.z + 0.01); f.x = clamp(f.x, -8.5, 8.5); f.z = clamp(f.z, -87, -74); A.root.position.set(f.x + Math.sin(out) * 1.7, 0, f.z + Math.cos(out) * 1.7); A.root.rotation.y = out; A.mood = 'happy'; A.play('ladle', { then: 'flex' }); A.boing(-5); ctx.audio.play('fanfare', { gain: 0.7 }); void ctx.ui.sayOne('muscle', 'win', MUSCLE.win); }
       const k = (t - this.winShot) / 4.4, yaw = A.root.rotation.y + lerp(-0.5, 0.35, ease.inOut(clamp(k))), cam = ctx.camera, q = A.root.position, r = lerp(3.5, 3.0, clamp(k)); cam.position.set(clamp(q.x + Math.sin(yaw) * r, -11.3, 11.3), lerp(0.75, 1.15, clamp(k)), clamp(q.z + Math.cos(yaw) * r, -90.2, -70.6)); cam.lookAt(q.x - Math.sin(A.root.rotation.y) * 0.5, 1.15, q.z - Math.cos(A.root.rotation.y) * 0.5); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); } A.talk = ctx.audio.voice.level('muscle'); A.update(1 / 60);
@@ -207,7 +209,7 @@ class Raid implements GameModule {
   // ---- for tests and for looking ----
   readonly debug: Record<string, (...args: never[]) => unknown> = {
     state: () => { const s = this.sim; return { room: s.room, hp: Math.round(s.p.hp), left: s.left, over: s.over, hall: s.hall, ride: s.ride, active: s.active, weapon: s.p.weapon, turret: s.turret.state, boss: s.boss ? { hp: s.boss.hp, state: s.boss.state, phase: s.boss.phase } : null, help: s.help, x: s.p.x, z: s.p.z, yaw: s.p.yaw, stats: { ...s.stats }, outside: !!this.out, vault: s.open.vault, offered: this.offered }; },
-    win: () => { this.jump(3); const s = this.sim; s.ride = 0; s.p.z = -74; for (let i = 0; i < 4 && !s.boss; i++) s.step(IDLE, this.ctx.tuning); for (let i = 0; i < 90 && !s.boss; i++) s.step(IDLE, this.ctx.tuning); const b = s.boss!; b.hp = 0; b.state = 'beaten'; b.t = 1; b.x = 0; b.z = -82; s.p.x = 0; s.p.z = -79; s.p.yaw = 0; s.p.weapon = 'pan'; },
+    win: () => { this.jump(3); const s = this.sim; s.ride = 0; s.p.z = -74; for (let i = 0; i < 4 && !s.boss; i++) s.step(IDLE, this.ctx.tuning); for (let i = 0; i < 90 && !s.boss; i++) s.step(IDLE, this.ctx.tuning); const b = s.boss!; b.hp = 0; b.state = 'beaten'; b.t = 1; b.x = 0; b.z = -82; s.p.x = 0; s.p.z = -79; s.p.yaw = 0; s.p.weapon = 'pan'; this.views(1 / 60); const v = this.robots.view(b.id); if (v) v.armour = [0, 0, 0]; },
     lose: () => { const s = this.sim; s.p.hp = 0; s.over = 'lose'; this.caught(); },
     auto: (on: boolean, tidy = true) => { this.bot = on ? new Bot(new Rng(11), tidy ? TIDY : CLUMSY) : null; }, god: () => { this.sim.p.hp = 1e6; },
     goto: (room: RoomId) => { this.jump(room); }, hall: () => { this.jump(2); }, aim: (x: number, z: number, yaw: number, pitch = 0) => { Object.assign(this.sim.p, { x, z, yaw, pitch, vx: 0, vz: 0 }); }, swap: () => { this.swap = true; },
@@ -219,7 +221,7 @@ class Raid implements GameModule {
     /** Furniture drawn without a matching box in the rules. */
     strays: () => (['lobby', 'offices', 'security', 'penthouse', 'hall', 'lift1'] as const).flatMap((n) => this.world.set(n).solids.map((b) => [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2] as const).filter(([x, z]) => !SOLIDS.some((q) => x > q.x0 - 0.05 && x < q.x1 + 0.05 && z > q.z0 - 0.05 && z < q.z1 + 0.05)).map(([x, z]) => `${n} ${x.toFixed(1)},${z.toFixed(1)}`)),
   };
-  private jump(room: RoomId): void { this.ctx.ui.closeHelp(); this.ctx.ui.hush(); this.begin(room); void HP; void headAt; }
+  private jump(room: RoomId): void { this.ctx.ui.closeHelp(); this.ctx.ui.hush(); this.begin(room); }
 }
 const IDLE: Cmd = { mx: 0, my: 0, lx: 0, ly: 0, swap: false, busy: false };
 export default (): GameModule => new Raid();

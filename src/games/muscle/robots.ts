@@ -13,7 +13,7 @@ const AMBER = new THREE.Color('#ffae30'), WHITE = new THREE.Color('#fff2d8'), RE
 
 /** One robot on screen. Joints are springs, so everything overshoots and wobbles like a toy. */
 class RobotView {
-  readonly group = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat = toyMaterialOwn(); private readonly bones = {} as Record<Joint, THREE.Bone>; private readonly s = {} as Record<Chan, Spring>; readonly rest; id = -1; flash = 0; private spin = 0; private t = Math.random() * 0; private shock = 0; armour = [1, 1, 1]; private wasVx = 0; private wasVz = 0; dead = -1; tint = new THREE.Color(1, 1, 1); talk = 0;
+  readonly group = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat = toyMaterialOwn(); private readonly bones = {} as Record<Joint, THREE.Bone>; private readonly s = {} as Record<Chan, Spring>; readonly rest; id = -1; flash = 0; private spin = 0; private t = 0; private shock = 0; armour = [1, 1, 1]; private wasVx = 0; private wasVz = 0; dead = -1; tint = new THREE.Color(1, 1, 1); talk = 0;
   constructor(readonly type: RobotType) {
     const M = model(type); this.rest = M.rest; for (const j of JOINTS) { const b = new THREE.Bone(); b.position.set(...M.rest[j]); this.bones[j] = b; } const B = this.bones, link: Array<[Joint, Joint[]]> = [['root', ['base', 'body']], ['base', ['wheel']], ['body', ['head', 'armL', 'armR']], ['head', ['eyes', 'shock', 'antenna', 'hat']], ['armL', ['foreL', 'plateL']], ['armR', ['foreR', 'plateR']], ['foreL', ['tray']]]; for (const [p, kids] of link) B[p].add(...kids.map((k) => B[k]));
     B.root.updateMatrixWorld(true); this.mesh = new THREE.SkinnedMesh(M.geo, this.mat); this.group.add(B.root, this.mesh); this.mesh.bind(new THREE.Skeleton(JOINTS.map((j) => B[j])), new THREE.Matrix4()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, SPEC[type].h / 2, 0), SPEC[type].h * 1.1); this.mesh.name = `robot-${type}`;
@@ -27,7 +27,7 @@ class RobotView {
   jolt(v: number): void { this.s.squash.kick(v); }
 
   update(r: Robot, dt: number, px: number, pz: number): void {
-    this.t += dt; const t = this.t + this.id * 0.7, big = r.type === 'boss', k = clamp(r.t / 0.15), sp = Math.hypot(r.vx, r.vz), ax = (r.vx - this.wasVx) / dt, az = (r.vz - this.wasVz) / dt, c = Math.cos(r.yaw), sn = Math.sin(r.yaw); this.wasVx = damp(this.wasVx, r.vx, 20, dt); this.wasVz = damp(this.wasVz, r.vz, 20, dt);
+    this.t += dt; const t = this.t + this.id * 0.7, big = r.type === 'boss', sp = Math.hypot(r.vx, r.vz), ax = (r.vx - this.wasVx) / dt, az = (r.vz - this.wasVz) / dt, c = Math.cos(r.yaw), sn = Math.sin(r.yaw); this.wasVx = damp(this.wasVx, r.vx, 20, dt); this.wasVz = damp(this.wasVz, r.vz, 20, dt);
     const fwd = r.vx * sn + r.vz * c, side = r.vx * c - r.vz * sn, accF = clamp((ax * sn + az * c) * 0.008, -0.2, 0.2), look = clamp(wrapAngle(Math.atan2(px - r.x, pz - r.z) - r.yaw), -0.9, 0.9), bob = Math.sin(t * 5.2) * 0.012; let warn = 0, o: Partial<Record<Chan, number>> = {};
     const tray = r.type === 'bouncer' && r.tray > 0, guard: Partial<Record<Chan, number>> = tray ? { aLx: -1.25, aLz: 0.05, fL: -0.5, aRx: -0.5, fR: -0.9 } : {};
     if (r.state === 'idle') { const w = Math.sin(t * 7) * 0.35; o = { hy: look, hz: 0.14 * Math.sin(t * 1.3), aRx: -0.2, aRz: 2.5 + w * 0.3, fR: -0.5 + w, lean: 0.05, ...(tray ? guard : {}) }; if (r.type !== 'greeter') { o.aRz = 0.3; o.aRx = -0.4; o.fR = -1.1; } }
@@ -43,7 +43,7 @@ class RobotView {
     else if (r.state === 'intro') { const bow = smooth(clamp((r.t - 1.5) / 0.35)) * (1 - smooth(clamp((r.t - 2.5) / 0.3))); o = { lean: bow * 0.62, hx: bow * 0.3, aRx: -0.5 - bow * 0.8, fR: -1.2, aLz: 0.3 + bow * 1.3, aLx: -0.3, hy: bow ? 0 : look }; }
     else if (r.state === 'beaten') { const q = smooth(clamp(r.t / 0.4)); this.shock = 0.1; o = { lean: 0.3 * q, squash: 0.74 + Math.sin(r.t * 5) * 0.03, hx: 0.25 + Math.sin(r.t * 2.4) * 0.1, hz: Math.sin(r.t * 3.1) * 0.22, roll: Math.sin(r.t * 2.2) * 0.1, aLx: -1.1, aRx: -1.1, aLz: -0.3, aRz: -0.3, fL: -1.1, fR: -1.1 }; }
     if (this.talk > 0) { this.talk -= dt; o.hz = (o.hz ?? 0) + Math.sin(t * 19) * 0.07; o.hx = (o.hx ?? 0) + Math.sin(t * 13) * 0.05; }
-    void k; this.aim(o); for (const ch of Object.values(this.s)) ch.step(dt);
+    this.aim(o); for (const ch of Object.values(this.s)) ch.step(dt);
     const B = this.bones, S = this.s, q = clamp(S.squash.x, 0.4, 1.5), wide = 1 / Math.sqrt(q); this.spin += (fwd / Math.max(0.1, SIZES[r.type].base)) * dt + (r.state === 'windup' && r.move === 'charge' ? 26 * dt : 0);
     this.group.position.set(r.x, r.y, r.z); this.group.rotation.y = r.yaw; B.root.scale.set(wide, q, wide); B.root.position.y = bob; B.wheel.rotation.x = this.spin; B.base.rotation.set(S.lean.x * 0.25, 0, S.roll.x * 0.25);
     B.body.rotation.set(S.lean.x, S.twist.x, S.roll.x); B.head.rotation.set(S.hx.x - S.lean.x * 0.5, S.hy.x, S.hz.x); B.armL.rotation.set(S.aLx.x, 0, S.aLz.x); B.armR.rotation.set(S.aRx.x, 0, -S.aRz.x); B.foreL.rotation.x = Math.min(0.1, S.fL.x); B.foreR.rotation.x = Math.min(0.1, S.fR.x); B.antenna.rotation.set(-S.hx.x * 0.8 - S.lean.v * 0.03, 0, -S.hz.x - S.roll.v * 0.03); B.hat.rotation.z = S.hz.v * -0.02;

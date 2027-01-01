@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Scenery, type StaticOpts } from '../../../kit/scenery';
-import { doughnut, drum, lathe, placeMatrix, ring, type V3 } from '../../../kit/geo';
+import { placeMatrix, ring, type V3 } from '../../../kit/geo';
 import { P } from '../../../kit/palette';
 import { drawn } from '../../../kit/textures';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -64,10 +64,9 @@ export class RoomSet extends Scenery {
     this.occluders.add(new THREE.Box3(new THREE.Vector3(Math.min(x - 0.5, x + 0.5), 0, z - w / 2), new THREE.Vector3(Math.max(x - 0.5, x + 0.5), h, z + w / 2))); return this;
   }
   /** A merged doughnut, for decoration that catches the room's own light. */
-  ringDoughnut(r: number, at: V3, rot: V3, seed = 2): this { const t = r * 0.42; this.add(ring(r * 0.62, t, 28, 10), { mat: 'paint', color: P.dough, at, rot, blocks: false }); this.add(ring(r * 0.62, t * 1.06, 28, 10, Math.PI * 2), { mat: 'glazed', color: P.glaze, at: [at[0] + Math.sin(rot[1]) * t * 0.14, at[1], at[2] + Math.cos(rot[1]) * t * 0.14], rot, blocks: false }); void seed; return this; }
+  ringDoughnut(r: number, at: V3, rot: V3): this { const t = r * 0.42; this.add(ring(r * 0.62, t, 28, 10), { mat: 'paint', color: P.dough, at, rot, blocks: false }); this.add(ring(r * 0.62, t * 1.06, 28, 10, Math.PI * 2), { mat: 'glazed', color: P.glaze, at: [at[0] + Math.sin(rot[1]) * t * 0.14, at[1], at[2] + Math.cos(rot[1]) * t * 0.14], rot, blocks: false }); return this; }
   pipe(pts: V3[], r: number, color: string, mat: StaticOpts['mat'] = 'metal'): this { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.05); return this.add(new THREE.TubeGeometry(c, pts.length * 5, r, 8), { mat, color, blocks: false }); }
 }
-export { doughnut, drum, lathe, ring };
 
 /** Big plain label. */
 export const label = (text: string, bg: string, fg: string): Draw => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = text.split('\n'); let s = (h * 0.74) / L.length; g.font = `800 ${s}px Futura, "Avenir Next Condensed", sans-serif`; const m = Math.max(...L.map((l) => g.measureText(l).width)); if (m > w * 0.9) { s *= (w * 0.9) / m; g.font = `800 ${s}px Futura, "Avenir Next Condensed", sans-serif`; } L.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (L.length - 1) / 2) * s * 1.05 + s * 0.04)); };

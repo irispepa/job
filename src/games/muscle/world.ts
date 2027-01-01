@@ -42,9 +42,9 @@ interface Leaf { door: DoorId; mesh: THREE.Object3D; set: (open: number) => void
 export class World {
   readonly root = new THREE.Group(); readonly rig: LightRig; private readonly sets = new Map<PlaceName, RoomSet>(); private readonly leaves: Leaf[] = []; private readonly doorK = new Map<DoorId, { k: Spring; open: boolean }>(); private readonly shutters: Array<{ room: RoomId; hatch: number; mesh: THREE.Mesh; k: number; hold: number }> = [];
   readonly props: RoomProps[] = []; place: PlaceName = 'lobby'; private from: Lit = MOODS.lobby; private to: Lit = MOODS.lobby; private blend = 1; private blendT = 0.6; private forced: PlaceName | null = null;
-  private readonly dialA: THREE.Object3D; private dial = 0; private readonly a = new THREE.Color(); private readonly b = new THREE.Color();
+  private readonly a = new THREE.Color(); private readonly b = new THREE.Color();
 
-  constructor(private readonly ctx: GameContext, private readonly lasagna: boolean) { this.rig = new LightRig(ctx.scene, ctx.stage, MOODS.lobby); this.root.name = 'world'; ctx.scene.add(this.root); this.dialA = new THREE.Object3D(); }
+  constructor(private readonly ctx: GameContext, private readonly lasagna: boolean) { this.rig = new LightRig(ctx.scene, ctx.stage, MOODS.lobby); this.root.name = 'world'; ctx.scene.add(this.root); }
 
   async build(progress: (k: number) => void): Promise<void> {
     const plan: Array<[PlaceName, (s: RoomSet) => void]> = [['lobby', dressLobby], ['lift1', (s) => dressLift(s, -11, 'MEZZANINE OF WORK')], ['offices', dressOffices], ['hall', dressHall], ['security', (s) => dressSecurity(s, this.lasagna)], ['lift2', (s) => dressLift(s, -67, 'PENTHOUSE')], ['penthouse', dressPenthouse], ['step', dressDoorstep]], cost = [3, 1, 4, 1, 4, 1, 4, 2], sum = cost.reduce((a, b) => a + b, 0); let done = 0;
@@ -89,7 +89,7 @@ export class World {
 
   update(dt: number, room: RoomId, hall: boolean, riding: boolean, z: number): void {
     for (const s of this.sets.values()) for (const q of s.spin) q.rotation.y += dt * 0.35;
-    for (const [d, e] of this.doorK) { e.k.step(dt); void d; } for (const l of this.leaves) l.set(clamp(this.doorK.get(l.door)!.k.x, 0, 1.04));
+    for (const e of this.doorK.values()) e.k.step(dt); for (const l of this.leaves) l.set(clamp(this.doorK.get(l.door)!.k.x, 0, 1.04));
     for (const s of this.shutters) { s.hold -= dt; s.k = damp(s.k, s.hold > 0 ? 1 : 0, s.hold > 0 ? 9 : 6, dt); s.mesh.scale.y = 1 - s.k * 0.93; }
     for (const p of this.props) p.update(dt);
     // who is lit by what
@@ -102,7 +102,7 @@ export class World {
     else { if (!riding) show.add('penthouse'); if (z > -70.4 || this.doorOpen('lift2Out') > 0.002) show.add('lift2'); }
     for (const [n, s] of this.sets) s.group.visible = show.has(n);
     for (const l of this.leaves) { const D = l.door; l.mesh.visible = D === 'liftIn' ? show.has('lobby') || (show.has('lift1') && room === 0) : D === 'liftOut' ? show.has('offices') || show.has('lift1') : D === 'office' ? show.has('offices') || show.has('hall') : D === 'vault' ? show.has('hall') || show.has('security') : D === 'lift2In' ? show.has('security') || show.has('lift2') : show.has('penthouse') || show.has('lift2'); }
-    for (const s of this.shutters) s.mesh.visible = show.has(ROOM_NAME[s.room]); this.dial += dt; void this.dialA;
+    for (const s of this.shutters) s.mesh.visible = show.has(ROOM_NAME[s.room]);
   }
   showAll(): void { for (const s of this.sets.values()) s.group.visible = true; for (const l of this.leaves) l.mesh.visible = true; for (const s of this.shutters) s.mesh.visible = true; }
 }

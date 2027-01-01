@@ -2,7 +2,7 @@ import { clamp, damp, wrapAngle } from '../../core/math';
 import type { Rng } from '../../core/rng';
 import { COVER, ROOMS, TURRET } from './layout';
 import { clear } from './nav';
-import { DT, SPEC, fwd, yawTo, type Cmd, type Robot, type Sim } from './sim';
+import { DT, fwd, yawTo, type Cmd, type Robot, type Sim } from './sim';
 
 /** How good the thumbs are. */
 export interface Skill { /** Seconds to notice something. */ react: number; /** Wobble in the aim, radians. */ wobble: number; /** Fastest look, radians a second. */ turn: number; /** Chance of stepping out of an attack. */ dodge: number; /** Chance of remembering the pan. */ pan: number }
@@ -11,7 +11,7 @@ export const TIDY: Skill = { react: 0.22, wobble: 0.03, turn: 4, dodge: 0.9, pan
 
 /** Plays through the same `Cmd` a thumb makes: sees late, aims badly, forgets things. */
 export class Bot {
-  private side = 1; private sideT = 0; private nx = 0; private ny = 0; private think = 0; private goal = { x: 0, z: 0 }; private seen = new Map<number, { at: number; dodge: boolean }>(); private t = 0; private past: Array<{ id: number; x: number; z: number }> = []; private wantPan = false; private strafe = 0; private hide = 0; private stuck = 0; private lx = 0; private lz = 0; private vy = 0;
+  private side = 1; private sideT = 0; private nx = 0; private ny = 0; private think = 0; private goal = { x: 0, z: 0 }; private seen = new Map<number, { at: number; dodge: boolean }>(); private t = 0; private past: Array<{ id: number; x: number; z: number }> = []; private wantPan = false; private strafe = 0; private hide = 0; private stuck = 0; private lx = 0; private lz = 0;
   constructor(private readonly rng: Rng, readonly skill: Skill = CLUMSY) {}
 
   step(s: Sim): Cmd {
@@ -50,7 +50,7 @@ export class Bot {
       const e = wrapAngle(yawTo(p.x, p.z, look[0], look[1]) + this.nx - p.yaw), q = Math.atan2(tall * 0.6 - 1.58, Math.max(1, Math.hypot(look[0] - p.x, look[1] - p.z))) + this.ny - p.pitch; c.lx = clamp(e * 7, -k.turn, k.turn) * DT; c.ly = Math.abs(q) > 0.12 ? clamp(q * 4, -1, 1) * DT : 0;
     }
     const m = Math.hypot(wx, wz); if (m > 0.05) { const [fx, fz] = fwd(p.yaw), q = 1 / Math.max(1, m); c.my = -(wx * fx + wz * fz) * q; c.mx = (wx * -fz + wz * fx) * q; }
-    void SPEC; void this.vy; return c;
+    return c;
   }
   /** True once `react` seconds have passed since this threat appeared, if the coin toss said dodge. */
   private saw(key: number, react: number, dodge: boolean): boolean { let e = this.seen.get(key); if (!e) this.seen.set(key, (e = { at: this.t, dodge })); return e.dodge && this.t - e.at > react; }

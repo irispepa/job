@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { column, glazePortrait, lightShaft, plant, sconce } from '../../../kit/props';
-import { ball, drum, lathe, rbox, ring, type V3 } from '../../../kit/geo';
+import { ball, lathe, rbox, ring, type V3 } from '../../../kit/geo';
 import { P } from '../../../kit/palette';
 import { ROOMS, STAGE } from '../layout';
 import { RoomSet, label } from './set';
@@ -42,5 +42,4 @@ export function dressPenthouse(s: RoomSet): void {
   for (const k of [-1, 1]) { column(s, [k * 11, 0, FLOOR + 0.35] as V3, H, 0.3, P.cream); plant(s, [k * 4.2, 0, NEAR - 0.7], 1.3, 3 + k); }
   // low sofas by the glass
   for (const k of [-1, 1]) for (const z of [-82 + 0.6]) { s.solid(0.95, 0.42, 2.6, { mat: 'fabric', color: P.teal, at: [k * 10.9, 0.3, z], r: 0.14, contact: true }); s.box(0.3, 0.8, 2.6, { mat: 'fabric', color: P.teal, at: [k * 11.35, 0.7, z], r: 0.13 }); for (const e of [-1, 1]) s.box(0.95, 0.42, 0.28, { mat: 'fabric', color: P.pine, at: [k * 10.9, 0.56, z + e * 1.3], r: 0.13 }); }
-  void drum;
 }
