@@ -3,7 +3,8 @@ import type { CrewId, GameContext } from '../core/types';
 import { Actor, type Mood } from '../characters/actor';
 import { ORDER } from '../core/combination';
 import { damp, dampAngle, clamp } from '../core/math';
-import { FIN, drum, join, part, rbox, tube } from '../kit/geo';
+import { FIN, ball, drum, join, part, pill, rbox, tube } from '../kit/geo';
+import { assemble, type Piece } from '../characters/rig';
 import { P } from '../kit/palette';
 import { toyMaterial, contactMaterial } from '../kit/materials';
 import { clip, type Move } from './poses';
@@ -16,12 +17,18 @@ export class Cast {
   /** 0 calm, 1 a gale out of the safe. */ wind = 0; private t = 0;
   constructor(private readonly ctx: GameContext, readonly group: THREE.Group) {
     for (const id of ORDER) {
-      const a = new Actor(id, ctx.save.data.worn[id]), f = a.def.build.face; this.actors.set(id, a); this.yaw.set(id, 0); group.add(a.root); a.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.receiveShadow = true; }); this.hats.set(id, { y: 0, v: 0, spin: 0, rest: a.rig.bones.hat.position.clone() });
+      const a = new Actor(id, ctx.save.data.worn[id]), f = a.def.build.face; this.actors.set(id, a); this.yaw.set(id, 0); group.add(a.root); a.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.receiveShadow = true; o.castShadow = false; } }); this.stand(a); this.hats.set(id, { y: 0, v: 0, spin: 0, rest: a.rig.bones.hat.position.clone() });
       const hat = a.worn.hat ? 0.22 : 0; this.mouths.set(id, { voice: id, up: f.hatY - f.eyeY + 0.06 + hat, wide: 0.3, head: (out) => { a.rig.bones.head.getWorldPosition(out).y += f.eyeY; return out; } });
     }
     const toy = toyMaterial(); this.phone = new THREE.Mesh(join([part(rbox(0.1, 0.18, 0.02, 0.015), P.glaze, FIN.gloss), part(rbox(0.085, 0.15, 0.022, 0.008), P.mint, FIN.glow, { at: [0, 0, 0.002] })]), toy); this.phone.rotation.set(-0.6, Math.PI, 0); this.phone.position.set(-0.08, 0, 0.08); this.get('lookout').hold('L').add(this.phone);
     this.scope = new THREE.Mesh(join([part(drum(0.05, 0.03, 0.01, 18), P.steel, FIN.steel, { at: [0, -0.02, 0.12], rot: [Math.PI / 2, 0, 0] }), part(tube([[0, -0.01, 0.1], [0, 0.03, 0.02], [0.02, 0.14, -0.05], [0.02, 0.26, 0.0]], 0.012, 16, 6), P.ink, FIN.rubber)]), toy); this.scope.visible = false; this.get('safecracker').hold('L').add(this.scope);
     this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), contactMaterial(), 5); this.blobs.frustumCulled = false; this.blobs.renderOrder = 1; group.add(this.blobs);
+  }
+  /** A plain wooden double that throws the shadow. Nobody can tell, and it is a fiftieth of the price. */
+  private stand(a: Actor): void {
+    const b = a.def.build, f = b.face, g = a.def.girth, at: Piece[] = [], put = (bone: Piece['bone'], geo: THREE.BufferGeometry, x: number, y: number, sx: number, sy: number, sz: number): void => { at.push({ bone, geo: part(geo, '#000000', FIN.matte, { at: [x, y, 0], scale: [sx, sy, sz] }) }); };
+    put('head', ball(1, 10), 0, f.hatY * 0.48, 0.19, f.hatY * 0.5, 0.18); put('chest', ball(1, 10), 0, b.chest * 0.36, g * 0.76, b.chest * 0.66, g * 0.6); put('hips', ball(1, 10), 0, 0, g * 0.72, b.chest * 0.5, g * 0.58); for (const s of ['L', 'R'] as const) { put(`arm${s}`, pill(0.06, b.upper, 6), 0, -b.upper / 2, 1, 1, 1); put(`fore${s}`, pill(0.07, b.fore, 6), 0, -b.fore / 2, 1, 1, 1); put(`leg${s}`, pill(0.07, b.thigh, 6), 0, -b.thigh / 2, 1, 1, 1); put(`shin${s}`, pill(0.07, b.shin, 6), 0, -b.shin / 2, 1, 1, 1); }
+    const m = new THREE.SkinnedMesh(assemble(a.rig, at), GHOST); m.bind(a.rig.skeleton, new THREE.Matrix4()); m.castShadow = true; m.frustumCulled = false; m.name = 'stand-in'; a.root.add(m);
   }
   get(id: CrewId): Actor { return this.actors.get(id)!; }
   mouth(id: CrewId): Mouth { return this.mouths.get(id)!; }
@@ -36,7 +43,7 @@ export class Cast {
   jolt(v: number): void { for (const a of this.actors.values()) a.boing(v); }
   stethoscope(on: boolean): void { this.scope.visible = on; }
   get moving(): boolean { return this.walks.size > 0; }
-  shadows(on: boolean): void { for (const a of this.actors.values()) a.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = on && o.name === 'body'; }); }
+  shadows(on: boolean): void { for (const a of this.actors.values()) a.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = on && o.name === 'stand-in'; }); }
   update(dt: number): void {
     this.t += dt; const m = new THREE.Matrix4(); let i = 0;
     for (const [id, a] of this.actors) {
@@ -49,3 +56,5 @@ export class Cast {
   }
   dispose(): void { for (const a of this.actors.values()) a.dispose(); this.actors.clear(); }
 }
+
+const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); GHOST.userData.shared = true;
