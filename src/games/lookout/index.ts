@@ -72,14 +72,14 @@ class Lookout implements GameModule, Host {
       case 'offer': this.set.dip(); this.tense = 0.25; break; case 'shut': feel.freeze(2); this.set.jolt(0.45, 1); break; case 'stamp': feel.freeze(4); this.set.jolt(0.85, -1); feel.shake(0.22); feel.kick(-0.9); break;
       case 'wobble': this.tense += 0.25; this.set.jolt(0.3, this.tense > 0.6 ? 1 : -1); break; case 'breath': this.tense = 1; audio.music.intensity = 0.05; break;
       case 'refused': this.tense = 0; this.tension *= 0.4; audio.music.intensity = 1; this.set.jolt(0.6, 1); feel.freeze(3); break;
-      case 'caught': { this.tense = this.tension = 0; stage.look.exposure = 1; feel.impact(1, 1); feel.freeze(6); feel.flash(0.5, P.lemon, 5); this.set.leap(); this.van.knock(1); audio.play('boom', { gain: 0.3, rate: 1.5 }); audio.play('cheer', { gain: 0.16, delay: 0.12 }); this.time.after(1.5, () => { audio.music.intensity = 1; });
+      case 'caught': { this.tense = this.tension = 0; stage.look.exposure = 1; feel.impact(1, 1); feel.freeze(6); feel.flash(0.4, P.lemon, 11); this.set.leap(); this.van.knock(1); audio.play('boom', { gain: 0.3, rate: 1.5 }); audio.play('cheer', { gain: 0.16, delay: 0.12 }); this.time.after(1.5, () => { audio.music.intensity = 1; });
         const at = this.set.root.position.clone().add(new THREE.Vector3(0, 0.02, 0.03)); this.fx.burst({ kind: 'confetti', at, count: 60, colors: [P.lemon, P.glaze, P.mint, P.cream], size: [0.006, 0.013], speed: [0.35, 1.1], dir: new THREE.Vector3(0, 0.8, 0.25), spread: 1, gravity: -0.5, drag: 1.3, life: [1.2, 2.6], jitter: 0.1 }); this.fx.burst({ kind: 'star', at, count: 16, size: [0.008, 0.02], speed: [0.5, 1.3], dir: new THREE.Vector3(0, 0.3, 0.1), spread: 1, drag: 2.4, life: [0.4, 0.8], jitter: 0.12 }); break; }
     }
   }
   signal(): void {
     const { ui, links } = this.ctx, l = links.link; if (!l || links.active) return; this.save(); this.phone.held = true; this.ctx.ui.prompt(null); void ui.sayOne(l.from, 'offer', l.offer, { urgent: true }); this.time.after(0.7, () => ui.help(l, () => { this.phone.held = false; void ui.sayOne('driver', 'lo.long', DRIVER_LONG, { urgent: true }); }));
   }
-  say(key: 'caught' | 'lostFight' | 'kiosk' | 'wifi'): void { if (key === 'wifi' && this.ctx.links.link) { void this.ctx.ui.sayOne('driver', 'active', this.ctx.links.link.active, { urgent: true }); this.ctx.ui.toast('Full bars: the nice bit has loaded'); } this.actorSays(this.ctx.ui.draw(`lo.${key}`, LINES[key])); }
+  say(key: 'caught' | 'lostFight' | 'kiosk' | 'wifi'): void { if (key === 'wifi' && this.ctx.links.link) { void this.ctx.ui.sayOne('driver', 'active', this.ctx.links.link.active, { urgent: true }); this.ctx.ui.toast('The nice bit has loaded'); } this.actorSays(this.ctx.ui.draw(`lo.${key}`, LINES[key])); }
   hint(text: string | null): void { this.ctx.ui.prompt(text); } seen(key: string): boolean { return this.ctx.save.hasSeen(key); } mark(key: string): void { this.ctx.save.markSeen(key); }
   private actorSays(s: string): void { this.quiet = 14; void this.ctx.ui.say('lookout', s); }
 
@@ -115,7 +115,7 @@ class Lookout implements GameModule, Host {
     // the pose in the actor's hands
     const B = this.actor.rig.bones; B.handL.getWorldPosition(A); B.handR.getWorldPosition(V); this.hold.position.addVectors(A, V).multiplyScalar(0.5); B.head.getWorldPosition(N); N.y += 0.14; N.sub(this.hold.position).normalize(); this.hold.position.addScaledVector(N, 0.05); this.hold.position.y += 0.035; this.hold.quaternion.setFromRotationMatrix(M.lookAt(N, ZERO, UP)); const k = this.povK, r = this.set.root;
     const eye = this.phase === 'play' ? c : null; if (eye) { this.pov.position.copy(c.position); this.pov.quaternion.copy(c.quaternion); } else { const s = this.povShot(); this.pov.position.copy(s.p); this.pov.quaternion.setFromRotationMatrix(M.lookAt(s.p, s.at, UP)); } this.pov.position.add(A.set(0, -0.0055, -this.dist).applyQuaternion(this.pov.quaternion));
-    r.position.lerpVectors(this.hold.position, this.pov.position, k); r.quaternion.slerpQuaternions(this.hold.quaternion, this.pov.quaternion, k); r.scale.setScalar(0.62 + 0.38 * k); r.updateMatrixWorld(); this.actor.root.visible = k < 0.62; this.van.update(1 / 60, this.painted, this.feeds.gag ? GAGS[this.feeds.gag.id].cam : this.phase === 'lost' && this.clock > 1.45 ? 5 : null); this.painted = false;
+    r.position.lerpVectors(this.hold.position, this.pov.position, k); r.quaternion.slerpQuaternions(this.hold.quaternion, this.pov.quaternion, k); r.scale.setScalar(0.62 + 0.38 * k); this.set.face = 1 - k; r.updateMatrixWorld(); this.actor.root.visible = k < 0.62; this.van.update(1 / 60, this.painted, this.feeds.gag ? GAGS[this.feeds.gag.id].cam : this.phase === 'lost' && this.clock > 1.45 ? 5 : null); this.painted = false;
   }
   private painted = true;
   /** Alarming things, on a timer. */
