@@ -15,8 +15,8 @@ export class Bot {
     const green = g.staff.length < TEAM ? next.id !== 'bus' || g.staff.length < 2 : best < foe - 2;
     const nice = g.signal && g.beaten.has('bus') && g.beaten.has('nan');
     if (nice && !g.trained) return DESK;
-    if (green || (nice && g.staff.length < 5 && !g.owns('scone') && this.rng.chance(0.999))) {
-      const open = g.lurkers.filter((l) => { const p = LURKERS[l.n].patch; if (p >= 4) return nice && g.present(l); if (p === 3) return g.beaten.has('nan'); return g.present(l) && (p === 0 || g.beaten.has('bus')); });
+    if (green || (nice && g.staff.length < 5 && !g.owns('scone'))) {
+      const open = g.lurkers.filter((l) => { const p = LURKERS[l.n].patch; if (p >= 4) return nice && g.present(l); if (!green) return false; if (p === 3) return g.beaten.has('nan'); return g.present(l) && (p === 0 || g.beaten.has('bus')); });
       let t = open.find((l) => l.n === this.target); if (!t && open.length) { t = open.sort((a, b) => (g.owns(a.id) ? 20 : 0) + Math.abs(a.x - g.x) + Math.abs(a.y - g.y) - ((g.owns(b.id) ? 20 : 0) + Math.abs(b.x - g.x) + Math.abs(b.y - g.y)))[0]; this.target = t.n; } if (t) return { x: t.x, y: t.y };
     }
     if (next.id === 'inspector' && fit < 0.85) return KIOSK; return { x: rx, y: ry };
@@ -33,6 +33,8 @@ export class Bot {
 
 export const span = (events: BattleEvent[]): number => events.reduce((a, e) => a + TIME[e.k], 0);
 export interface Run { won: boolean; seconds: number; longest: number; fights: number; faints: number; staff: number; level: number }
+/** Keep trying, as a person would: the team and the rivals already beaten are kept. Minutes until the inspector cries. */
+export function playToWin(g: Game, bot: Bot): { minutes: number; runs: number } { let seconds = 0, runs = 0; while (runs < 12) { const r = playRun(g, bot); runs++; seconds += r.seconds + 12; if (r.won) break; } return { minutes: seconds / 60, runs }; }
 /** Play a whole run without a screen, with the time everything would take on one. */
 export function playRun(g: Game, bot: Bot, limit = 2400): Run {
   let clock = 0, longest = 0, pause = 0; const done = (won: boolean): Run => ({ won, seconds: clock, longest, fights: g.fights, faints: g.faints, staff: g.staff.length, level: Math.max(...g.staff.map((w) => w.level)) });

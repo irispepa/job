@@ -12,7 +12,7 @@ export const movesOf = (w: Wretch): Move[] => spec(w).moves.slice(0, w.level >= 
 export const needs = (level: number): number => 9 + level * 4;
 export const matchup = (a: Kind | null, b: Kind): number => (!a ? 1 : BEATS[a] === b ? 1.6 : BEATS[b] === a ? 0.62 : 1);
 /** Average damage before luck. */
-export const force = (w: Wretch, move: Move, foe: Wretch): number => move.power * (3.3 + 1.16 * w.level) * spec(w).pow * matchup(move.kind, spec(foe).kind);
+export const force = (w: Wretch, move: Move, foe: Wretch): number => move.power * (3.6 + 1.3 * w.level) * spec(w).pow * matchup(move.kind, spec(foe).kind);
 /** How tempted a wretch is by a form and a biscuit. */
 export const hireChance = (w: Wretch, rate = 1, tries = 0): number => Math.min(0.97, Math.max(0.02, (0.2 + 0.72 * (1 - w.hp / maxHp(w)) ** 0.8 + tries * 0.1) * rate));
 
@@ -23,7 +23,7 @@ export type BattleEvent =
   | { k: 'heal'; side: Side; by: number; hp: number } | { k: 'mood'; side: Side; twist: 'gloom' | 'brace' } | { k: 'faint'; side: Side }
   | { k: 'offer'; ok: boolean; wobbles: number } | { k: 'xp'; i: number; by: number } | { k: 'level'; i: number; level: number; move?: Move } | { k: 'end'; how: 'won' | 'lost' | 'hired' | 'fled' };
 /** Seconds each thing takes on screen when nobody is hurrying. The view uses these too. */
-export const TIME: Record<BattleEvent['k'] | 'think' | 'open' | 'text', number> = { send: 0.75, move: 0.5, hit: 0.6, heal: 0.7, mood: 0.6, faint: 0.75, offer: 5.2, xp: 0.3, level: 1.1, end: 0.5, think: 1.8, open: 1.5, text: 2.4 };
+export const TIME: Record<BattleEvent['k'] | 'think' | 'open' | 'text', number> = { send: 0.75, move: 0.5, hit: 0.6, heal: 0.7, mood: 0.6, faint: 0.75, offer: 5.2, xp: 0.3, level: 1.1, end: 0.5, think: 2.6, open: 2.1, text: 2.4 };
 
 /** One fight, wild or otherwise. The player always moves first: it is that sort of app. */
 export class Battle {
@@ -66,7 +66,7 @@ export class Battle {
   /** Everyone learns. Whoever turned up learns more, and juniors catch up fast. */
   private reward(out: BattleEvent[], k: number): void {
     const f = this.foe; this.team.forEach((w, i) => {
-      if (w.level >= TOP) return; const by = Math.max(1, Math.round((5 + f.level * 2.5) * k * Math.min(2.4, Math.max(0.3, f.level / w.level)) * (this.rival ? 1.1 : 1) * (this.seen.has(i) ? 1 : 0.75)));
+      if (w.level >= TOP) return; const by = Math.max(1, Math.round((5 + f.level * 2.2) * k * Math.min(2.4, Math.max(0.3, f.level / w.level)) * (this.rival ? 1.1 : 1) * (this.seen.has(i) ? 1 : 0.75)));
       w.xp += by; if (this.seen.has(i)) out.push({ k: 'xp', i, by }); while (w.level < TOP && w.xp >= needs(w.level)) { w.xp -= needs(w.level); w.level++; if (w.hp > 0) w.hp = Math.min(maxHp(w), w.hp + 3); out.push({ k: 'level', i, level: w.level, move: w.level === THIRD ? spec(w).moves[2] : undefined }); }
     });
   }
