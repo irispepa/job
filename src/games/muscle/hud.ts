@@ -12,11 +12,11 @@ const MUG = '<svg viewBox="0 0 48 48"><path class="steam" d="M15 11c-3-4 3-5 0-9
 interface Bubble { el: HTMLElement; left: number; at: () => THREE.Vector3 | null; cls: string }
 /** Patience, robots left, the swap button, the reticle, and what robots say. */
 export class Hud {
-  private readonly root; private readonly fill; private readonly meter; private readonly left; private readonly leftN; private readonly arrow; private readonly ret; private readonly swapBtn; private readonly base; private readonly knob; private readonly hurtEl; private readonly boss; private readonly bossFill; private bubbles: Bubble[] = []; private readonly v = new THREE.Vector3(); private lastLeft = ''; private lastHp = -1; private hitT = 0; private bossOn = false; private hidden = false;
+  private readonly root; private readonly fill; private readonly meter; private readonly left; private readonly leftN; private readonly arrow; private readonly ret; private readonly swapBtn; private readonly base; private readonly knob; private readonly hurtEl; private readonly boss; private readonly bossFill; private readonly bossName; private bubbles: Bubble[] = []; private readonly v = new THREE.Vector3(); private lastLeft = ''; private lastHp = -1; private hitT = 0; private bossOn = false; private hidden = false;
   constructor(private readonly ui: Ui, onSwap: () => void) {
     const r = (this.root = h('div', 'mu', '', ui.layer)); this.hurtEl = h('div', 'mu-hurt', '', r); this.meter = h('div', 'mu-meter', `${MUG}<div class="bar"><i></i><b>PATIENCE</b></div>`, r); this.fill = this.meter.querySelector('i')!; this.left = h('div', 'mu-left', '', r); this.leftN = h('span', '', '', this.left);
     this.arrow = h('div', 'mu-arrow', '<svg viewBox="0 0 48 48"><path d="M24 3l19 25H31v16H17V28H5z" fill="#ffe066" stroke="#24142f" stroke-width="4" stroke-linejoin="round"/></svg>', r); this.ret = h('div', 'mu-ret', '<i></i><i></i><i></i><i></i><u></u>', r);
-    this.boss = h('div', 'mu-boss', '<b>HEAD OF GUEST RELATIONS</b><div><i></i></div>', r); this.bossFill = this.boss.querySelector('i')!;
+    this.boss = h('div', 'mu-boss', '<b></b><div><i></i></div>', r); this.bossFill = this.boss.querySelector('i')!; this.bossName = this.boss.querySelector('b')!;
     this.base = h('div', 'mu-stick', '', r); this.knob = h('div', 'mu-knob', '', this.base); this.swapBtn = h('button', 'mu-swap', '', r); this.swapBtn.setAttribute('aria-label', 'Swap utensil'); this.swapBtn.dataset.act = 'swap'; this.swapBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); onSwap(); this.pop(this.swapBtn); }); this.weapon('ladle');
   }
   private pop(e: HTMLElement): void { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
@@ -25,7 +25,7 @@ export class Hud {
   nag(on: boolean): void { this.swapBtn.classList.toggle('nag', on); }
   hp(v: number): void { const k = Math.round(v); if (k === this.lastHp) return; if (k < this.lastHp - 2) this.pop(this.meter); this.lastHp = k; this.fill.style.transform = `scaleX(${(v / 100).toFixed(3)})`; this.meter.classList.toggle('low', v < 35); }
   count(n: number, text: string): void { const s = n > 0 ? `${n} robot${n === 1 ? '' : 's'} left` : text; if (s === this.lastLeft) return; this.lastLeft = s; this.leftN.textContent = s; this.left.classList.toggle('go', n <= 0); this.pop(this.left); }
-  bossBar(k: number | null): void { const on = k !== null; if (on !== this.bossOn) { this.bossOn = on; this.boss.classList.toggle('on', on); } if (on) this.bossFill.style.transform = `scaleX(${clamp(k!).toFixed(3)})`; }
+  bossBar(k: number | null, name = ''): void { const on = k !== null; if (on && name !== this.bossName.textContent) this.bossName.textContent = name; if (on !== this.bossOn) { this.bossOn = on; this.boss.classList.toggle('on', on); } if (on) this.bossFill.style.transform = `scaleX(${clamp(k!).toFixed(3)})`; }
   /** Push from the direction the hit came from. */
   hurt(angle: number, amount: number): void { this.hurtEl.style.setProperty('--a', `${angle}rad`); this.hurtEl.style.setProperty('--k', String(clamp(0.45 + amount / 40))); this.pop(this.hurtEl); }
   hit(): void { this.hitT = 0.12; }
