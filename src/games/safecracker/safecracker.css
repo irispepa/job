@@ -21,7 +21,6 @@
 
 .sc .prompt { left: auto; right: 190px; bottom: 5px; transform: none; font-size: 16px; padding: 7px 16px; }
 @media (max-height: 370px) { .sc-say { top: calc(var(--t) + 42px); font-size: 17px; } .sc .prompt { font-size: 14.5px; padding: 5px 14px; bottom: 3px; } }
-.sc .help { left: 0; right: 0; width: fit-content; margin: 0 auto; transform: none; }
 .sc-pick { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(36, 20, 47, 0.6); pointer-events: auto; z-index: 50; }
 .sc-pick .card { padding: 14px 20px 18px; } .sc-pick h2 { font-size: 27px; margin-bottom: 11px; } .sc-pick .row { display: flex; gap: 9px; align-items: flex-end; }
 .sc-pick .row .btn { min-width: 52px; min-height: 52px; padding: 10px 6px; }

@@ -13,6 +13,8 @@ export interface Touch {
   travel: number;
   /** Free tag for whichever control has claimed this finger. */
   owner: string | null;
+  /** Set on `up` when the system took the finger away (a call, a pause, an edge swipe) rather than the player lifting it. */
+  cancelled: boolean;
 }
 type Handler = (t: Touch) => void;
 const TAP_TRAVEL = 12, TAP_STEPS = 24;
@@ -35,7 +37,7 @@ export class Input {
   // Public so bots can press the same buttons a thumb does.
   down(id: number, x: number, y: number): void {
     if (!this.enabled) return;
-    const t: Touch = { id, x, y, startX: x, startY: y, dx: 0, dy: 0, age: 0, travel: 0, owner: null };
+    const t: Touch = { id, x, y, startX: x, startY: y, dx: 0, dy: 0, age: 0, travel: 0, owner: null, cancelled: false };
     this.touches.set(id, t); this.emit('down', t);
   }
   move(id: number, x: number, y: number): void {
@@ -46,7 +48,7 @@ export class Input {
   }
   up(id: number, cancelled = false): void {
     const t = this.touches.get(id); if (!t) return;
-    this.touches.delete(id); this.emit('up', t);
+    this.touches.delete(id); t.cancelled = cancelled; this.emit('up', t);
     if (!cancelled && t.travel < TAP_TRAVEL && t.age < TAP_STEPS) this.emit('tap', t);
   }
   tap(x: number, y: number): void { this.down(-99, x, y); this.up(-99); }

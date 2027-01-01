@@ -174,6 +174,7 @@ class Safecracker implements GameModule {
   }
   private dropTarget(x: number, y: number, v: PieceView): number | null { if (x > 3.72) return TRAY; let best = 0.82, to: number | null = null; for (const s of this.puzzle.level.sockets) { const d = Math.hypot(cellX(s) - x, cellY(s) - y) - (s === this.over ? 0.16 : 0); if (d < best) { best = d; to = s; } } void v; return to; }
   private up(t: Touch): void {
+    if (t.cancelled && t === this.touch) return this.cancelDrag();
     const v = this.held; if (t !== this.touch || !v) return; this.touch = null; this.held = null; v.drop(); this.ringWant = 0;
     if (!this.dragging) { if (t.travel < 26) this.turn(v); return; }
     this.dragging = false; const to = this.over; this.over = null; if (to === null || to === v.piece.at || !this.ready) { this.laser.show(this.puzzle.trace); this.ctx.audio.play('pieceDown', { gain: 0.35, rate: 1.2 }); return; }

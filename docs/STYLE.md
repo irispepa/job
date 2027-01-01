@@ -20,6 +20,8 @@ Values: floor mid, walls a little lighter, heroes lighter or more saturated than
 ## Materials
 `worldMaterial` (through `Scenery`): plaster wood tile carpet metal panel brick concrete asphalt fabric paint glazed gold. Textures are near-white; colour comes from the `color` you pass. `toyMaterial()` for anything that moves: one shared material, per-vertex colour and finish (`FIN.vinyl matte skin cloth gloss steel brass rubber glow softGlow`). Build with `part(geo, color, finish, place)` then `join([...])`. Glow above 1.5 blooms; use it for lamps, screens and danger only.
 
+Exception: the Safecracker has its own enamel, velvet, brass and toy variants (`src/games/safecracker/`) that pick up light from the laser.
+
 ## Outlines
 A cream outline (`outlineMaterial`) means "you can touch this". Nothing else gets one.
 

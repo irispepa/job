@@ -12,8 +12,16 @@ Read this first if you are picking the work up. The brief is `prompt.md` (sectio
 | 5 Review, twice | To do |
 
 ## In flight
-- `game/muscle` and `game/safecracker`: started Jan 1 2027 by background agents in worktrees under `.claude/worktrees/`. If a run was cut off, continue from the last commit on those branches using `docs/GAME_BRIEF.md`.
-- After those: `game/driver` and `game/insideman`, then `game/lookout`. The Final Job (`src/finale/`) is a stub until the finish pass.
+Each on its own branch, in a worktree under `.claude/worktrees/`. If a run was cut off, continue from the last commit on that branch using `docs/GAME_BRIEF.md`.
+
+| Game | Branch | State |
+|---|---|---|
+| Safecracker | `game/safecracker` | Merged to `main` |
+| Muscle | `game/muscle` | Being built |
+| Driver | `game/driver` | Being built |
+| Inside Man | `game/insideman` | Waiting |
+| Lookout | `game/lookout` | Waiting |
+| Final Job | none yet | Stub in `src/finale/` until the finish pass |
 
 ## Decisions
 - User approved: npm and Playwright WebKit downloads; commits and pushes to `main` here without asking, no force-push; resuming after usage limits and working right up to them.
