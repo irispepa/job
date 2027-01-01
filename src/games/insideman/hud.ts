@@ -24,15 +24,17 @@ export class Hud {
   violations(n: number): void { this.strikes.forEach((b, i) => { if (i < n && !b.classList.contains('on')) this.kick = 1; b.classList.toggle('on', i < n); b.style.setProperty('--a', `${[5, -7, 3][i]}deg`); }); }
   time(k: number): void { this.clock.style.setProperty('--k', k.toFixed(3)); }
   speak(who: string, text: string, color: string, seconds: number): void { this.words.textContent = text; this.words.dataset.who = who; this.words.style.setProperty('--w', color); this.say.classList.add('on'); this.sayLeft = seconds; }
+  hush(): void { this.sayLeft = 0; this.say.classList.remove('on'); }
   get talking(): boolean { return this.sayLeft > 0; }
   pop(html: string, x: number, y: number, color = '#ffe066', size = 34, life = 1): void { const el = h('div', 'im-pop', html, this.ui.layer); el.style.setProperty('--c', color); el.style.fontSize = `${size}px`; this.pops.push({ el, x, y, t: 0, life, tilt: ((this.pops.length * 53) % 9) - 4, stamp: false }); this.place(this.pops[this.pops.length - 1]); }
   stamp(html: string, x: number, y: number, kind = false, life = 1.7): void { const el = h('div', `im-stamp${kind ? ' kind' : ''}`, html, this.ui.layer); this.pops.push({ el, x, y, t: 0, life, tilt: -7, stamp: true }); this.place(this.pops[this.pops.length - 1]); }
-  point(at: { x: number; y: number } | null): void { this.arrow.style.display = at ? '' : 'none'; if (at) this.arrow.style.transform = `translate(${at.x.toFixed(1)}px, ${(at.y - 6 - Math.abs(Math.sin(this.t * 5)) * 11).toFixed(1)}px)`; }
+  /** `below` points up at something high on the wall, clear of the paperwork along the top. */
+  point(at: { x: number; y: number } | null, below = false): void { this.arrow.style.display = at ? '' : 'none'; if (!at) return; const hop = 6 + Math.abs(Math.sin(this.t * 5)) * 11; this.arrow.style.transform = `translate(${at.x.toFixed(1)}px, ${(below ? at.y + 38 + hop : at.y - hop).toFixed(1)}px)${below ? ' rotate(180deg)' : ''}`; }
   private place(p: Pop): void {
     const W = this.ui.layer.clientWidth, k = p.t / p.life, half = p.el.offsetWidth / 2 + 8, x = clamp(p.x, half, W - half), s = p.stamp ? 1 + 1.5 * (1 - clamp(p.t / 0.07)) + 0.1 * Math.exp(-p.t * 14) * Math.sin(p.t * 60) : p.t < 0.05 ? 0.7 + p.t * 14 : 1 + 0.38 * Math.exp(-p.t * 9) * Math.cos(p.t * 26), up = p.stamp ? 0 : ease.out(clamp(k)) * 26, fade = k > 0.75 ? (1 - k) * 4 : 1; p.el.style.opacity = fade.toFixed(2); p.el.style.transform = `translate(${x.toFixed(1)}px, ${(p.y - up).toFixed(1)}px) translate(-50%, -50%) rotate(${p.tilt}deg) scale(${s.toFixed(3)})`;
   }
   /** Runs on every step, even while the kitchen is frozen on a hit. */
-  always(dt: number): void { for (const p of [...this.pops]) { p.t += dt; if (p.t >= p.life) { p.el.remove(); this.pops.splice(this.pops.indexOf(p), 1); } else this.place(p); } const air = !!document.querySelector('#radio.on'); this.rail.classList.toggle('duck', air); this.panel.classList.toggle('duck', air); }
+  always(dt: number): void { for (const p of [...this.pops]) { p.t += dt; if (p.t >= p.life) { p.el.remove(); this.pops.splice(this.pops.indexOf(p), 1); } else this.place(p); } const air = !!document.querySelector('#radio.on'); this.rail.classList.toggle('duck', air); this.panel.classList.toggle('duck', air); const hint = this.ui.layer.querySelector<HTMLElement>('.prompt'), duo = !!hint && this.sayLeft > 0; this.ui.layer.classList.toggle('duo', duo); if (duo) this.ui.layer.style.setProperty('--hint', `${hint.offsetWidth}px`); }
   update(dt: number): void {
     this.t += dt; if (this.sayLeft > 0 && (this.sayLeft -= dt) <= 0) this.say.classList.remove('on'); this.kick = Math.max(0, this.kick - dt * 3); this.panel.style.transform = this.kick ? `rotate(${(Math.sin(this.kick * 20) * this.kick * 6).toFixed(2)}deg) scale(${(1 + this.kick * 0.16).toFixed(3)})` : ''; let slot = 0;
     for (const k of [...this.tickets]) {
