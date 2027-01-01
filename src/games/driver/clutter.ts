@@ -61,7 +61,7 @@ export class Clutter {
   stand(t: Thing, vx: number, vz: number): void {
     const at = new THREE.Vector3(t.x, t.y + 1.5, t.z), dir = new THREE.Vector3(vx, 0, vz).normalize(), C = Math.cos(t.h), S = -Math.sin(t.h); this.spill('donut', 64, at, vx, vz, { up: [3, 15], spread: 9, wide: 1.3, colors: GLAZES, scale: [0.8, 1.5], floor: t.y, push: 0.62 }); this.spill('plank', 9, at, vx, vz, { spread: 5, floor: t.y, scale: [0.9, 1.6], colors: [P.glaze, P.white, P.dough] });
     this.fx.burst({ kind: 'sprinkle', at, count: 130, dir: dir.clone().setY(1).normalize(), spread: 0.95, speed: [5, 17], size: [0.09, 0.2], life: [1.4, 2.4], floor: t.y + 0.05, linger: 4 }); this.fx.burst({ kind: 'crumb', at, count: 60, dir: dir.clone().setY(0.8), spread: 1, speed: [4, 13], size: [0.08, 0.22], floor: t.y + 0.05, linger: 4 }); this.fx.burst({ kind: 'puff', at, count: 9, dir, spread: 1.2, speed: [4, 10], size: [0.5, 1.1], life: [0.4, 0.9], colors: [P.white, P.blush, P.cream] });
-    this.owner.position.set(t.x - C * 1.5, t.y, t.z - S * 1.5); this.owner.rotation.y = t.h; this.owner.visible = true; this.ownerSpin = 14;
+    this.owner.position.set(t.x - C * 1.5, t.y, t.z - S * 1.5); this.owner.rotation.y = t.h; this.owner.visible = true; this.ownerSpin = 9 * Math.PI * 2;
   }
   car(c: Car, vx: number, vz: number, power: number): void { const side = Math.sign((c.x - this.sim.van.x) * vz - (c.z - this.sim.van.z) * vx) || 1, l = Math.hypot(vx, vz) || 1, v = new THREE.Vector3(vx * 0.72 + (vz / l) * side * 6, 5 + power * 0.14, vz * 0.72 - (vx / l) * side * 6); this.launch(`car:${c.kind}`, c.x, c.y, c.z, c.h, v, 3.4, PAINT[c.look], 1, 0.34); const at = new THREE.Vector3(c.x, c.y + 0.8, c.z); this.fx.burst({ kind: 'spark', at, count: 26, dir: new THREE.Vector3(vx, l * 0.5, vz).normalize() }); this.fx.burst({ kind: 'puff', at, count: 6, size: [0.5, 1.2] }); this.spill('plank', 2, at, vx, vz, { colors: [P.steel], floor: c.y }); }
   /** Jump clear, sideways, arms up. */
@@ -95,7 +95,7 @@ export class Clutter {
     }
     for (const c of S.cars) if (!c.hit && c.awake && Math.abs(c.s - prog) < 150) this.put(`car:${c.kind}`, M1.compose(V1.set(c.x, c.y + Math.sin(time * 19 + c.id) * 0.012, c.z), Q1.setFromAxisAngle(UP, c.h), ONE), PAINT[c.look]); for (const c of this.parked) if (Math.hypot(c.x - v.x, c.z - v.z) < 170) this.put(`car:${c.kind}`, M1.compose(V1.set(c.x, c.y, c.z), Q1.setFromAxisAngle(UP, c.h), ONE), PAINT[c.color]);
     for (let i = this.jets.length - 1; i >= 0; i--) { const j = this.jets[i]; j.t -= dt; if (j.t <= 0) { this.jets.splice(i, 1); continue; } this.fx.burst({ kind: 'puff', at: j.p, count: 2, dir: UP, spread: 0.14, speed: [9, 13], size: [0.3, 0.6], life: [0.5, 0.8], gravity: -15, drag: 0.6, colors: [P.sky, P.white] }); }
-    if (this.ownerSpin > 0.02) { this.owner.rotation.y += this.ownerSpin * dt; this.ownerSpin *= Math.exp(-3.4 * dt); }
+    if (this.ownerSpin > 0.002) { this.owner.rotation.y += this.ownerSpin * dt; this.ownerSpin *= Math.exp(-9 * dt); }
     for (const p of this.pools.values()) { p.mesh.count = p.n; p.mesh.visible = p.n > 0; if (p.n) { p.mesh.instanceMatrix.needsUpdate = true; p.mesh.instanceColor!.needsUpdate = true; } }
   }
   /** One of each, so nothing compiles mid-chase. */

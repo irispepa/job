@@ -84,7 +84,7 @@ export const thing = (k: Kind): G => once(`thing:${k}`, MAKE[k]);
 export const BITS = ['donut', 'fruit', 'plank', 'tier', 'shard', 'fish', 'cup', 'sheet'] as const;
 export type BitKind = (typeof BITS)[number];
 const BIT: Record<BitKind, () => G> = {
-  donut: () => donut(0.3, P.white, 12, 6).clone(), fruit: () => part(seg(0.15, 7), P.white, FIN.gloss), plank: () => part(bx(0.9, 0.07, 0.17), P.dough, FIN.matte), tier: () => join([part(drum(0.5, 0.34, 0.05, 14), P.white, FIN.gloss), ...Array.from({ length: 8 }, (_, k) => part(nub(0.07), P.glaze, FIN.gloss, at(Math.cos(k * 0.785) * 0.5, 0.17, Math.sin(k * 0.785) * 0.5)))]),
+  donut: () => donut(0.3, P.white, 16, 7).clone(), fruit: () => part(seg(0.15, 7), P.white, FIN.gloss), plank: () => part(bx(0.9, 0.07, 0.17), P.dough, FIN.matte), tier: () => join([part(drum(0.5, 0.34, 0.05, 14), P.white, FIN.gloss), ...Array.from({ length: 8 }, (_, k) => part(nub(0.07), P.glaze, FIN.gloss, at(Math.cos(k * 0.785) * 0.5, 0.17, Math.sin(k * 0.785) * 0.5)))]),
   shard: () => part(slab([[-0.2, -0.16], [0.24, -0.1], [0.05, 0.26]], 0.03, 0), '#d4f3ff', [0.05, 0.2, 0.5]), fish: () => fishGeo(at(0, 0, 0), P.white).clone(), cup: () => join([part(cyl(0.1, 0.07, 0.16, 8), P.white, FIN.gloss), part(ring(0.05, 0.015, 8, 5), P.white, FIN.gloss, at(0.1, 0, 0))]), sheet: () => part(rbox(0.5, 0.03, 0.36, 0.01, 1), P.white, FIN.matte),
 };
 export const bit = (k: BitKind): G => once(`bit:${k}`, BIT[k]);
