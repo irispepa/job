@@ -8,11 +8,11 @@ export interface Pose { sx?: number; sy?: number; lean?: number; dx?: number; dy
 type Draw = (p: Pix, s: number, mood: Mood, mouth: number) => void;
 
 /** A big damp eye. Everything charming about a wretch is in here. */
-function eye(p: Pix, x: number, y: number, r: number, mood: Mood, o: { look?: number; lid?: Ink; brow?: Ink; side?: -1 | 1 } = {}): void {
-  const [X, Y] = p.spot(x, y), f = p.bend.flip ? -1 : 1, s = (o.side ?? 1) * f, k = 'ink' as Ink;
-  if (mood === 'dead') { for (let i = -2; i <= 2; i++) { p.px(X + i, Y + i, k); p.px(X + i, Y - i, k); } return; }
-  if (mood === 'shut') { for (let i = -r; i <= r; i++) p.px(X + i, Y + 1 + (Math.abs(i) > r - 2 ? -1 : 0), k); return; }
-  if (mood === 'hurt') { for (let i = -2; i <= 2; i++) { p.px(X + (2 - Math.abs(i)) * s - s, Y + i, k); p.px(X + (2 - Math.abs(i)) * s, Y + i, k); } return; }
+function eye(p: Pix, x: number, y: number, r: number, mood: Mood, o: { look?: number; lid?: Ink; brow?: Ink; side?: -1 | 1; line?: Ink } = {}): void {
+  const [X, Y] = p.spot(x, y), f = p.bend.flip ? -1 : 1, s = (o.side ?? 1) * f, pen: Ink = o.line ?? 'ink', k = 'ink' as Ink;
+  if (mood === 'dead') { for (let i = -2; i <= 2; i++) { p.px(X + i, Y + i, pen); p.px(X + i, Y - i, pen); } return; }
+  if (mood === 'shut') { for (let i = -r; i <= r; i++) p.px(X + i, Y + 1 + (Math.abs(i) > r - 2 ? -1 : 0), pen); return; }
+  if (mood === 'hurt') { for (let i = -2; i <= 2; i++) { p.px(X + (2 - Math.abs(i)) * s - s, Y + i, pen); p.px(X + (2 - Math.abs(i)) * s, Y + i, pen); } return; }
   const big = mood === 'wide' || mood === 'keen' ? 1 : 0, R1 = r + big;
   for (let j = -R1 - 1; j <= R1 + 1; j++) for (let i = -R1 - 1; i <= R1 + 1; i++) { const d = Math.hypot(i, j * 0.92); if (d <= R1 + 0.9) p.px(X + i, Y + j, d > R1 - 0.1 ? k : 'white'); }
   const look = (o.look ?? 1) * f, pr = mood === 'wide' ? 1 : mood === 'keen' ? r - 1 : Math.max(1, r - 2), cx = X + look, cy = Y + (mood === 'wide' ? 0 : 1);
@@ -40,7 +40,7 @@ const DRAW: Record<Species, Draw> = {
     for (const x of [30, 46]) p.part(R.gum, (q) => q.oval(x, 60, 5, 2.6), { deep: 2 });
     const strand = (i: number, l: number) => p.part(R.damp, (q) => q.line([[38 + i * 1.6, 20], [38 + i * 3.1, 31], [38 + i * 3.9 + s * 1.6, l - 9], [38 + i * 4.0 + s * 3, l]], 2.7), { deep: 2 });
     for (const [i, l] of [[-6, 51], [6, 52], [-5, 56], [5, 57], [-4, 54], [4, 53], [-3, 58], [3, 58], [-2, 56], [2, 56], [-1, 59], [1, 59], [0, 57]]) strand(i, l);
-    p.part(R.hair, (q) => q.oval(41, 39, 11.5, 9.5), { deep: 2 }); eye(p, 36, 38, 4, mood, { side: -1, lid: 'plum' }); eye(p, 46, 38, 4, mood, { lid: 'plum' }); mouthAt(p, 42, 45, 2, mouth);
+    p.part(R.hair, (q) => q.oval(41, 39, 11.5, 9.5), { deep: 2 }); eye(p, 36, 38, 4, mood, { side: -1, lid: 'plum', line: 'cream' }); eye(p, 46, 38, 4, mood, { lid: 'plum', line: 'cream' }); mouthAt(p, 42, 45, 2, mouth);
     for (const [i, l] of [[-3.4, 41], [3.6, 36], [-1.6, 33], [1.2, 31]]) p.part(R.damp, (q) => q.line([[38 + i * 1.2, 19], [38 + i * 2.7, 26], [38 + i * 3.4 + s * 0.8, l]], 2.5), { deep: 2 });
     p.part(R.steel, (q) => q.poly([[28, 17], [48, 17], [50, 22], [26, 22]]), { deep: 2 }); for (const [x, y] of [[17, 58], [57, 60]]) p.dot(x + s * 2, y, 'sky').dot(x + s * 2, y - 1, 'ice');
   },
@@ -89,7 +89,7 @@ const DRAW: Record<Species, Draw> = {
     p.part(R.milk, (q) => q.poly([[16, 21], [28, 15], [31, 21], [19, 27]]), { deep: 2, edge: 'dough' }); p.part(R.leaf, (q) => { q.poly([[46, 9], [62, 15], [61, 19], [45, 13]]); for (let i = 0; i < 5; i++) q.line([[47 + i * 3, 13 + i], [45 + i * 3, 18 + i]], 0.7); }, { deep: 1 });
     p.part(R.dark, (q) => q.oval(39, 50, 15, 7 + mouth * 2), { deep: 1 }); for (const x of [29, 49]) p.part(R.milk, (q) => q.poly([[x - 2, 46], [x + 2, 46], [x, 52]]), { deep: 1, edge: null });
     for (let i = 0; i < 6; i++) p.part(R.steel, (q) => q.oval(56 + i * 1.6 + s * i * 0.3, 40 + i * 3.4, 1.7, 1.9), { deep: 1 }); p.part(R.dark, (q) => q.poly([[59 + s * 2, 59], [72 + s * 2, 59], [70 + s * 2, 63], [61 + s * 2, 63]]), { deep: 1 });
-    eye(p, 27, 34, 6, mood, { lid: 'plum', side: -1 }); eye(p, 50, 34, 6, mood, { lid: 'plum' });
+    eye(p, 27, 34, 6, mood, { lid: 'plum', side: -1, line: 'cream' }); eye(p, 50, 34, 6, mood, { lid: 'plum', line: 'cream' });
   },
   // predates the building
   scone(p, s, mood, mouth) {
