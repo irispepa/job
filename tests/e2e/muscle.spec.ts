@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { clean, open, settle, step } from './helpers';
 
-interface State { room: number; hp: number; left: number; over: string | null; hall: boolean; active: boolean; weapon: string; turret: string; help: boolean; x: number; z: number; yaw: number; outside: boolean; vault: boolean; offered: boolean; boss: { state: string } | null; stats: { flat: number } }
+interface State { room: number; hp: number; left: number; over: string | null; hall: boolean; active: boolean; weapon: string; turret: string; help: boolean; x: number; z: number; yaw: number; outside: boolean; vault: boolean; vaultSeen: number; offered: boolean; boss: { state: string } | null; stats: { flat: number } }
 type Hooks = Record<string, (...a: unknown[]) => unknown>;
 const call = (page: Page, name: string, ...args: unknown[]): Promise<unknown> => page.evaluate(([n, a]) => (window.__game!.debug() as unknown as Hooks)[n as string](...(a as unknown[])), [name, args] as const);
 const state = (page: Page): Promise<State> => call(page, 'state') as Promise<State>;
@@ -33,7 +33,7 @@ test('losing ends on the doorstep with a survey @short', async ({ page }) => {
 });
 test('the turret: an offer of help, the long way, and a retry from the same door', async ({ page }) => {
   const errors = await start(page); await call(page, 'hall'); await step(page, 120); await expect(page.locator('.help')).toContainText('The Inside Man can help'); expect((await state(page)).vault).toBe(false); await step(page, 200); expect((await state(page)).hp).toBe(100);
-  await page.locator('[data-act="decline"]').click(); await step(page, 90); expect((await state(page)).vault).toBe(true); await call(page, 'fight', 2); await call(page, 'aim', 6, -57.9, 0); await until(page, "s.turret === 'lock'", 6000);
+  await page.locator('[data-act="decline"]').click(); await step(page, 120); expect((await state(page)).vault).toBe(true); expect((await state(page)).vaultSeen).toBeGreaterThan(0.8); await call(page, 'fight', 2); await call(page, 'aim', 6, -57.9, 0); await until(page, "s.turret === 'lock'", 6000);
   await page.evaluate(() => void window.__game!.go('muscle')); await settle(page, 'muscle'); await step(page, 5); const s = await state(page); expect(s.room).toBe(2); expect(s.hall).toBe(true); clean(errors);
 });
 test('with help the operator is asleep and the lift is open', async ({ page }) => {

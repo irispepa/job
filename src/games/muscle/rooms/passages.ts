@@ -3,7 +3,7 @@ import { glazePortrait, plant } from '../../../kit/props';
 import { ball, cyl, drum, lathe, ring } from '../../../kit/geo';
 import { P } from '../../../kit/palette';
 import { HALL, LIFT } from '../layout';
-import { RoomSet, flatDoughnut, label, poster } from './set';
+import { RoomSet, flatDoughnut, label, poster, roundHole } from './set';
 import { skyline } from './city';
 
 /** Padded lift with a doughnut for a lamp. `z0` is the near door. */
@@ -22,11 +22,13 @@ export function dressLift(s: RoomSet, z0: number, floors: string): void {
 export function dressHall(s: RoomSet): void {
   const w = HALL.w, z0 = -38, d = HALL.d, h = 3.3, z = z0 - d / 2, wall = '#8d7fb4'; s.plane(w, d, [0, 0, z], 'up', { mat: 'wood', color: '#a8643f', turn: true }, 0.34); s.plane(1.7, d, [0, 0.012, z], 'up', { mat: 'carpet', color: '#3f5fa8' }, 0.34); s.plane(w, d, [0, h, z], 'down', { mat: 'plaster', color: '#e9cdb8' }, 0.5);
   for (const k of [-1, 1]) { s.plane(d, h, [k * (w / 2), h / 2, z], k < 0 ? 'e' : 'w', { mat: 'plaster', color: wall }, 0.36); s.box(0.1, 1.05, d, { mat: 'wood', color: '#6e2c3c', at: [k * (w / 2), 0.53, z], r: 0.01 }); s.box(0.17, 0.08, d, { mat: 'gold', color: P.mustard, at: [k * (w / 2), 1.08, z] }); s.box(0.26, 0.16, d, { mat: 'plaster', color: P.cream, at: [k * (w / 2), h - 0.09, z], r: 0.05 }); for (let i = 0; i < 6; i++) s.box(0.13, 0.62, 0.8, { mat: 'wood', color: '#8d3f48', at: [k * (w / 2), 0.56, z0 - 0.6 - i * 1.15], r: 0.03, blocks: false }); }
+  s.doorWall(w, h, z0 - 0.1, 'n', 2.5, 2.5, { mat: 'plaster', color: wall }); s.portal(z0 - 0.12, 2.5, 2.5, -1, P.tomato, 'glazed', 0.2); s.signs.add(1.7, 0.3, [0, 2.95, z0 - 0.32], Math.PI, label('OFFICES', P.ink, P.mint), 1.1, 150);
+  s.add(roundHole(w, h), { mat: 'plaster', color: wall, at: [0, 0, -44.96], blocks: false, casts: false }); s.add(ring(1.84, 0.13, 44, 10), { mat: 'metal', color: '#c3cce0', at: [0, 1.5, -44.9], blocks: false }); for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; if (Math.sin(a) > -0.75) s.add(drum(0.055, 0.1, 0.02, 10), { mat: 'gold', color: P.mustard, at: [Math.cos(a) * 1.84, 1.5 + Math.sin(a) * 1.84, -44.79], rot: [Math.PI / 2, 0, 0], blocks: false }); }
   for (const z1 of [-39.6, -43]) { s.add(drum(0.34, 0.1, 0.04, 26), { mat: 'gold', color: P.mustard, at: [0, h - 0.06, z1], blocks: false }); s.glow(ring(0.24, 0.07, 24, 8), '#ffd59c', 2.3, { at: [0, h - 0.14, z1], rot: [Math.PI / 2, 0, 0] }); s.lamp({ at: [0, h - 0.5, z1], color: '#ffc68a', power: 8, range: 6, size: 0.35 }); }
   s.hang(1.05, 1.35, [-w / 2 + 0.06, 2.05, -40], Math.PI / 2, glazePortrait('Shh. Guards.', P.dusk), 0.9); s.hang(1.05, 1.35, [w / 2 - 0.06, 2.05, -42.2], -Math.PI / 2, poster('VIGILANCE', 'Our turret operator never blinks.', P.sky, (g, a, b) => { flatDoughnut(g, a * 0.32, b * 0.5, b * 0.2); flatDoughnut(g, a * 0.68, b * 0.5, b * 0.2); }), 0.95);
   // bench for thinking about what you have done
   s.box(0.5, 0.1, 1.7, { mat: 'wood', color: '#e0a067', at: [-w / 2 + 0.34, 0.5, -42.4], r: 0.04 }); for (const e of [-0.65, 0.65]) s.box(0.42, 0.46, 0.1, { mat: 'metal', color: P.ink, at: [-w / 2 + 0.34, 0.24, -42.4 + e], contact: true }); s.box(0.44, 0.1, 0.6, { mat: 'fabric', color: P.mustard, at: [-w / 2 + 0.34, 0.58, -42.1], r: 0.05, blocks: false }); plant(s, [w / 2 - 0.45, 0, -39.1], 0.95, 12);
-  for (const k of [-1, 1]) { s.box(0.14, 0.3, 0.14, { mat: 'metal', color: P.ink, at: [k * 2.06, 2.62, -44.75] }); s.glow(ball(0.11, 12), P.tomato, 2.8, { at: [k * 1.98, 2.62, -44.6] }); } s.lamp({ at: [0, 2.2, -44], color: '#ff7860', power: 3.4, range: 4, size: 0.4 }); s.signs.add(2.4, 0.3, [0, 3.06, -44.9], 0, label('TURRET ROOM. QUIET PLEASE.', P.ink, P.lemon), 1.3, 150); s.sunRoof(w + 1.4, d + 1, [0, h + 0.1, z]);
+  for (const k of [-1, 1]) { s.box(0.14, 0.3, 0.14, { mat: 'metal', color: P.ink, at: [k * 2.06, 2.62, -44.75] }); s.glow(ball(0.11, 12), P.tomato, 2.8, { at: [k * 1.98, 2.62, -44.6] }); } s.lamp({ at: [0, 2.2, -44], color: '#ff7860', power: 3.4, range: 4, size: 0.4 }); s.signs.add(2.4, 0.26, [0, 2.98, -44.74], 0, label('TURRET ROOM. QUIET PLEASE.', P.ink, P.lemon), 1.3, 150); s.sunRoof(w + 1.4, d + 1, [0, h + 0.1, z]);
 }
 
 /** Outside the front door, where careers end. Built well away from the tower; the front step faces +z. */

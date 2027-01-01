@@ -24,7 +24,6 @@ import { World, type PlaceName } from './world';
 
 const DUST = ['#b99c8c', '#a2837f', '#c7ab95'];
 const LOOK = 0.0053, NOTE = 'muscle.room', UP = new THREE.Vector3(0, 1, 0);
-const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** The raid: reads thumbs, steps the rules, and turns what happened into light, noise and gravy. */
 class Raid implements GameModule {
@@ -156,7 +155,7 @@ class Raid implements GameModule {
   private enterHall(): void { const { ctx } = this; ctx.save.change((d) => { d.notes[NOTE] = 2; }); ctx.audio.music.intensity = 0.2; this.offerT = 1.4; this.offered = false; }
   private fight(room: RoomId): void {
     const { ctx } = this; if (room) ctx.save.change((d) => { d.notes[NOTE] = room; }); ctx.audio.music.intensity = 1; this.clearT = 0;
-    if (room === 1) { ctx.ui.toast('Offices', 1.3); this.mutter('offices', MUSCLE.offices); } else if (room === 2) { if (this.sim.help) { ctx.audio.music.intensity = 0.1; ctx.ui.toast('Operator: full', 2.2); this.later.after(1.2, () => this.mutter('asleep', MUSCLE.asleep)); } else { ctx.ui.toast('Turret room', 1.3); this.later.after(0.9, () => this.mutter('turret', MUSCLE.turret)); } }
+    if (room === 1) { ctx.ui.toast('Offices', 1.3); this.mutter('offices', MUSCLE.offices); } else if (room === 2) { if (this.sim.help) { ctx.audio.music.intensity = 0.1; ctx.ui.toast('Operator: full', 2.2); this.later.after(1.2, () => this.mutter('asleep', MUSCLE.asleep)); this.later.after(6, () => { const l = ctx.ui.draw('quiet', ROBOT.quiet); this.pin(l, 0, 3.9, -66.6, '', 3); if (!ctx.ui.speaking) ctx.audio.voice.speak('robot', l); }); } else { ctx.ui.toast('Turret room', 1.3); this.later.after(0.9, () => this.mutter('turret', MUSCLE.turret)); } }
     else if (room === 3) { ctx.audio.music.intensity = 0.3; const b = () => this.sim.boss; this.later.after(1.5, () => { const q = b(); if (q) this.say(q.id, 'intro', BOSS.intro, true); }); this.later.after(4.3, () => { if (!this.finished) this.mutter('boss', MUSCLE.boss); }); }
   }
   private turretSays(s: Sim['turret']['state']): void {
@@ -195,7 +194,7 @@ class Raid implements GameModule {
   }
   /** Speech bubbles without the fighting parts. */
   private hudOnly(): void { for (const s of ['.mu-meter', '.mu-left', '.mu-ret', '.mu-swap', '.mu-stick', '.mu-arrow', '.mu-boss']) this.ctx.ui.layer.querySelectorAll<HTMLElement>(s).forEach((e) => { e.style.display = 'none'; }); }
-  private stats(): { label: string; value: string }[] { const s = this.sim.stats; return [{ label: 'Robots flattened', value: String(s.flat) }, { label: 'Compliments paid', value: String(this.compliments) }, { label: 'Things broken', value: String(s.broken) }, { label: 'Time', value: clock(s.time) }]; }
+  private stats(): { label: string; value: string }[] { const s = this.sim.stats; return [{ label: 'Robots flattened', value: String(s.flat) }, { label: 'Compliments paid', value: String(this.compliments) }, { label: 'Things broken', value: String(s.broken) }]; }
   private lost(): void { this.finished = true; const s = this.sim, { ui } = this.ctx, L = OUT.lose; this.ctx.finish({ won: false, cash: Math.round(clamp(30 + s.room * 12 + s.stats.flat, 30, 80)), headline: ui.draw('lh', L.headlines), quip: ui.draw('lq', L.quips), stats: this.stats(), stars: 0 }); }
   private ending(): void {
     const { sim, ctx } = this, t = sim.endT, b = sim.boss; if (!this.won && t >= FINISH_HIT && b) { this.won = true; const dx = -Math.sin(sim.p.yaw), dz = -Math.cos(sim.p.yaw); this.hud.bossBar(null); this.flatten({ t: 'flatten', id: b.id, type: 'boss' as RobotType, x: b.x, z: b.z, dx, dz, by: 'pan' }); b.state = 'flat'; ctx.feel.impact(1.3, 0.5); ctx.feel.freeze(7); ctx.feel.flash(0.38, '#fff2d0', 9); ctx.audio.play('boom', { gain: 1 }); ctx.audio.play('bong', { gain: 1, rate: 0.6 }); this.fx.burst({ kind: 'sprinkle', at: this.a.set(b.x, 1.4, b.z), count: 110, speed: [3, 10], floor: 0.02, linger: 18 }); this.fx.ring(this.a.set(b.x, 0.1, b.z), 6, P.lemon, 0.6); ctx.audio.music.intensity = 1; }
@@ -208,7 +207,7 @@ class Raid implements GameModule {
 
   // ---- for tests and for looking ----
   readonly debug: Record<string, (...args: never[]) => unknown> = {
-    state: () => { const s = this.sim; return { room: s.room, hp: Math.round(s.p.hp), left: s.left, over: s.over, hall: s.hall, ride: s.ride, active: s.active, weapon: s.p.weapon, turret: s.turret.state, boss: s.boss ? { hp: s.boss.hp, state: s.boss.state, phase: s.boss.phase } : null, help: s.help, x: s.p.x, z: s.p.z, yaw: s.p.yaw, stats: { ...s.stats }, outside: !!this.out, vault: s.open.vault, offered: this.offered }; },
+    state: () => { const s = this.sim; return { room: s.room, hp: Math.round(s.p.hp), left: s.left, over: s.over, hall: s.hall, ride: s.ride, active: s.active, weapon: s.p.weapon, turret: s.turret.state, boss: s.boss ? { hp: s.boss.hp, state: s.boss.state, phase: s.boss.phase } : null, help: s.help, x: s.p.x, z: s.p.z, yaw: s.p.yaw, stats: { ...s.stats }, outside: !!this.out, vault: s.open.vault, vaultSeen: this.world.doorOpen('vault'), offered: this.offered }; },
     win: () => { this.jump(3); const s = this.sim; s.ride = 0; s.p.z = -74; for (let i = 0; i < 4 && !s.boss; i++) s.step(IDLE, this.ctx.tuning); for (let i = 0; i < 90 && !s.boss; i++) s.step(IDLE, this.ctx.tuning); const b = s.boss!; b.hp = 0; b.state = 'beaten'; b.t = 1; b.x = 0; b.z = -82; s.p.x = 0; s.p.z = -79; s.p.yaw = 0; s.p.weapon = 'pan'; this.views(1 / 60); const v = this.robots.view(b.id); if (v) v.armour = [0, 0, 0]; },
     lose: () => { const s = this.sim; s.p.hp = 0; s.over = 'lose'; this.caught(); },
     auto: (on: boolean, tidy = true) => { this.bot = on ? new Bot(new Rng(11), tidy ? TIDY : CLUMSY) : null; }, god: () => { this.sim.p.hp = 1e6; },

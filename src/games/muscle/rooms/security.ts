@@ -4,7 +4,7 @@ import { ball, drum, lathe, ring } from '../../../kit/geo';
 import { P } from '../../../kit/palette';
 import { Rng } from '../../../core/rng';
 import { COVER, COVER_H, ROOMS, SLEEPER, TURRET } from '../layout';
-import { RoomSet, flatDoughnut, label } from './set';
+import { RoomSet, flatDoughnut, label, roundHole } from './set';
 
 const R = ROOMS[2], W = R.w, D = R.d, H = R.h, Z = R.cz, NEAR = Z + D / 2, FAR = Z - D / 2;
 /** Key light falls through this grating, so the floor is striped like a cage. */
@@ -22,8 +22,7 @@ export function dressSecurity(s: RoomSet, lasagna: boolean): void {
   s.plane(W, D, [0, 0, Z], 'up', { mat: 'concrete', color: '#b5b0c8' }, 0.36); s.plane(W, D, [0, H, Z], 'down', { mat: 'concrete', color: '#3a4274' }, 0.7);
   s.plane(D, H, [-W / 2, H / 2, Z], 'e', { mat: 'panel', color: steel }, 0.45); s.plane(D, H, [W / 2, H / 2, Z], 'w', { mat: 'panel', color: steel }, 0.45); s.doorWall(W, H, FAR, 's', 2.5, 2.72, { mat: 'panel', color: steel });
   // round way in
-  const a0 = Math.acos(0.841 / 1.72), arc = Array.from({ length: 41 }, (_, i) => { const a = Math.PI + a0 - (i / 40) * (Math.PI + 2 * a0); return new THREE.Vector2(Math.cos(a) * 1.72, Math.max(0, 1.5 + Math.sin(a) * 1.72)); });
-  const hole = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-W / 2, 0), ...arc, new THREE.Vector2(W / 2, 0), new THREE.Vector2(W / 2, H), new THREE.Vector2(-W / 2, H)]));
+  const hole = roundHole(W, H);
   s.add(hole, { mat: 'panel', color: steel, at: [0, 0, NEAR], rot: [0, Math.PI, 0], blocks: false, casts: false }); s.add(new THREE.TorusGeometry(1.82, 0.16, 10, 44), { mat: 'metal', color: '#c3cce0', at: [0, 1.5, NEAR - 0.05], blocks: false }); for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283; if (Math.sin(a) < -0.75) continue; s.add(drum(0.06, 0.12, 0.02, 10), { mat: 'gold', color: P.mustard, at: [Math.cos(a) * 1.82, 1.5 + Math.sin(a) * 1.82, NEAR - 0.18], rot: [Math.PI / 2, 0, 0], blocks: false }); }
   // ribs, pipes and a ceiling you would not want to be under
   for (let i = 0; i < 6; i++) { const z = NEAR - 0.6 - i * 4.15; for (const k of [-1, 1]) { s.box(0.5, H, 0.55, { mat: 'metal', color: dark, at: [k * (W / 2 - 0.15), H / 2, z], r: 0.08 }); s.box(0.9, 0.5, 0.5, { mat: 'metal', color: dark, at: [k * (W / 2 - 0.5), H - 0.4, z], rot: [0, 0, k * 0.5], r: 0.08, blocks: false }); } s.box(W, 0.36, 0.5, { mat: 'metal', color: dark, at: [0, H - 0.18, z], r: 0.06, casts: false }); }

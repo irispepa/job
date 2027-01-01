@@ -17,6 +17,11 @@ export function chamfer(w: number, h: number, d: number, r = 0.03): THREE.Buffer
   for (let c = 0; c < 8; c++) tri(c, 8 + c, 16 + c);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
 }
+/** Wall with a round way through that reaches the floor, for the vault door. */
+export function roundHole(w: number, h: number, r = 1.72, y = 1.5): THREE.BufferGeometry {
+  const x0 = Math.sqrt(r * r - y * y), a0 = Math.acos(x0 / r), arc = Array.from({ length: 41 }, (_, i) => { const a = Math.PI + a0 - (i / 40) * (Math.PI + 2 * a0); return new THREE.Vector2(Math.cos(a) * r, Math.max(0, y + Math.sin(a) * r)); });
+  return new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-w / 2, 0), ...arc, new THREE.Vector2(w / 2, 0), new THREE.Vector2(w / 2, h), new THREE.Vector2(-w / 2, h)]));
+}
 export type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 
 /** Every sign, poster and screen in a room shares one picture, so they cost one draw call together. */

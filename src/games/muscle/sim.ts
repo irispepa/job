@@ -85,7 +85,9 @@ export class Sim {
   /** Robots still to deal with in this room, including those not yet arrived. */
   get left(): number { const w = ROOMS[this.room].waves; let n = this.alive.length; for (let i = this.wave; i < w.length; i++) n += w[i].list.length; return this.help && this.room === 2 ? 0 : n; }
   get nextDoor(): DoorId { return this.room === 0 ? 'liftIn' : this.room === 1 ? (this.ride > 0 || this.p.z > -14 ? 'liftOut' : 'office') : this.room === 2 ? (this.hall ? 'vault' : 'lift2In') : 'lift2Out'; }
-  openVault(): void { if (this.hall) this.door('vault', true); }
+  /** Asked for between steps, so the door opens on the next one where the view will hear it. */
+  openVault(): void { this.vaultAsked = true; }
+  private vaultAsked = false;
 
   private spawn(s: Spawn): Robot {
     const S = SPEC[s.type], H = s.hatch === undefined ? null : ROOMS[this.room].hatches[s.hatch], [x, z] = s.at ?? [H!.x + H!.dir * 0.5, H!.z];
@@ -234,7 +236,7 @@ export class Sim {
   private addShot(kind: Shot['kind'], x: number, y: number, z: number, dir: number, speed: number, by: By, dmg: number): void { this.shots.push({ kind, x, y, z, vx: Math.sin(dir) * speed, vz: Math.cos(dir) * speed, t: 0, live: true, back: false, by, dmg, id: this.ids++ }); }
   private separate(): void {
     const L = this.robots, p = this.p; // nobody gets closer than arm's length, or all the player sees is teeth
-    for (const r of L) { if (r.state === 'flat' || r.state === 'arrive' || r.y > 0.4) continue; const dx = r.x - p.x, dz = r.z - p.z, d = Math.hypot(dx, dz), m = r.r + (r.type === 'boss' ? 1 : 0.72); if (d < m && d > 1e-4) { r.x = p.x + (dx / d) * m; r.z = p.z + (dz / d) * m; slide(r, r.r, this.solids); } }
+    for (const r of L) { if (r.state === 'flat' || r.state === 'arrive' || r.y > 0.4) continue; const dx = r.x - p.x, dz = r.z - p.z, d = Math.hypot(dx, dz), m = r.r + (r.type !== 'boss' ? 0.72 : r.state === 'attack' ? 0.6 : 1.5); if (d < m && d > 1e-4) { r.x = p.x + (dx / d) * m; r.z = p.z + (dz / d) * m; slide(r, r.r, this.solids); } }
     for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.state === 'flat' || a.state === 'arrive' || a.y > 0.1) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (b.state === 'flat' || b.state === 'arrive') continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = a.r + b.r + 0.12; if (d >= m || d < 1e-5) continue; const q = (m - d) / 2 / d, wa = a.type === 'boss' ? 0 : b.type === 'boss' ? 2 : 1; a.x -= dx * q * wa; a.z -= dz * q * wa; b.x += dx * q * (2 - wa); b.z += dz * q * (2 - wa); } }
   }
 
@@ -289,13 +291,14 @@ export class Sim {
     const p = this.p, dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz) || 1, face = Math.atan2(dx, dz); r.t += DT; let gx = 0, gz = 0, turn = 3.2;
     const go = (s: RobotState) => { r.state = s; r.t = 0; }, wind = (m: Move) => { r.move = m; go('windup'); r.hitYet = false; r.dir = face; if (m === 'slam') { r.tx = p.x + p.vx * 0.3; r.tz = p.z + p.vz * 0.3; } this.emit({ t: 'windup', id: r.id, move: m }); };
     if (r.state === 'intro') { if (r.t > 3.4) { go('walk'); this.emit({ t: 'phase', phase: 1 }); } }
-    else if (r.state === 'walk') { gx = dx / d; gz = dz / d; if (d < 3) gx = gz = 0; if (r.t > (r.phase === 1 ? 1.1 : 0.6)) { const list: Move[][] = [['charge', 'fan', 'charge'], ['fan', 'slam', 'fan', 'charge'], ['slam', 'slam', 'charge', 'fan', 'slam', 'charge']]; const seq = list[r.phase - 1]; wind(seq[this.bossPick++ % seq.length]); } }
+    else if (r.state === 'walk') { gx = dx / d; gz = dz / d; if (d < 4.2) gx = gz = 0; if (r.t > (r.phase === 1 ? 1.1 : 0.6)) { const list: Move[][] = [['charge', 'fan', 'charge'], ['fan', 'slam', 'fan', 'charge'], ['slam', 'slam', 'charge', 'fan', 'slam', 'charge']]; const seq = list[r.phase - 1]; wind(seq[this.bossPick++ % seq.length]); } }
     else if (r.state === 'windup') {
       turn = 8; if (r.move === 'charge') { const T = r.phase === 3 ? 0.85 : 1.05; if (r.t < T * 0.7) r.dir = face; else turn = 0; if (r.t >= T) { go('attack'); this.emit({ t: 'strike', id: r.id, move: 'charge' }); } }
       else if (r.move === 'fan') { r.dir = face; if (r.t >= 0.75) { go('attack'); r.shots = 0; } } else if (r.t >= 0.45) { go('attack'); r.dir = Math.atan2(r.tx - r.x, r.tz - r.z); r.exit = Math.hypot(r.tx - r.x, r.tz - r.z); this.emit({ t: 'strike', id: r.id, move: 'slam' }); }
     } else if (r.state === 'attack') {
       if (r.move === 'charge') {
-        const sp = 11.5; r.vx = Math.sin(r.dir) * sp; r.vz = Math.cos(r.dir) * sp; r.yaw = r.dir; r.x += r.vx * DT; r.z += r.vz * DT; if (!r.hitYet && d < r.r + 1.05) { r.hitYet = true; this.hurt(SPEC.boss.dmg, r.x, r.z, 'charge'); }
+        const sp = 11.5; r.vx = Math.sin(r.dir) * sp; r.vz = Math.cos(r.dir) * sp; r.yaw = r.dir; r.x += r.vx * DT; r.z += r.vz * DT; const aside = Math.abs(dx * Math.cos(r.dir) - dz * Math.sin(r.dir)), ahead = dx * Math.sin(r.dir) + dz * Math.cos(r.dir); // the painted lane is the truth
+        if (!r.hitYet && aside < 1.3 && ahead > -0.6 && ahead < 2.3) { r.hitYet = true; this.hurt(SPEC.boss.dmg, r.x, r.z, 'charge'); r.vx = r.vz = 0; go('recover'); return; }
         const ox = r.x, oz = r.z, pil = this.hitPillar(r.x + Math.sin(r.dir) * 0.5, r.z + Math.cos(r.dir) * 0.5, r.r); slide(r, r.r, this.solids); const wall = Math.hypot(r.x - ox, r.z - oz) > 0.03;
         if (pil >= 0) { this.smash(pil, 9999, Math.sin(r.dir), Math.cos(r.dir)); this.emit({ t: 'crash', x: r.x, z: r.z, pillar: true }); go('dizzy'); r.stun = 3; } else if (wall) { this.emit({ t: 'crash', x: r.x, z: r.z, pillar: false }); go('dizzy'); r.stun = 2; } else if (r.t > 1.15) { go('recover'); }
         if (r.state !== 'attack') { r.vx = r.vz = 0; } return;
@@ -315,11 +318,11 @@ export class Sim {
   }
 
   // ---- rooms, lifts and doors ----
-  private enterHall(): void { this.hall = true; this.room = 2; this.emit({ t: 'room', room: 2 }); this.emit({ t: 'hall' }); if (!this.vaultWaits) this.waveT = -1.2; }
+  private enterHall(): void { this.hall = true; this.vaultAsked = false; this.room = 2; this.emit({ t: 'room', room: 2 }); this.emit({ t: 'hall' }); if (!this.vaultWaits) this.waveT = -1.2; }
   private progress(): void {
     const p = this.p, R = ROOMS[this.room];
     if (this.ride > 0) { const was = this.ride; this.ride -= DT; if (was > RIDE - 1 && this.ride <= RIDE - 1 && !this.active) { this.room = this.room === 0 ? 1 : 3; this.robots = []; this.boss = null; this.refresh(); this.emit({ t: 'room', room: this.room }); } if (this.ride <= 0) { this.ride = 0; this.door(this.room === 1 ? 'liftOut' : 'lift2Out', true); this.emit({ t: 'arrive', room: this.room }); } return; }
-    if (this.hall) { if (!this.vaultWaits && !this.open.vault && (this.waveT += DT) >= 0) this.door('vault', true); if (p.z < R.enter - 2.3) { this.hall = false; this.door('vault', false); this.begin(); } return; }
+    if (this.hall) { if (this.vaultAsked) this.door('vault', true); if (!this.vaultWaits && !this.open.vault && (this.waveT += DT) >= 0) this.door('vault', true); if (p.z < R.enter - 2.3) { this.hall = false; this.door('vault', false); this.begin(); } return; }
     if (!this.active && !this.cleared) { if (p.z < (this.room === 0 ? 99 : roomEnds(R).near - 1.1)) { if (this.room === 1) this.door('liftOut', false); if (this.room === 3) this.door('lift2Out', false); this.begin(); } return; }
     if (this.active) {
       if (!(this.room === 2 && this.help)) { this.waveT += DT; const w = R.waves[this.wave]; if (w && this.alive.length <= w.at && this.waveT > 0.9 && (w.past === undefined || p.z < w.past)) { w.list.forEach((s) => this.spawn(s)); this.wave++; this.waveT = 0; } }
