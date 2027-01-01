@@ -88,8 +88,8 @@ export class Sim {
   openVault(): void { if (this.hall) this.door('vault', true); }
 
   private spawn(s: Spawn): Robot {
-    const S = SPEC[s.type], H = s.hatch === undefined ? null : ROOMS[this.room].hatches[s.hatch], [x, z] = s.at ?? [H!.x - H!.dir * 0.9, H!.z];
-    const r: Robot = { id: this.ids++, type: s.type, x, z, yaw: H ? (H.dir * Math.PI) / 2 : s.yaw ?? 0, vx: 0, vz: 0, r: S.r, h: S.h, hp: S.hp, max: S.hp, tray: S.tray, state: H ? 'arrive' : s.type === 'boss' ? 'intro' : 'idle', t: 0, cd: this.rng.range(0.4, 1.4), side: this.rng.sign(), sideT: this.rng.range(0.8, 2), seen: 0, dir: 0, move: 'hug', hitYet: false, stun: 0, exit: H ? H.x + H.dir * 1.1 : 0, phase: 1, plan: [], shots: 0, tx: 0, tz: 0, y: 0 };
+    const S = SPEC[s.type], H = s.hatch === undefined ? null : ROOMS[this.room].hatches[s.hatch], [x, z] = s.at ?? [H!.x + H!.dir * 0.5, H!.z];
+    const r: Robot = { id: this.ids++, type: s.type, x, z, yaw: H ? (H.dir * Math.PI) / 2 : s.yaw ?? 0, vx: 0, vz: 0, r: S.r, h: S.h, hp: S.hp, max: S.hp, tray: S.tray, state: H ? 'arrive' : s.type === 'boss' ? 'intro' : 'idle', t: 0, cd: this.rng.range(0.4, 1.4), side: this.rng.sign(), sideT: this.rng.range(0.8, 2), seen: 0, dir: 0, move: 'hug', hitYet: false, stun: 0, exit: H ? H.x + H.dir * 1.85 : 0, phase: 1, plan: [], shots: 0, tx: 0, tz: 0, y: 0 };
     this.robots.push(r); if (r.type === 'boss') this.boss = r; this.emit({ t: 'spawn', id: r.id, type: r.type, hatch: s.hatch ?? -1 }); return r;
   }
   sees(x: number, z: number, tx: number, tz: number): boolean { return clear(x, z, tx, tz, this.solids, 1.4); }

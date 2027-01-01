@@ -33,7 +33,7 @@ export const ROOMS: readonly Room[] = [
     ],
   }),
   room(1, 'Offices', -26, 20, 24, 3.9, {
-    hatches: [{ x: 10, z: -25.4, dir: -1 }, { x: -10, z: -25, dir: 1 }], enter: -12.5, dinners: [[8.9, -36.6], [-8.8, -15.4], [-7.6, -36.4]],
+    hatches: [{ x: 10, z: -25.4, dir: -1 }, { x: -10, z: -25, dir: 1 }], enter: -12.5, dinners: [[7.9, -35.2], [-8.8, -15.4], [-7.6, -36.4]],
     waves: [
       { at: 99, list: [{ type: 'greeter', at: [0.9, -22], yaw: 0 }, { type: 'usher', at: [-3.1, -28.6], yaw: 0.2 }] },
       { at: 1, list: [{ type: 'bouncer', at: [2.6, -35.6], yaw: 0 }, { type: 'greeter', hatch: 0 }, { type: 'greeter', hatch: 1 }] },
@@ -47,7 +47,7 @@ export const ROOMS: readonly Room[] = [
     waves: [{ at: 1, past: -50.6, list: [{ type: 'greeter', hatch: 0 }] }, { at: 1, past: -54.4, list: [{ type: 'greeter', hatch: 1 }] }],
   }),
   room(3, 'Penthouse', -82, 24, 24, 7, {
-    hatches: [{ x: 12, z: -74, dir: -1 }, { x: -12, z: -74, dir: 1 }], enter: -68.6, dinners: [[-10.6, -72.4], [10.6, -72.4], [-10.6, -88.2], [10.6, -88.2]], waves: [{ at: 99, list: [{ type: 'boss', at: [0, -85.5], yaw: 0 }] }],
+    hatches: [{ x: 12, z: -74, dir: -1 }, { x: -12, z: -74, dir: 1 }], enter: -68.6, dinners: [[-9.6, -71.6], [9.6, -71.6], [-10.4, -87.6], [10.4, -87.6]], waves: [{ at: 99, list: [{ type: 'boss', at: [0, -85.5], yaw: 0 }] }],
   }),
 ];
 export const roomEnds = (r: Room): { near: number; far: number } => ({ near: r.cz + r.d / 2, far: r.cz - r.d / 2 });
@@ -61,6 +61,9 @@ export const LOBBY_SOFAS = [0, 4.7].map((z) => [6.3, z] as const);
 export const ISLANDS = [{ x: -5.3, z: -19.4 }, { x: 5.4, z: -19 }, { x: 0.2, z: -26 }, { x: 5.9, z: -31.6 }] as const;
 export const ISLAND = { w: 3.3, d: 1.64, desk: 0.76, screen: 1.34 };
 export const MEETING = { x0: -10, x1: -3.9, z0: -38, z1: -30.6, door: [-5.9, -4.5] as const };
+export const OFFICE_PLANTS = [[-9.3, -14.7, 1.1], [9.1, -14.8, 1.2], [3.3, -22.6, 1], [-3.2, -30.2, 1.1], [9.2, -36.4, 1.1]] as const;
+/** Filing cabinets: x, z, how many in the row. Rows against a side wall run along z. */
+export const CABINETS = [[-9.55, -17.9, 2], [9.5, -33.2, 3], [6.9, -37.55, 2]] as const;
 /** Security room cover: [x, z, width]. */
 export const COVER: ReadonlyArray<readonly [number, number, number]> = [[-3.6, -49.2, 2.8], [4.1, -49.2, 2.6], [0.2, -52.7, 2.8], [-6.9, -52.6, 2], [6.9, -52.6, 2], [-3.7, -56.2, 2.6], [3.9, -56.2, 2.6], [0, -58.6, 1.6]];
 export const COVER_H = 1.5;
@@ -87,11 +90,13 @@ export const PROPS: readonly Prop[] = [
   put(2, 'monitor', -8.3, -49, 1, 1.57), put(2, 'monitor', -8.3, -50.2, 1, 1.57), put(2, 'monitor', 8.3, -48, 1, -1.57), put(2, 'boxes', -8.1, -58.4, 0, 0.3), put(2, 'boxes', 8.1, -58.6, 0, 0.1), put(2, 'boxes', 7.2, -59.3, 0, 0.5), put(2, 'cooler', -8.5, -61.5, 0, 1.57), put(2, 'lamp', -3.6, -49.2, COVER_H), put(2, 'boxes', -7.6, -65.9, 0, -0.3),
   put(2, 'cake', 3.3, -65.6),
   // penthouse
-  ...PILLARS.map(([x, z]) => put(3, 'pillar', x, z)), put(3, 'bust', -11, -78.2, 0, 1.57), put(3, 'bust', 11, -78.2, 0, -1.57), put(3, 'bust', -11, -84.6, 0, 1.57), put(3, 'bust', 11, -84.6, 0, -1.57), put(3, 'vase', -2.9, -71), put(3, 'vase', 2.9, -71), put(3, 'cake', -8.6, -90.2), put(3, 'cake', 8.6, -90.2), put(3, 'vase', -7.6, -71.2), put(3, 'vase', 7.6, -71.2), put(3, 'cake', -11, -75.6), put(3, 'cake', 11, -81.4),
+  ...PILLARS.map(([x, z]) => put(3, 'pillar', x, z)), put(3, 'bust', -11, -78.4, 0, 1.57), put(3, 'bust', 11, -78.4, 0, -1.57), put(3, 'bust', -11, -84.6, 0, 1.57), put(3, 'bust', 11, -84.6, 0, -1.57), put(3, 'vase', -2.9, -71), put(3, 'vase', 2.9, -71), put(3, 'cake', -8.6, -90.2), put(3, 'cake', 8.6, -90.2), put(3, 'vase', -7.6, -71.2), put(3, 'vase', 7.6, -71.2), put(3, 'cake', -11, -75.6), put(3, 'cake', 11, -75.6),
 ];
 
 // ---- solids ----
 const box = (cx: number, cz: number, w: number, d: number, h: number): Box => ({ x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2, h });
+/** Cupboards the robots come out of. */
+const booths = ROOMS.flatMap((r) => r.hatches.map((q) => box(q.x + q.dir * 0.56, q.z, 1.16, 1.84, 2.3)));
 const T = 1.2;
 /** Four walls with gaps in the two ends. */
 const shell = (r: Room, gapNear: number, gapFar: number): Box[] => {
@@ -108,16 +113,18 @@ export const DOORS: Record<DoorId, { z: number; w: number }> = {
 const M = MEETING;
 export const SOLIDS: readonly Box[] = [
   ...shell(ROOMS[0], 0, DOOR_W), ...passage(-11, -14, LIFT.w), ...shell(ROOMS[1], DOOR_W, DOOR_W), ...passage(-38, -45, HALL.w), ...shell(ROOMS[2], 3, DOOR_W), ...passage(-67, -70, LIFT.w), ...shell(ROOMS[3], DOOR_W, 0),
+  ...booths,
   // lobby
   ...LOBBY_COLUMNS.map(([x, z]) => box(x, z, 0.75, 0.75, 6)), ...RECEPTION.map((q) => box(q.x, q.z, 0.94, 0.9, 1.14)), box(0, 0.3, 2.6, 2.6, 1.16), ...LOBBY_SOFAS.map(([x, z]) => box(x + 0.1, z, 1.15, 2.5, 0.9)),
   ...LOBBY_ROPES.map((r) => box(r.x, (r.z0 + r.z1) / 2, 0.24, r.z1 - r.z0 + 0.2, 0.95)), ...([[-6.9, -9.9], [6.9, -9.9], [-6.9, 9.8], [6.9, 9.8], [-3.2, -9.9], [3.2, -9.9]] as const).map(([x, z]) => box(x, z, 0.72, 0.72, 1)),
   // offices
   ...ISLANDS.flatMap(({ x, z }) => [box(x, z, ISLAND.w, ISLAND.d, ISLAND.desk), box(x, z, ISLAND.w, 0.1, ISLAND.screen)]),
   box(M.x1, (M.z0 + M.z1) / 2, 0.14, M.z1 - M.z0, 3.9), box((M.x0 + M.door[0]) / 2, M.z1, M.door[0] - M.x0, 0.14, 3.9), box((M.x1 + M.door[1]) / 2, M.z1, M.x1 - M.door[1], 0.14, 3.9), box(-6.9, -34.2, 2.6, 1.3, 0.78),
+  ...OFFICE_PLANTS.map(([x, z, k]) => box(x, z, 0.55 * k, 0.55 * k, 1)), ...CABINETS.flatMap(([x, z, n]) => Array.from({ length: n }, (_, i) => box(Math.abs(x) > 9 ? x : x + i * 0.56, Math.abs(x) > 9 ? z + i * 0.56 : z, 0.54, 0.54, 1.15))),
   // security
   ...COVER.map(([x, z, w]) => box(x, z, w, 0.9, COVER_H)), box(-8.6, -49.6, 0.8, 3.4, 1), box(8.6, -47.9, 0.8, 2.6, 1), box(TURRET.x, TURRET.z - 0.3, 2.1, 1.9, 1.3),
   // penthouse
-  box(0, -92.6, 24, 3.4, 0.7),
+  box(0, -92.6, 24, 3.4, 0.7), ...[-1, 1].flatMap((k) => [box(k * 11, -90.45, 0.75, 0.75, 7), box(k * 4.2, -70.7, 0.72, 0.72, 1), box(k * 11, -81.4, 1.15, 2.85, 0.9)]),
 ];
 export const PROP_SOLIDS: readonly Box[] = PROPS.flatMap((p, i) => (p.solid ? [{ ...box(p.x, p.z, p.r * 1.8, p.r * 1.8, p.y + p.h), prop: i }] : []));
 export const DOOR_SOLIDS: readonly Box[] = (Object.entries(DOORS) as Array<[DoorId, { z: number; w: number }]>).map(([door, d]) => ({ ...box(0, d.z, d.w + 0.4, 0.3, 9), door }));
