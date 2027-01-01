@@ -20,7 +20,7 @@ export class Fireworks {
   bursts = 0;
 
   constructor() {
-    const g = new THREE.InstancedBufferGeometry(), pos: number[] = [], ix: number[] = [], S = 3; for (let i = 0; i <= S; i++) pos.push(-1, i / S, 0, 1, i / S, 0); for (let i = 0; i < S; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
+    const g = new THREE.InstancedBufferGeometry(), pos: number[] = [], ix: number[] = [], S = 2; for (let i = 0; i <= S; i++) pos.push(-1, i / S, 0, 1, i / S, 0); for (let i = 0; i < S; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
     const at = (n: string, k: number): THREE.InstancedBufferAttribute => { const x = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); x.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, x); return x; };
     this.from = at('aFrom', 4); this.go = at('aGo', 4); this.hue = at('aHue', 4); this.how = at('aHow', 4); this.from.array.fill(-99); g.instanceCount = 1;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, aspect: { value: 2 }, px: { value: 0.0025 } }, vertexShader: VERT, fragmentShader: FRAG })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 8;
@@ -37,7 +37,7 @@ export class Fireworks {
   get flying(): number { return this.rockets.length; }
 
   burst(kind: Shell, at: THREE.Vector3, size = 1, hue = this.rng.int(0, HUES.length - 1), near = false): void {
-    const r = this.rng, A = this.a.set(HUES[hue][0]), B = this.b.set(HUES[hue][1]), v = this.v, s = size, c = new THREE.Color(), dot = near ? 0.35 : 1; this.bursts++;
+    const r = this.rng, A = this.a.set(HUES[hue][0]), B = this.b.set(HUES[hue][1]), v = this.v, s = size * 1.45, c = new THREE.Color(), dot = near ? 0.3 : 1.75; this.bursts++;
     const sphere = (sp: number): THREE.Vector3 => { const z = r.range(-1, 1), a = r.range(0, 6.2832), q = Math.sqrt(1 - z * z); return v.set(Math.cos(a) * q, z, Math.sin(a) * q).multiplyScalar(sp); };
     if (kind === 'peony') { for (let i = 0; i < 170; i++) this.spark(at, sphere(s * r.range(17, 21)), c.copy(A), { life: r.range(1.3, 1.9), drag: 2.5, fall: 2.2, tail: 0.13, size: 0.15 * dot }); for (let i = 0; i < 60; i++) this.spark(at, sphere(s * r.range(6, 9)), c.copy(B), { life: r.range(1, 1.5), drag: 2.3, fall: 2, tail: 0.1, size: 0.17 * dot, twinkle: 0.4 }); }
     else if (kind === 'willow') { c.set('#ffb14a'); for (let i = 0; i < 120; i++) { sphere(s * r.range(10, 14)); v.y = Math.abs(v.y) * 0.9 + 2 * s; this.spark(at, v, c, { life: r.range(2.6, 3.8), drag: 1.15, fall: 3.6 * s, tail: 0.85, size: 0.095 * dot, twinkle: 0.55 }); } }

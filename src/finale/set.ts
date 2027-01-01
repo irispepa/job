@@ -66,7 +66,7 @@ export class Set {
 
   async build(progress: (k: number) => void): Promise<void> {
     const s = new Flats({ sky: '#a9a0d8', ground: '#5e3c64', power: 0.2, bounce: 0.55, bounceColor: '#a85c6c', reach: 2.2 }, 0.42), { w, h } = ROOM, { board } = dressHideout(s, false);
-    board.material = new THREE.MeshStandardMaterial({ roughness: 0.95, color: '#c9925c' }); s.contact(SAFE.x, 0, SAFE.z - 0.55, 2.3, 1.4, 1.12); s.contact(4.25, 0, -0.75, 1.8, 4.1, 1.15);
+    board.material = new THREE.MeshStandardMaterial({ roughness: 0.95, map: plan() }); s.contact(SAFE.x, 0, SAFE.z - 0.55, 2.3, 1.4, 1.12); s.contact(4.25, 0, -0.75, 1.8, 4.1, 1.15);
     s.occluders.add(new THREE.Box3(new THREE.Vector3(3.5, 0.3, -2.7), new THREE.Vector3(5, 2, 1.2))); s.occluders.add(new THREE.Box3(new THREE.Vector3(0.05, 0, -3.5), new THREE.Vector3(2.25, 2.4, -2.25)));
     // one good lamp, straight above the thing nobody mentions
     s.add(drum(0.012, 0.8, 0.002, 6), { mat: 'paint', color: P.ink, at: [SAFE.x, h - 0.4, -1.25], blocks: false }); s.add(lathe([[0.05, 0.3], [0.1, 0.28], [0.4, 0.02], [0.42, 0], [0.36, 0.02], [0.05, 0.26]], 28, 1), { mat: 'glazed', color: P.mustard, at: [SAFE.x, h - 1.05, -1.25], blocks: false }); s.glow(ball(0.11, 12), '#ffe0aa', 3.2, { at: [SAFE.x, h - 0.98, -1.25] });
@@ -105,10 +105,14 @@ export class Set {
     fall('back', 0.12, 1.0); fall('left', 0.38, 1.1); fall('right', 0.55, 1.15);
     const r = this.pivots.roof, k = Math.min(1, t / 2.2), up = ease.out(k); r.position.set(up * 2, 3.6 + up * 26, -0.5 - up * 14); r.rotation.set(up * 2.4, up * 0.8, up * 1.7); r.visible = k < 1; return hit;
   }
+  /** Nothing here needs a moving shadow once the walls are gone. */
+  calm(): void { this.van.castShadow = false; this.safe.root.traverse((o) => { o.castShadow = false; }); }
   update(t: number): void { this.portal.material.uniforms.t.value = t; this.beam.material.uniforms.t.value = t; }
   get boards(): THREE.Group { return this.floor; }
 }
 
+/** The Plan, finished: five jobs, five stamps, a lot of string. */
+const plan = (): THREE.CanvasTexture => drawn(512, 308, (g) => { g.fillStyle = '#c9925c'; g.fillRect(0, 0, 512, 308); g.fillStyle = '#b27b47'; for (let i = 0; i < 700; i++) g.fillRect((i * 73) % 512, (i * 131) % 308, 3, 2); const at: Array<[number, number]> = [[90, 80], [256, 60], [420, 80], [365, 230], [145, 230]], cs = [P.tomato, P.mustard, '#3f6fe0', P.teal, P.glaze]; g.strokeStyle = '#d9261c'; g.lineWidth = 4; g.beginPath(); at.forEach(([x, y], i) => { const [u, v] = at[(i + 1) % 5]; g.moveTo(x, y - 32); g.lineTo(u, v - 32); }); g.stroke(); at.forEach(([x, y], i) => { g.save(); g.translate(x, y); g.rotate((i - 2) * 0.05); g.fillStyle = P.white; g.fillRect(-36, -38, 72, 84); g.fillStyle = cs[i]; g.fillRect(-30, -32, 60, 54); g.rotate(-0.25); g.fillStyle = P.tomato; g.font = '800 30px Futura, sans-serif'; g.textAlign = 'center'; g.fillText('DONE', 0, 12); g.restore(); }); });
 const PORTAL = /* glsl */ `
   uniform float t, power, fun; varying vec2 v; varying vec3 e;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -127,8 +131,8 @@ function fan(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const N = 9, pos: number[] = [], ix: number[] = []; for (let i = 0; i < N; i++) { const b = pos.length / 3; for (let j = 0; j <= 6; j++) for (const y of [0, 1]) pos.push(i / (N - 1), j / 6, y); for (let j = 0; j < 6; j++) { const k = b + j * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { from: { value: 0 }, to: { value: 0 }, near: { value: new THREE.Vector2(1, 1) }, power: { value: 0 }, t: { value: 0 } },
-    vertexShader: `uniform float from, to, t; uniform vec2 near; varying vec3 k; void main(){ float a = mix(from, to, position.x), d = mix(near.x, near.y, position.x) + position.y * position.y * 6.2; k = position; vec3 p = vec3(0.1 + sin(a) * d, mix(0.34 - position.y * 0.3, 2.18 + position.y * 1.5, position.z), -0.95 + cos(a) * d); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: `uniform float power, t; varying vec3 k; void main(){ float e = smoothstep(0.0, 0.2, k.z) * smoothstep(1.0, 0.7, k.z), dust = 0.82 + 0.18 * sin(k.z * 31.0 + k.x * 17.0 + t * 1.3) * sin(k.y * 9.0 - t * 0.7); gl_FragColor = vec4(vec3(1.0, 0.84, 0.55) * power * e * dust * pow(1.0 - k.y, 1.8), 1.0); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; return m;
+    vertexShader: `uniform float from, to, t; uniform vec2 near; varying vec3 k; varying vec3 see, m3; void main(){ float a = mix(from, to, position.x), d = mix(near.x, near.y, position.x) + position.y * position.y * 6.2; k = position; vec3 p = vec3(0.1 + sin(a) * d, mix(0.34 - position.y * 0.3, 2.18 + position.y * 1.5, position.z), -0.95 + cos(a) * d); vec4 m = modelViewMatrix * vec4(p, 1.0); see = normalize(mat3(modelViewMatrix) * vec3(cos(a), 0.0, -sin(a))); m3 = m.xyz; gl_Position = projectionMatrix * m; }`,
+    fragmentShader: `uniform float power, t; varying vec3 k; varying vec3 see, m3; void main(){ float face = abs(dot(normalize(see), normalize(m3))), e = smoothstep(0.0, 0.2, k.z) * smoothstep(1.0, 0.7, k.z), dust = 0.82 + 0.18 * sin(k.z * 31.0 + k.x * 17.0 + t * 1.3) * sin(k.y * 9.0 - t * 0.7); gl_FragColor = vec4(vec3(1.0, 0.72, 0.36) * power * e * dust * face * face * smoothstep(0.3, 3.0, length(m3)) * pow(1.0 - k.y, 1.6) * 0.3, 1.0); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; return m;
 }
 /** A fat curved arrow round the dial. */
 function arrow(): THREE.Group {

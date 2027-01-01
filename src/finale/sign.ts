@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FIN, ball, cyl, join, part, rbox } from '../kit/geo';
+import { FIN, cyl, join, part, rbox } from '../kit/geo';
 import { P } from '../kit/palette';
 import { toyMaterial } from '../kit/materials';
 import { Spring } from '../core/math';
@@ -28,7 +28,7 @@ export class Sign {
       for (const line of GLYPH[ch]) { let left = 0; for (let k = 0; k < line.length - 1; k++) { const [a, b] = [line[k], line[k + 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let q = left; q <= len + 1e-3; q += 0.25) { const f = q / len; this.spots.push({ l: L, p: new THREE.Vector3(a[0] + (b[0] - a[0]) * f - w / 2, a[1] + (b[1] - a[1]) * f, 0.17), d: dist++ }); left = q + 0.25 - len; } } }
       const g = new THREE.Group(), mesh = new THREE.Mesh(join(parts), toy), cx = at[i] + (w * S) / 2 - mid, k = cx / mid; g.add(mesh); g.scale.setScalar(S); g.position.set(cx, 1.25 * (1 - k * k), -2.0 * (k * k) * -1); g.rotation.z = -k * 0.17; g.rotation.y = -k * 0.2; const pole = new THREE.Mesh(part(cyl(0.035, 0.035, 5, 6).translate(0, -2.5, -0.1), P.plum, FIN.steel), toy); g.add(pole); this.group.add(g); this.letters.push({ g, spring: new Spring(-9, -9, 130, 11), seed: n * 1.3 }); g.userData.y = g.position.y; g.userData.z = g.rotation.z; g.visible = false; n++;
     });
-    this.bulbs = new THREE.InstancedMesh(ball(0.058, 7), new THREE.MeshBasicMaterial(), this.spots.length); this.bulbs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.spots.length * 3), 3); this.bulbs.frustumCulled = false; this.group.add(this.bulbs); this.place();
+    this.bulbs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.062, 0), new THREE.MeshBasicMaterial(), this.spots.length); this.bulbs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.spots.length * 3), 3); this.bulbs.frustumCulled = false; this.group.add(this.bulbs); this.place();
   }
   get count(): number { return this.letters.length; }
   /** Pop one letter up from behind the wall. */
