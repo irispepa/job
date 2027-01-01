@@ -16,7 +16,7 @@ export class Cast {
   /** 0 calm, 1 a gale out of the safe. */ wind = 0; private t = 0;
   constructor(private readonly ctx: GameContext, readonly group: THREE.Group) {
     for (const id of ORDER) {
-      const a = new Actor(id, ctx.save.data.worn[id]), f = a.def.build.face; this.actors.set(id, a); this.yaw.set(id, 0); group.add(a.root); this.hats.set(id, { y: 0, v: 0, spin: 0, rest: a.rig.bones.hat.position.clone() });
+      const a = new Actor(id, ctx.save.data.worn[id]), f = a.def.build.face; this.actors.set(id, a); this.yaw.set(id, 0); group.add(a.root); a.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.receiveShadow = true; }); this.hats.set(id, { y: 0, v: 0, spin: 0, rest: a.rig.bones.hat.position.clone() });
       const hat = a.worn.hat ? 0.22 : 0; this.mouths.set(id, { voice: id, up: f.hatY - f.eyeY + 0.06 + hat, wide: 0.3, head: (out) => { a.rig.bones.head.getWorldPosition(out).y += f.eyeY; return out; } });
     }
     const toy = toyMaterial(); this.phone = new THREE.Mesh(join([part(rbox(0.1, 0.18, 0.02, 0.015), P.glaze, FIN.gloss), part(rbox(0.085, 0.15, 0.022, 0.008), P.mint, FIN.glow, { at: [0, 0, 0.002] })]), toy); this.phone.rotation.set(-0.6, Math.PI, 0); this.phone.position.set(-0.08, 0, 0.08); this.get('lookout').hold('L').add(this.phone);

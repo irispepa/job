@@ -3,6 +3,7 @@ import { FIN, ball, cyl, join, part } from '../kit/geo';
 import { P } from '../kit/palette';
 import { toyMaterial } from '../kit/materials';
 import { Rng } from '../core/rng';
+import { sent } from './fireworks';
 
 const COLORS = [P.glaze, P.mustard, P.teal, P.sky, P.tomato, P.cream, P.lemon, P.mint].map((c) => new THREE.Color(c));
 /** Paper falls fast, then floats, tumbles, lands and stays. All of it is worked out on the graphics chip. */
@@ -23,20 +24,20 @@ export class Paper {
   /** Throw a cloud of it. `dir` is the mean direction; `spread` 0 to 1. */
   throw(at: THREE.Vector3, n: number, dir: THREE.Vector3, o: { speed?: [number, number]; spread?: number; size?: [number, number]; jitter?: number; colors?: THREE.Color[] } = {}): void { const r = this.rng, [a, b] = o.speed ?? [5, 14], [s0, s1] = o.size ?? [0.055, 0.1], j = o.jitter ?? 0.3; for (let i = 0; i < n; i++) { this.aim(dir, o.spread ?? 0.5).multiplyScalar(r.range(a, b)); this.bits.add(at.x + r.range(-j, j), at.y + r.range(-j, j), at.z + r.range(-j, j), this.t, this.v, r.range(s0, s1), r.pick(o.colors ?? COLORS)); } }
   /** Streamers: the long curly ones. */
-  curl(at: THREE.Vector3, n: number, dir: THREE.Vector3, speed: [number, number] = [9, 17], spread = 0.5): void { for (let i = 0; i < n; i++) { this.aim(dir, spread).multiplyScalar(this.rng.range(...speed)); this.curls.add(at.x, at.y, at.z, this.t, this.v, this.rng.range(0.022, 0.034), this.rng.pick(COLORS)); } }
+  curl(at: THREE.Vector3, n: number, dir: THREE.Vector3, speed: [number, number] = [7, 14], spread = 0.5): void { for (let i = 0; i < n; i++) { this.aim(dir, spread).multiplyScalar(this.rng.range(...speed)); this.curls.add(at.x, at.y, at.z, this.t, this.v, this.rng.range(0.016, 0.025), this.rng.pick(COLORS)); } }
   /** Gentle snow of it from above. */
   snow(n: number, w: number, z0: number, z1: number, y = 9): void { const r = this.rng; for (let i = 0; i < n; i++) this.bits.add(r.range(-w, w) + 0.6, y + r.range(-1, 2), r.range(z0, z1), this.t, this.v.set(r.range(-0.6, 0.6), 0, r.range(-0.6, 0.6)), r.range(0.055, 0.1), r.pick(COLORS)); }
   private aim(dir: THREE.Vector3, spread: number): THREE.Vector3 { const r = this.rng; return this.v.set(r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)).multiplyScalar(spread).add(dir).normalize(); }
   update(dt: number, glow: THREE.Color, light: number): void { this.t += dt; for (const p of [this.bits, this.curls]) p.update(this.t, glow, light); }
 }
 class Pool {
-  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private next = 0; private dirty: [number, number] | null = null; private full = false; private readonly at: THREE.InstancedBufferAttribute[];
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private next = 0; private first = 0; private fresh = 0; private readonly at: THREE.InstancedBufferAttribute[];
   constructor(g: THREE.InstancedBufferGeometry, private readonly max: number, vertexShader: string) {
     this.at = ['aFrom', 'aGo', 'aHue'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute(n, a); return a; }); this.at[0].array.fill(-50); g.instanceCount = 1;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: 0 }, glow: { value: new THREE.Color() }, light: { value: 1 } }, vertexShader: `${FALL}\n${vertexShader}`, fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.0); }' })); this.mesh.frustumCulled = false;
   }
-  add(x: number, y: number, z: number, t: number, v: THREE.Vector3, size: number, c: THREE.Color): void { const i = this.next; this.next = (i + 1) % this.max; this.at[0].setXYZW(i, x, y, z, t); this.at[1].setXYZW(i, v.x, v.y, v.z, ((i * 0.61803) % 1)); this.at[2].setXYZW(i, c.r, c.g, c.b, size); const g = this.mesh.geometry; g.instanceCount = Math.max(g.instanceCount as number, i + 1); if (!this.dirty) this.dirty = [i, i]; else if (i < this.dirty[0]) this.full = true; else this.dirty[1] = i; }
-  update(t: number, glow: THREE.Color, light: number): void { const u = this.mesh.material.uniforms; u.t.value = t; (u.glow.value as THREE.Color).copy(glow); u.light.value = light; if (!this.dirty) return; for (const a of this.at) { a.clearUpdateRanges(); if (!this.full) a.addUpdateRange(this.dirty[0] * 4, (this.dirty[1] - this.dirty[0] + 1) * 4); a.needsUpdate = true; } this.dirty = null; this.full = false; }
+  add(x: number, y: number, z: number, t: number, v: THREE.Vector3, size: number, c: THREE.Color): void { const i = this.next; this.next = (i + 1) % this.max; this.at[0].setXYZW(i, x, y, z, t); this.at[1].setXYZW(i, v.x, v.y, v.z, ((i * 0.61803) % 1)); this.at[2].setXYZW(i, c.r, c.g, c.b, size); const g = this.mesh.geometry; g.instanceCount = Math.max(g.instanceCount as number, i + 1); if (!this.fresh) this.first = i; this.fresh = Math.min(this.max, this.fresh + 1); }
+  update(t: number, glow: THREE.Color, light: number): void { const u = this.mesh.material.uniforms; u.t.value = t; (u.glow.value as THREE.Color).copy(glow); u.light.value = light; if (!this.fresh) return; for (const a of this.at) sent(a, this.first, this.fresh, this.max); this.fresh = 0; }
 }
 const FLAKE = /* glsl */ `
   uniform vec3 glow; uniform float light; varying vec3 c;

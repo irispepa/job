@@ -57,13 +57,13 @@ export class Party {
     const { audio, feel, stage, scene } = this.ctx; if (this.on) return; this.on = true; this.t = 0; this.beat = 0; this.lastBeat = -1; audio.music.play('party'); audio.music.intensity = 1;
     for (const o of [this.night.group, this.sign.group, this.blobs]) o.visible = true; scene.fog = new THREE.Fog('#3a1c48', 30, 130); scene.background = new THREE.Color('#1a1236'); this.garage.portal.material.uniforms.fun.value = 1; this.garage.front.visible = false;
     feel.impact(1); feel.flash(0.42, '#ffe3c0', 7); audio.play('fin.bang', { gain: 1 }); audio.play('fin.weight', { gain: 0.9 }); audio.play('cheer', { gain: 0.5, delay: 0.25 });
-    const mouth = new THREE.Vector3(SAFE.x, 1.35, SAFE.z + 0.4), out = new THREE.Vector3(-0.05, 0.62, 1); this.paper.throw(mouth, 1150, out, { speed: [4, 27], spread: 0.55, jitter: 0.7 }); this.paper.throw(mouth, 350, new THREE.Vector3(0, 1.4, 0.35), { speed: [8, 20], spread: 0.5 }); this.paper.curl(mouth, 34, out, [9, 24], 0.55); this.fx.burst({ kind: 'sprinkle', at: mouth, count: 120, dir: out, spread: 0.6, speed: [5, 15], floor: 0.05, linger: 6 }); this.loons.release(mouth, 16);
+    const mouth = new THREE.Vector3(SAFE.x, 1.35, SAFE.z + 0.4), out = new THREE.Vector3(-0.05, 0.62, 1); this.paper.throw(mouth, 1150, out, { speed: [4, 27], spread: 0.55, jitter: 0.7 }); this.paper.throw(mouth, 350, new THREE.Vector3(0, 1.4, 0.35), { speed: [8, 20], spread: 0.5 }); this.paper.curl(mouth, 28, out, [5, 15], 0.75); this.fx.burst({ kind: 'sprinkle', at: mouth, count: 120, dir: out, spread: 0.6, speed: [5, 15], floor: 0.05, linger: 6 }); this.loons.release(mouth, 16);
     this.rig.key.intensity = 2.0; this.rig.key.color.set('#ffc69a'); this.rig.fill.color.set('#8d86ea'); this.rig.fill.groundColor.set('#d45a90'); this.rig.fill.intensity = 1.25; scene.environmentIntensity = 0.6; stage.look.exposure = 1; stage.look.bloom = 0.62; stage.look.vignette = 0.3; stage.look.saturation = 1.1; stage.look.shadowTint.setRGB(0.94, 0.93, 1.12);
     this.cast.wind = 0.4; for (const id of ORDER) { const [x, z] = FLOOR[id]; this.cast.put(id, x, z, 0); this.cast.play(id, id === 'lookout' ? 'phone' : 'cheer', { speed: onBeat('cheer'), restart: true }); } this.cast.look(null); this.cast.mood('happy'); this.cast.jolt(5); this.cast.shadows(true);
-    this.lens.cut({ p: [0.95, 1.2, 3.6], t: [1.0, 1.75, -3], fov: 50 }); this.lens.move(WIDE, 3.4, ease.out); this.script.run(this.show()); this.talk.run(this.chatter());
+    ([[-19, 25, 0.34, 'peony'], [20, 23, 0.46, 'peony'], [0, 29, 0.58, 'crackle'], [-34, 19, 0.74, 'ring'], [34, 20, 0.86, 'willow']] as Array<[number, number, number, Shell]>).forEach(([x, y, dur, kind]) => this.works.launch(new THREE.Vector3(x, y, -50), { kind, dur, size: 1.15 })); this.launchSound(0); this.lens.cut({ p: [0.95, 1.2, 3.6], t: [1.0, 1.75, -3], fov: 50 }); this.lens.move(WIDE, 3.4, ease.out); this.script.run(this.show()); this.talk.run(this.chatter());
   }
   private *show(): Scene {
-    yield { hold: 0.5 }; this.cast.wind = 0; this.say.say(this.cast.mouth('safecracker'), PARTY.first[1], { hold: 1.6, cls: 'loud huge' }); yield { hold: 0.9 };
+    yield { hold: 0.5 }; this.cast.wind = 0; this.say.say(this.cast.mouth('safecracker'), PARTY.first[1], { hold: 0.9, cls: 'loud huge' }); yield { hold: 0.9 };
     for (const [k, x] of [[0, -0.55], [1, 0.6], [2, 0.05]] as const) { this.up((['peony', 'ring', 'doughnut'] as const)[k], x, 0.58 + k * 0.1, 1.05); yield { hold: BEAT }; }
     yield () => this.beat >= 7.9; const size = [5, 3, 4]; let n = 0; for (const w of size) { for (let i = 0; i < w; i++) { this.sign.raise(n); this.ctx.audio.play('fin.letter', { gain: 0.55, rate: 0.8 + n * 0.055, pan: (n / 12 - 0.5) * 0.8 }); n++; yield { hold: BEAT / 3 }; } yield { hold: BEAT * 0.5 }; }
     yield () => this.beat >= 19.9; this.sign.light(); this.ctx.audio.play('fin.bulbs', { gain: 0.6 }); this.volley(4, ['peony', 'crackle', 'palm', 'willow']);
@@ -83,7 +83,7 @@ export class Party {
 
   // ---- who came ----
   private *guests(): Scene {
-    const spots: Array<[number, number, number]> = [[-3.45, -0.35, 0.35], [-4.55, 0.85, 0.5], [-0.45, -1.15, 0.05]];
+    const spots: Array<[number, number, number]> = [[-3.45, -0.35, 0.35], [-4.55, 0.85, 0.5], [2.9, -1.25, -0.1]];
     for (const [i, r] of this.robots.entries()) { const [x, z, yaw] = spots[i]; r.root.visible = true; this.pop(new THREE.Vector3(SAFE.x, 1, SAFE.z + 0.4), 40); this.ctx.audio.play('pop', { gain: 0.6 }); this.talk.also(this.roll(r.root, [[SAFE.x, 0.3, SAFE.z - 0.3], [SAFE.x - 0.1, 0, SAFE.z + 1.1], [x, 0, z]], yaw, 2.1)); yield { hold: 1.1 }; r.wave = 2.2; if (!this.quiet) this.say.say(this.mouths.robot[i], this.robotLines.draw(), { hold: 1, mute: this.ctx.audio.voice.who !== null }); r.talk = 1; yield { hold: 1.5 }; }
     this.inspector.root.visible = true; this.ctx.audio.play('pop', { gain: 0.6, rate: 0.8 }); this.talk.also(this.roll(this.inspector.root, [[SAFE.x, 0.3, SAFE.z - 0.3], [SAFE.x, 0, SAFE.z + 1.2], [-3.35, 0, 1.35]], 0.35, 2.8)); yield { hold: 3.2 }; yield* this.stamp();
   }
@@ -102,7 +102,7 @@ export class Party {
   }
   /** The owner of the tower arrives, and is given a doughnut. */
   private *storm(): Scene {
-    const o = this.owner, { audio, feel } = this.ctx, m = this.mouths.owner; this.quiet = true; this.ownerIn = true; o.root.visible = true; o.root.position.set(6.4, 0, 3.0); o.look = { smile: -1, brow: -1, mouth: 0.6 }; this.lens.move({ p: [2.6, 1.15, 5.0], t: [3.0, 1.0, 1.2], fov: 38 }, 0.8);
+    const o = this.owner, { audio, feel } = this.ctx, m = this.mouths.owner; this.quiet = true; this.ownerIn = true; o.root.visible = true; o.root.position.set(6.4, 0, 3.0); o.look = { smile: -1, brow: -1, mouth: 0.6 }; this.lens.move({ p: [3.0, 1.2, 5.3], t: [3.45, 1.12, 1.2], fov: 37 }, 0.8);
     this.solo.set('muscle', 999); this.cast.go('muscle', 2.75, 1.75, 1.15, 1.9, 'walk', 'finGive'); this.gifts.get('muscle')!.visible = false;
     for (let t = 0; t < 1.5; t += 1 / 60) { const k = t / 1.5; o.root.position.x = lerp(6.4, 3.95, ease.out(k)); o.root.position.y = Math.abs(Math.sin(t * 11)) * 0.07; o.root.rotation.y = -1.1; if (Math.floor(t * 3.5) !== Math.floor((t - 1 / 60) * 3.5)) { audio.play('thud', { gain: 0.35, pan: 0.5 }); feel.shake(0.1); } o.act(Math.floor(t * 3.5) % 2 ? 'storm' : 'stamp', 1.4); yield { hold: 1 / 60 }; } o.root.position.y = 0; o.root.rotation.y = -0.6;
     for (const line of GLAZE.storm) { o.act('storm', 2); o.boing(3); audio.play('fin.boast', { gain: 0.5 }); this.talkFor(1.1); yield { hold: this.say.say(m, line, { hold: 0.7 }) }; o.act('stamp', 2); }
@@ -146,7 +146,7 @@ export class Party {
   tap(x: number, y: number): void {
     const W = this.ctx.stage.width, H = this.ctx.stage.height, nx = (x / W) * 2 - 1, ny = 1 - y / H, c = this.ctx.camera; this.taps++; const ray = new THREE.Vector3(nx, ny * 2 - 1, 0.5).unproject(c).sub(c.position).normalize(), low = ray.y < 0.03, kind = this.rng.pick(SHELLS); this.launchSound(nx);
     if (low) { const d = 4.2, at = ray.clone().multiplyScalar(d).add(c.position); at.y = Math.max(at.y, 0.5); this.works.glint(at, 0.09); this.works.launch(at, { kind: kind === 'willow' || kind === 'palm' ? 'peony' : kind, size: 0.085, dur: 0.16, near: true }); this.paper.throw(at, 26, new THREE.Vector3(0, 1, 0.1), { speed: [1, 4], spread: 0.9, size: [0.03, 0.055], jitter: 0.1 }); for (const id of ORDER) { const p = this.cast.get(id).root.position; if (Math.hypot(p.x - at.x, p.z - at.z) < 2.6) this.cast.get(id).boing(4); } }
-    else { const at = this.sky(nx, ny, 52); this.works.glint(at, 1); this.works.launch(at, { kind, size: 0.78, dur: 0.3 }); }
+    else { const at = this.sky(nx, ny, 52); this.works.glint(at, 1); this.works.launch(at, { kind, size: 1.1, dur: 0.3 }); }
   }
 
   /** Runs even while the picture is frozen, so nobody loses the beat. */

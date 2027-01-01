@@ -106,7 +106,7 @@ export class Set {
     const r = this.pivots.roof, k = Math.min(1, t / 2.2), up = ease.out(k); r.position.set(up * 2, 3.6 + up * 26, -0.5 - up * 14); r.rotation.set(up * 2.4, up * 0.8, up * 1.7); r.visible = k < 1; return hit;
   }
   /** Nothing here needs a moving shadow once the walls are gone. */
-  calm(): void { this.van.castShadow = false; this.safe.root.traverse((o) => { o.castShadow = false; }); }
+  calm(): void { this.group.traverse((o) => { o.castShadow = false; }); }
   update(t: number): void { this.portal.material.uniforms.t.value = t; this.beam.material.uniforms.t.value = t; }
   get boards(): THREE.Group { return this.floor; }
 }

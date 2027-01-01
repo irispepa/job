@@ -15,7 +15,7 @@ const DIGITS: Record<string, string[]> = { '2': ['.###.', '#...#', '....#', '...
 
 export class Fireworks {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; private readonly from: THREE.InstancedBufferAttribute; private readonly go: THREE.InstancedBufferAttribute; private readonly hue: THREE.InstancedBufferAttribute; private readonly how: THREE.InstancedBufferAttribute;
-  private next = 0; private t = 0; private dirty: [number, number] | null = null; private wrapped = false; private readonly rockets: Rocket[] = []; private readonly rng = new Rng(2027); private readonly a = new THREE.Color(); private readonly b = new THREE.Color(); private readonly v = new THREE.Vector3();
+  private next = 0; private t = 0; private first = 0; private fresh = 0; private readonly rockets: Rocket[] = []; private readonly rng = new Rng(2027); private readonly a = new THREE.Color(); private readonly b = new THREE.Color(); private readonly v = new THREE.Vector3();
   /** Called the moment one goes off. */ onBurst: (g: Going) => void = () => {};
   bursts = 0;
 
@@ -28,7 +28,7 @@ export class Fireworks {
   /** speed in m/s; drag per second; `tail` seconds of streak; `twinkle` 0 to 1 flickers out. */
   private spark(p: THREE.Vector3, v: THREE.Vector3, c: THREE.Color, o: { life: number; drag: number; fall: number; tail: number; size: number; twinkle?: number; delay?: number }): void {
     const i = this.next; this.next = (i + 1) % MAX; this.from.setXYZW(i, p.x, p.y, p.z, this.t + (o.delay ?? 0)); this.go.setXYZW(i, v.x, v.y, v.z, o.life); this.hue.setXYZW(i, c.r, c.g, c.b, o.size); this.how.setXYZW(i, o.drag, o.fall, o.tail, o.twinkle ?? 0);
-    const g = this.mesh.geometry; g.instanceCount = Math.max(g.instanceCount as number, i + 1); if (!this.dirty) this.dirty = [i, i]; else if (i < this.dirty[0]) this.wrapped = true; else this.dirty[1] = i;
+    const g = this.mesh.geometry; g.instanceCount = Math.max(g.instanceCount as number, i + 1); if (!this.fresh) this.first = i; this.fresh = Math.min(MAX, this.fresh + 1);
   }
   /** Send one up from the rooftops to a point in the sky. */
   launch(to: THREE.Vector3, o: { kind?: Shell; size?: number; dur?: number; near?: boolean } = {}): void {
@@ -37,7 +37,7 @@ export class Fireworks {
   get flying(): number { return this.rockets.length; }
 
   burst(kind: Shell, at: THREE.Vector3, size = 1, hue = this.rng.int(0, HUES.length - 1), near = false): void {
-    const r = this.rng, A = this.a.set(HUES[hue][0]), B = this.b.set(HUES[hue][1]), v = this.v, s = size * 1.45, c = new THREE.Color(), dot = near ? 0.3 : 1.75; this.bursts++;
+    const r = this.rng, A = this.a.set(HUES[hue][0]), B = this.b.set(HUES[hue][1]), v = this.v, s = size * 1.7, c = new THREE.Color(), dot = near ? 0.3 : 1.75; this.bursts++;
     const sphere = (sp: number): THREE.Vector3 => { const z = r.range(-1, 1), a = r.range(0, 6.2832), q = Math.sqrt(1 - z * z); return v.set(Math.cos(a) * q, z, Math.sin(a) * q).multiplyScalar(sp); };
     if (kind === 'peony') { for (let i = 0; i < 170; i++) this.spark(at, sphere(s * r.range(17, 21)), c.copy(A), { life: r.range(1.3, 1.9), drag: 2.5, fall: 2.2, tail: 0.13, size: 0.15 * dot }); for (let i = 0; i < 60; i++) this.spark(at, sphere(s * r.range(6, 9)), c.copy(B), { life: r.range(1, 1.5), drag: 2.3, fall: 2, tail: 0.1, size: 0.17 * dot, twinkle: 0.4 }); }
     else if (kind === 'willow') { c.set('#ffb14a'); for (let i = 0; i < 120; i++) { sphere(s * r.range(10, 14)); v.y = Math.abs(v.y) * 0.9 + 2 * s; this.spark(at, v, c, { life: r.range(2.6, 3.8), drag: 1.15, fall: 3.6 * s, tail: 0.85, size: 0.095 * dot, twinkle: 0.55 }); } }
@@ -53,17 +53,19 @@ export class Fireworks {
     if (kind !== 'spout') this.onBurst({ kind, at, color: kind === 'willow' ? new THREE.Color('#ffb14a') : kind === 'doughnut' || kind === 'heart' ? new THREE.Color(P.glaze) : new THREE.Color(HUES[hue][0]), size, near });
   }
   /** A tiny glint right where the finger landed. */
-  glint(at: THREE.Vector3, size = 1): void { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; this.spark(at, this.v.set(Math.cos(a), Math.sin(a), 0).multiplyScalar(size * 5), this.a.set(P.cream), { life: 0.28, drag: 5, fall: 0, tail: 0.05, size: 0.1 * size }); } }
+  glint(at: THREE.Vector3, size = 1): void { for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; this.spark(at, this.v.set(Math.cos(a), Math.sin(a), 0).multiplyScalar(size * 16), this.a.set(P.cream), { life: 0.3, drag: 6, fall: 0, tail: 0.05, size: 0.3 * size }); } }
 
   update(dt: number, aspect: number): void {
     this.t += dt;
     for (let i = this.rockets.length - 1; i >= 0; i--) { const k = this.rockets[i], was = k.t; k.t += dt; const ease = (x: number): number => 1 - (1 - Math.min(1, x)) ** 2, e0 = ease(was / k.dur), e1 = ease(k.t / k.dur); if (k.t >= k.dur) { this.rockets.splice(i, 1); this.burst(k.kind, k.to, k.size, k.hue, k.near); continue; }
       const d = this.v.subVectors(k.to, k.from), p = new THREE.Vector3().copy(k.from).addScaledVector(d, e0), step = d.clone().multiplyScalar((e1 - e0) / dt), s = k.near ? 0.3 : 1; p.x += Math.sin(k.t * 21) * 0.12 * s; this.spark(p, step.clone().multiplyScalar(0.96), this.a.set('#ffe7b8'), { life: 0.07, drag: 0, fall: 0, tail: 0.05, size: 0.22 * s }); this.spark(p, step.multiplyScalar(0.12).add(new THREE.Vector3(this.rng.range(-1, 1) * s, this.rng.range(-1, 1) * s, 0)), this.a.set('#ff9d3c'), { life: this.rng.range(0.3, 0.6), drag: 1, fall: 5 * s, tail: 0.05, size: 0.09 * s, twinkle: 0.8 }); }
-    if (this.dirty) { for (const a of [this.from, this.go, this.hue, this.how]) { a.clearUpdateRanges(); if (!this.wrapped) a.addUpdateRange(this.dirty[0] * 4, (this.dirty[1] - this.dirty[0] + 1) * 4); a.needsUpdate = true; } this.dirty = null; this.wrapped = false; }
+    if (this.fresh) { for (const a of [this.from, this.go, this.hue, this.how]) sent(a, this.first, this.fresh, MAX); this.fresh = 0; }
     const u = this.mesh.material.uniforms; u.t.value = this.t; u.aspect.value = aspect;
   }
 }
 
+/** Queue only the changed slots for upload. Several steps can pass between pictures, so earlier ranges must survive until one is drawn. */
+export function sent(a: THREE.InstancedBufferAttribute, first: number, n: number, max: number): void { const k = a.itemSize, head = Math.min(n, max - first); a.addUpdateRange(first * k, head * k); if (n > head) a.addUpdateRange(0, (n - head) * k); a.needsUpdate = true; }
 const VERT = /* glsl */ `
   attribute vec4 aFrom, aGo, aHue, aHow; uniform float t, aspect, px; varying vec3 c; varying vec2 q;
   vec3 at(float s){ float k = aHow.x; vec3 p = aFrom.xyz + aGo.xyz * (k > 0.001 ? (1.0 - exp(-k * s)) / k : s); p.y -= k > 0.001 ? aHow.y * (s - (1.0 - exp(-k * s)) / k) / k * 1.6 : 0.5 * aHow.y * s * s; return p; }

@@ -21,7 +21,7 @@ export function gift(id: CrewId, portrait: string): THREE.Group {
 }
 /** Where each gift floats above the raised hand, in metres, and how far it tips. It always faces the camera. */
 export const GRIP: Record<CrewId, { at: [number, number, number]; tip: number; scale: number }> = {
-  muscle: { at: [0, 0.36, 0.02], tip: Math.PI + 0.2, scale: 1.15 }, safecracker: { at: [0, 0.24, 0.06], tip: 0.08, scale: 1.05 }, lookout: { at: [0, 0.1, 0.06], tip: -0.06, scale: 1.1 }, insideman: { at: [0, 0.24, 0.08], tip: 0.07, scale: 1.15 }, driver: { at: [0, 0.2, 0.08], tip: -0.07, scale: 1.2 },
+  muscle: { at: [0, 0.36, 0.02], tip: Math.PI + 0.2, scale: 1.15 }, safecracker: { at: [-0.08, 0.24, 0.06], tip: 0.08, scale: 1.05 }, lookout: { at: [-0.2, 0.12, 0.06], tip: -0.06, scale: 1.1 }, insideman: { at: [-0.12, 0.24, 0.08], tip: 0.07, scale: 1.15 }, driver: { at: [-0.12, 0.2, 0.08], tip: -0.07, scale: 1.2 },
 };
 export const bun = (): THREE.Mesh => { const m = new THREE.Mesh(doughnut(0.17, P.glaze, 4, 18), toyMaterial()); m.rotation.x = Math.PI / 2 - 0.3; return m; };
 
