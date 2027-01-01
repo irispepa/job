@@ -26,7 +26,7 @@ export class Hud {
   tick(dt: number): void { if (this.botLeft > 0 && (this.botLeft -= dt) <= 0) this.bot.classList.remove('on'); }
   jolt(): void { this.van.classList.remove('hit'); void this.van.offsetWidth; this.van.classList.add('hit'); }
   dark(): void { this.glow.style.opacity = '0'; }
-  pop(text: string, big = false): void { const e = h('div', `dr-pop ${big ? 'big' : ''}`, text, this.root); setTimeout(() => e.remove(), 900); const all = this.root.querySelectorAll('.dr-pop'); if (all.length > 2) all[0].remove(); }
+  pop(text: string, big = false): void { const e = h('div', `dr-pop ${big ? 'big' : ''}`, text, this.ctx.ui.layer); setTimeout(() => e.remove(), 900); const all = this.ctx.ui.layer.querySelectorAll('.dr-pop'); if (all.length > 2) all[0].remove(); }
   /** Glaze Security has something to say. Politely. */
   hail(text: string, o: { who?: string; centre?: boolean } = {}): void { const { audio } = this.ctx; audio.play('hailer', { gain: 0.3 }); this.bot.className = `dr-bot ${o.centre ? 'shot' : ''}`; void this.bot.offsetWidth; this.bot.innerHTML = `<b>${o.who ?? 'Glaze Security'}</b>${text}`; this.bot.classList.add('on'); this.botLeft = Math.max(1.5, audio.voice.speak('robot', text) + 0.9); }
   hushBot(): void { this.botLeft = 0; this.bot.classList.remove('on'); }

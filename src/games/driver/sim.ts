@@ -25,6 +25,8 @@ export interface Van {
   steer: number; slip: number; drifting: boolean; dir: number; charge: number; boost: number; boostPower: number; air: number; vy: number; up: number; hp: number; grip: number; ghost: number; pitch: number;
 }
 export const CRUISE = 22.5, VAN_R = 1.0, VAN_LEN = 1.35, STAGES = [78, 56, 34, 14] as const;
+/** How close to the buildings a van may get. Awnings need the room. */
+const KEEP = [0.95, 0.1, 0.3];
 const MAX_REL = 0.56, GRAVITY = 15;
 /** How many bits have fallen off: bumper, one back door, the other, then the doughnut. */
 export const stageOf = (hp: number): number => STAGES.filter((s) => hp <= s).length;
@@ -67,7 +69,7 @@ export class Sim {
     if (v.drifting && !c.drift) this.release();
     if (v.drifting) { if (Math.abs(want) > 0.55 && Math.sign(want) !== v.dir && Math.abs(k) < 0.008) v.dir = Math.sign(want); v.charge = Math.min(1.6, v.charge + dt * (0.55 + Math.min(1, Math.abs(k) * 34) * 0.75)); }
     // the road does most of the steering; speed pushes the van gently wide, and a drift cancels that
-    const wide = clamp((k * v.v * v.v) / 17.6, -1.3, 1.3) * 0.21 * (v.drifting ? 0.05 : 1), L = f.w - VAN_R - 0.1, carve = v.drifting ? v.dir * 0.085 : 0; let aim = v.steer * MAX_REL * T.steering * (v.drifting ? 1.1 : 1) + carve - wide;
+    const wide = clamp((k * v.v * v.v) / 17.6, -1.3, 1.3) * 0.21 * (v.drifting ? 0.05 : 1), L = f.w - VAN_R - KEEP[v.road], carve = v.drifting ? v.dir * 0.085 : 0; let aim = v.steer * MAX_REL * T.steering * (v.drifting ? 1.1 : 1) + carve - wide;
     aim += this.magnet(want); // soft edges: heading for a wall eases off before it arrives
     const room = v.d > 0 ? L - v.d : L + v.d; if (Math.sign(aim) === Math.sign(v.d) && room < 3.2) aim *= clamp(0.3 + room / 4.6); if (this.wallHold > 0) { this.wallHold -= dt; aim = lerp(aim, -Math.sign(v.d) * 0.16, 0.7); }
     if (this.state === 'won') aim = clamp(-v.d * 0.08, -0.3, 0.3);
@@ -82,7 +84,7 @@ export class Sim {
   /** Move along the road, meet the walls, and change road at a junction. */
   private follow(dt: number): void {
     const v = this.van, before = v.s, f = this.path.at(v.s, this.f); v.s += (v.v * Math.cos(v.rel) * dt) / clamp(1 - f.k * v.d, 0.45, 1.8); v.d += v.v * Math.sin(v.rel) * dt; this.junctions(before); this.path.at(v.s, this.f);
-    const L = this.f.w - VAN_R - 0.1; this.scrapeT -= dt; if (Math.abs(v.d) <= L || this.slideOver()) return;
+    const L = this.f.w - VAN_R - KEEP[v.road]; this.scrapeT -= dt; if (Math.abs(v.d) <= L || this.slideOver()) return;
     const side = Math.sign(v.d), push = v.v * Math.sin(v.rel) * side; v.d = side * L; const q = this.path.spot(v.s, side * this.f.w, this.g);
     if (push > 3.4) { this.emit({ type: 'wall', speed: push, side, x: q.x, z: q.z }); v.v *= 1 - Math.min(0.34, push * 0.032); v.rel = -side * Math.min(0.26, 0.06 + push * 0.018); this.wallHold = 0.28; this.hurt(push > 5.5 ? 2.5 + (push - 5.5) * 1.5 : 1); if (v.drifting && push > 6) this.release(); }
     else { v.rel = Math.min(v.rel * side, 0.02) * side; v.v = Math.max(13, v.v - 9 * dt); if (this.scrapeT <= 0) { this.scrapeT = 0.07; this.emit({ type: 'scrape', side, x: q.x, z: q.z }); } }
@@ -95,7 +97,7 @@ export class Sim {
   }
   /** At a mouth the wall of one road is the middle of another. */
   private slideOver(): boolean {
-    const v = this.van, p = this.path.spot(v.s, v.d, this.g), vh = this.f.h - v.rel; const into = (road: number, near: number): boolean => { const P = this.roads[road], q = P.project(p.x, p.z, near), g = P.at(q.s, this.g); if (Math.abs(q.d) > g.w - VAN_R - 0.1) return false; v.road = road; v.s = q.s; v.d = q.d; v.rel = clamp(wrapAngle(g.h - vh), -0.9, 0.9); this.path.at(v.s, this.f); return true; };
+    const v = this.van, p = this.path.spot(v.s, v.d, this.g), vh = this.f.h - v.rel; const into = (road: number, near: number): boolean => { const P = this.roads[road], q = P.project(p.x, p.z, near), g = P.at(q.s, this.g); if (Math.abs(q.d) > g.w - VAN_R - KEEP[road]) return false; v.road = road; v.s = q.s; v.d = q.d; v.rel = clamp(wrapAngle(g.h - vh), -0.9, 0.9); this.path.at(v.s, this.f); return true; };
     if (v.road === 0) { for (let i = 0; i < this.map.cuts.length; i++) { const c = this.map.cuts[i]; if (!this.open(i)) continue; if (v.s > c.a && v.s < c.a + 46) { if (into(i + 1, LAP + v.s - c.a)) { this.emit({ type: 'cutIn', cut: i }); return true; } } } return false; }
     const c = this.map.cuts[v.road - 1], L = c.path.length; if (v.s < GATE_AT) return into(0, c.a + v.s - LAP); if (v.s > L - GATE_AT) return into(0, c.b - (L - LAP - v.s)); return false;
   }
