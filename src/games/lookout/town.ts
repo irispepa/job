@@ -37,7 +37,7 @@ export const GROUND: readonly Ground[] = g;
 const tree = (x: number, y: number): Prop => ({ kind: 'tree', x, y, w: 2, h: 1 });
 export const PROPS: Prop[] = [
   // the top: where the inspector waits
-  { kind: 'flats', x: 1, y: 0, w: 5, h: 4 }, { kind: 'canteen', x: 8, y: 0, w: 10, h: 4 }, { kind: 'shops', x: 20, y: 0, w: 8, h: 3 },
+  { kind: 'flats', x: 1, y: 0, w: 5, h: 4 }, { kind: 'canteen', x: 8, y: 0, w: 10, h: 4 }, { kind: 'shops', x: 20, y: 0, w: 8, h: 3 }, { kind: 'flats', x: 29, y: 2, w: 5, h: 4 }, { kind: 'flats', x: 36, y: 1, w: 5, h: 4 }, tree(34, 6),
   tree(1, 5), tree(3, 7), { kind: 'bin', x: 7, y: 4, w: 1, h: 1 }, { kind: 'lamp', x: 9, y: 4, w: 1, h: 1 }, { kind: 'lamp', x: 16, y: 4, w: 1, h: 1 }, { kind: 'sign', x: 15, y: 4, w: 1, h: 1, text: 0 }, { kind: 'bench', x: 6, y: 7, w: 2, h: 1 },
   // the middle
   tree(1, 10), tree(2, 14), tree(13, 10), tree(15, 14), { kind: 'sign', x: 18, y: 14, w: 1, h: 1, text: 1 }, { kind: 'lamp', x: 21, y: 10, w: 1, h: 1 }, { kind: 'bench', x: 16, y: 11, w: 2, h: 1 }, { kind: 'bags', x: 4, y: 11, w: 1, h: 1 }, { kind: 'vent', x: 13, y: 14, w: 1, h: 1 }, { kind: 'sign', x: 28, y: 11, w: 1, h: 1, text: 2 }, { kind: 'cone', x: 28, y: 14, w: 1, h: 1 },

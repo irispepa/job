@@ -3,7 +3,7 @@ import { Pix, R, grain, type Ink, type Ramp } from './pix';
 import { GROUND, H, PROPS, W, at, inside, type Ground, type Prop, type PropKind } from './town';
 
 /** The town as pictures: one big painted floor, and everything that stands up on it. */
-export const T = 16;
+export const T = 16, /** Extra painted rows above the map, for tall roofs. */ TOP = 32;
 const g = (x: number, y: number): Ground => (inside(x, y) ? GROUND[at(x, y)] : 'h');
 const green = (c: Ground): boolean => c === ',' || c === '"' || c === 'h', paved = (c: Ground): boolean => c === '.' || c === '=' || c === '%' || c === 'm' || c === 'd';
 const DARK: Partial<Record<Ink, Ink>> = { leaf: 'teal', mint: 'leaf', teal: 'moss', moss: 'pine', paper: 'sand', cream: 'sand', sand: 'dough', dough: 'crust', slate: 'plum', steel: 'slate', blush: 'glaze', glaze: 'rose', lilac: 'dusk', dusk: 'night', fog: 'steel', crust: 'cocoa', white: 'fog', rose: 'plum', lemon: 'mustard', mustard: 'crust', sky: 'dusk', coral: 'rust' };
@@ -19,18 +19,18 @@ function floorAt(px: number, py: number): Ink {
     case '=': if (y > 6 && y < 9 && ((px / 8) | 0) % 3) return 'cream'; if (up === '.' && y < 3) return y === 2 ? 'plum' : 'fog'; return n > 0.9 ? 'steel' : n < 0.06 ? 'plum' : 'slate';
     case '%': { const a = (px + py) % 16, b = (px - py + 1600) % 16; if (a === 0 || b === 0) return 'glaze'; return (((px + py) >> 4) + ((px - py + 1600) >> 4)) % 2 ? 'blush' : 'cream'; }
     case 'm': case 'd': { const e = Math.min(x, y, T - 1 - x, T - 1 - y), a: Ink = c === 'm' ? 'tomato' : 'teal', b: Ink = c === 'm' ? 'lemon' : 'mint'; if (e < 1) return 'paper'; if (e === 1) return 'ink'; if (e === 2) return b; const r = Math.hypot(x - 7.5, y - 7.5); return r < 4.2 && r > 1.4 ? b : a; }
-    case '~': { if (up !== '~' && up !== 'B' && y < 7) return y === 0 ? 'fog' : y === 6 ? 'night' : y === 3 || (px + (y > 3 ? 5 : 0)) % 10 === 0 ? 'slate' : 'steel'; if (down !== '~' && down !== 'B' && y > 13) return y === 14 ? 'steel' : 'fog'; return n > 0.96 ? 'sky' : (py + Math.round(Math.sin(px * 0.3) * 1.4)) % 9 === 0 ? 'lilac' : 'dusk'; }
+    case '~': { if (up !== '~' && up !== 'B' && y < 7) return y === 0 ? 'fog' : y === 6 ? 'night' : y === 3 || (px + (y > 3 ? 5 : 0)) % 10 === 0 ? 'slate' : 'steel'; if (down !== '~' && down !== 'B' && y > 13) return y === 14 ? 'steel' : 'fog'; return n > 0.992 ? 'sky' : (py + Math.round(Math.sin(px * 0.3) * 1.4)) % 9 === 0 ? 'lilac' : 'dusk'; }
     case 'B': if (x < 2 || x > 13) return y % 8 < 2 ? 'cream' : x === 1 || x === 14 ? 'cocoa' : 'crust'; return y % 5 === 0 ? 'cocoa' : n > 0.9 ? 'crust' : y % 5 === 1 ? 'sand' : 'dough';
     case 'h': { const front = down !== 'h' && y > 6; const leaf = grain((px + ((py >> 2) % 2) * 2) >> 2, py >> 2, 7); if (!front && up !== 'h' && y < 2) return 'mint'; if (front) return y === 15 ? 'ink' : y > 12 ? 'pine' : (px % 4 === 0 && y % 4 === 1) || leaf > 0.7 ? 'moss' : 'pine'; return (px + ((py >> 2) % 2) * 2) % 4 === 0 && py % 4 === 0 ? 'mint' : leaf > 0.62 ? 'leaf' : leaf < 0.2 ? 'moss' : 'teal'; }
     case '*': return n > 0.82 ? 'rose' : 'glaze';
-    case '"': return n > 0.8 ? 'pine' : 'moss';
+    case '"': return n > 0.85 ? 'pine' : 'moss';
     default: { const clump = grain(px >> 2, py >> 2, 3); if (clump > 0.9) { const a = px % 4, b = py % 4; if ((a === 0 && b < 2) || (a === 2 && b < 3) || (a === 1 && b === 3)) return 'teal'; } if (clump < 0.03 && px % 4 === 1 && py % 4 === 1) return n > 0.5 ? 'lemon' : 'blush'; return grain(px >> 4, py >> 4, 8) > 0.5 && (px + py) % 2 === 0 && grain(px >> 3, py >> 3, 2) > 0.7 ? 'mint' : 'leaf'; }
   }
 }
 /** The whole floor, with the shade that hedges and props throw on it. */
 export function paintFloor(): HTMLCanvasElement {
-  const p = new Pix(W * T, H * T); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { let c = floorAt(x, y); const tx = (x / T) | 0, ty = (y / T) | 0; if (g(tx, ty - 1) === 'h' && g(tx, ty) !== 'h' && y % T < 4 + (grain(x >> 1, ty, 6) > 0.5 ? 1 : 0)) c = darker(c); p.px(x, y, c); }
-  const shaded = p.recolor((c) => c); for (const q of PROPS) { const s = SHADE[q.kind] ?? [0, 0], x0 = q.x * T - 1, x1 = (q.x + q.w) * T + 1, base = (q.y + q.h) * T, cx = (x0 + x1) / 2 + 2, rx = (x1 - x0) / 2 + s[0], ry = 4 + s[1]; for (let y = Math.floor(base - ry - 3); y <= base + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x - cx) / rx, v = (y - base + 2) / ry; if (u * u + v * v > 1) continue; const c = at2(shaded, x, y); if (c) p.px(x, y, darker(c)); } }
+  const p = new Pix(W * T, H * T + TOP); for (let y = -TOP; y < H * T; y++) for (let x = 0; x < p.w; x++) { let c = y < 0 ? floorAt(x, (y + TOP) % T) : floorAt(x, y); const tx = (x / T) | 0, ty = Math.floor(y / T); if (g(tx, ty - 1) === 'h' && g(tx, ty) !== 'h' && y % T < 4 + (grain(x >> 1, ty, 6) > 0.5 ? 1 : 0)) c = darker(c); p.px(x, y + TOP, c); }
+  const shaded = p.recolor((c) => c); for (const q of PROPS) { const s = SHADE[q.kind] ?? [0, 0], x0 = q.x * T - 1, x1 = (q.x + q.w) * T + 1, base = (q.y + q.h) * T, cx = (x0 + x1) / 2 + 2, rx = (x1 - x0) / 2 + s[0], ry = 4 + s[1]; for (let y = Math.floor(base - ry - 3); y <= base + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x - cx) / rx, v = (y - base + 2) / ry; if (u * u + v * v > 1) continue; const c = at2(shaded, x, y + TOP); if (c) p.px(x, y + TOP, darker(c)); } }
   return p.canvas();
 }
 const SHADE: Partial<Record<PropKind, [number, number]>> = { tree: [1, 1], canteen: [3, 2], flats: [3, 2], shops: [3, 2], kiosk: [2, 1], lamp: [-3, -1], sign: [-3, -1], stop: [-2, -1], topiary: [-1, 0] };
@@ -38,7 +38,7 @@ const at2 = (p: Pix, x: number, y: number): Ink | null => p.name(x, y);
 
 /** Long stuff: two sways, plus the front fringe that hides everyone's ankles. */
 export function tufts(kind: '"' | '*', frame: number, seed: number, front: boolean): HTMLCanvasElement {
-  const p = new Pix(T, T + 6), fancy = kind === '*', r: Ramp = fancy ? ['rose', 'glaze', 'blush', 'cream'] : R.leaf, rows = front ? [T + 5] : [T - 3, T + 1, T + 5]; rows.forEach((base, j) => { for (let i = 0; i < 6; i++) { const x = 1 + i * 2.8 + ((j + seed) % 2) * 1.4, tall = 8 + grain(i, j + seed * 3, 5) * 5, bend = Math.sin((frame / 4) * Math.PI * 2 + i * 0.9 + seed * 2 + j) * 1.5, top: [number, number] = [x + bend, base - tall], k = (i + j + seed) % 3; p.line([[x, base], [x + bend * 0.3, base - tall * 0.5], top], 1, r[0]); p.line([[x, base - 1], [x + bend * 0.3, base - tall * 0.5], top], 0.5, k ? r[1] : r[2]); p.px(Math.round(top[0]), Math.round(top[1]), r[k ? 2 : 3]); if (fancy && k === 0) { p.oval(top[0], top[1], 1.6, 1.6, 'lemon'); p.px(Math.round(top[0]), Math.round(top[1]), 'white'); } } });
+  const p = new Pix(T, T + 6), fancy = kind === '*', r: Ramp = fancy ? ['rose', 'glaze', 'blush', 'cream'] : R.leaf, rows = front ? [T + 5] : [T - 3, T + 1, T + 5]; rows.forEach((base, j) => { for (let i = 0; i < 4; i++) { const x = 2 + i * 4 + ((j + seed) % 2) * 2, tall = 8 + grain(i, j + seed * 3, 5) * 5, bend = Math.sin((frame / 4) * Math.PI * 2 + i * 0.7 + seed * 1.6 + j) * 1.6, blade = (dx: number, k: number, c: Ink) => p.line([[x + dx * 0.3, base], [x + dx * 0.6 + bend * 0.3, base - tall * k * 0.5], [x + dx + bend, base - tall * k]], 0.5, c); p.line([[x, base], [x + bend * 0.5, base - tall * 0.8]], 1.5, r[0]); blade(-2.4, 0.8, r[1]); blade(2.4, 0.75, r[1]); blade(0, 1, (i + seed + j) % 3 ? r[1] : r[2]); if (fancy ? (i + j + seed) % 3 === 0 : (i * 3 + j + seed) % 7 === 0) { const X = x + bend, Y = base - tall; p.oval(X, Y, 1.6, 1.6, fancy ? 'lemon' : 'mint'); p.px(Math.round(X), Math.round(Y), 'white'); } } });
   return p.canvas();
 }
 /** Glints that drift along the water. */
