@@ -25,7 +25,7 @@ import { BEAM_Z, DOOR, FIXED_Z, INNER, K, TRAY_X, TRAY_Y, cellX, cellY } from '.
 type Phase = 'intro' | 'play' | 'alarm' | 'open' | 'end';
 type Shout = keyof typeof LINES;
 const SOLVED = 'safecracker.solved', BEST = 'safecracker.best', MOVES = 'safecracker.moves', ALARMS = 'safecracker.alarms', N = LEVELS.length;
-const FOV = 20, PITCH = 31 * Math.PI / 180, YAW = -4 * Math.PI / 180, UNIT = 60, SPOT = new THREE.Vector3(-6.15, -4.85, -0.7), SIZE = 3.35;
+const FOV = 20, PITCH = 31 * Math.PI / 180, YAW = -4 * Math.PI / 180, UNIT = 60, SPOT = new THREE.Vector3(-6.05, -4.5, 0.55), SIZE = 3.35;
 
 class Safecracker implements GameModule {
   private ctx!: GameContext; private rig!: LightRig; private fx = new Fx(['spark', 'star', 'puff', 'confetti']); private time = new Timeline(); private clock = 0;
@@ -234,7 +234,7 @@ class Safecracker implements GameModule {
     const B = CH + 0.34, n = this.furniture!.boltCount, gap = last ? 0.07 : 0.05; // bolts go round one after another, each with its own bang
     for (let i = 0; i < n; i++) t.after(B + i * gap, () => { this.furniture!.retract(i); audio.play('boltBack', { gain: 0.5 + i * 0.03, rate: 0.84 + i * 0.045 }); feel.shake(0.07); this.jolt.kick(-1.6 - i * 0.15); this.leak = 0.3 + (0.7 * (i + 1)) / n; });
     const O = B + n * gap + 0.06; t.after(O, () => { this.jolt.kick(7); feel.shake(0.18); this.laser.clear(); this.within.visible = true; this.setCasting(false); audio.play('creak', { gain: 0.8 }); audio.play('whoosh', { gain: 0.5, rate: 0.7 }); this.duck.target = 0; });
-    const SW = 0.78; t.after(O, () => t.tween(SW, (k) => { this.hingeAngle = -2.55 * k; this.rays = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - smooth((k - 0.75) * 4) * 0.35); this.leak = 1 - k; this.wide.target = lerp(0.2, 0, k); }, (x) => (x < 0.16 ? 0.035 * Math.sin((x / 0.16) * Math.PI) : ((x - 0.16) / 0.84) ** 1.8)));
+    const SW = 0.78; t.after(O, () => t.tween(SW, (k) => { this.hingeAngle = -2.55 * k; this.rays = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - smooth((k - 0.75) * 4) * 0.35); this.leak = Math.max(0, 1 - k * 6); this.wide.target = lerp(0.2, 0, k); }, (x) => (x < 0.16 ? 0.035 * Math.sin((x / 0.16) * Math.PI) : ((x - 0.16) / 0.84) ** 1.8)));
     t.after(O + SW, () => { // into the wall, by way of the Safecracker
       audio.play('squash', { gain: 0.75 }); feel.shake(0.5); feel.kick(0, -1.6, 0.08, -1); t.tween(0.5, (k) => { this.hingeAngle = -2.55 + Math.sin(k * 15) * 0.1 * (1 - k); }, ease.linear); this.fx.burst({ kind: 'puff', at: new THREE.Vector3(-7.2, 0, 1.8), count: 16, size: [0.6, 1.5], speed: [3, 8], spread: 1.2 }); this.fx.burst({ kind: 'star', at: new THREE.Vector3(-6.4, 1.6, 2.6), count: 7, size: [0.3, 0.55], speed: [3, 7], spread: 1.4 }); audio.music.intensity = 1; if (!last) this.shout(this.n % 2 ? 'another' : 'solved');
     });
@@ -281,7 +281,7 @@ class Safecracker implements GameModule {
     const a = this.actor, { audio } = this.ctx, lv = audio.voice.level('safecracker'); this.sayLeft -= dt; this.botLeft -= dt; if (this.sayLeft <= 0 && this.say.classList.contains('on')) { this.say.classList.remove('on'); if (this.speaker === 'safecracker') this.speaker = null; } if (this.botLeft <= 0 && this.bot.classList.contains('on')) this.hushBot();
     a.talk = Math.max(a.talk, lv); if (this.sayLeft > 0) this.say.style.rotate = `${(Math.sin(this.clock * 50) * lv * 1.6).toFixed(2)}deg`; for (const p of this.pieces) p.talk = p.piece.face ? audio.voice.level('robot') : 0;
     this.duck.step(dt); this.act = Math.max(0, this.act - dt); if (this.act === 0 && (a.clip === CLIPS.cheer || a.clip === CLIPS.listen) && this.phase === 'play') a.play('idle');
-    if (this.phase === 'play' && this.idle > 9 && !this.held && this.sayLeft <= 0 && this.act === 0) { this.idle = 2; this.act = 4; a.play('listen'); } this.peer = damp(this.peer, this.held && this.dragging ? 1 : 0, 6, dt); a.root.rotation.z = -this.peer * 0.17; a.root.position.set(this.spot.x + this.peer * 0.45, this.spot.y + this.duck.x, this.spot.z); if (this.phase === 'alarm') a.root.position.x += Math.sin(this.clock * 50) * 0.05;
+    if (this.phase === 'play' && this.idle > 9 && !this.held && this.sayLeft <= 0 && this.act === 0) { this.idle = 2; this.act = 4; a.play('listen'); } this.peer = damp(this.peer, this.held && this.dragging ? 1 : 0, 6, dt); a.root.rotation.z = -this.peer * 0.17; a.root.position.set(this.spot.x + this.peer * 0.3, this.spot.y + this.duck.x, this.spot.z); if (this.phase === 'alarm') a.root.position.x += Math.sin(this.clock * 50) * 0.05;
     if (this.held) this.gaze.lerp(V.set(this.held.px, this.held.py, 0.5), 0.2); else if (this.phase === 'end') this.gaze.set(3, 3, 9); else if (this.idle > 7 && Math.sin(this.clock * 0.7) > 0.55) this.gaze.lerp(V.set(-2, 3, 12), 0.06); a.lookAt(W.set(this.gaze.x * 0.8, this.gaze.y * 0.8 + 1.5, this.gaze.z < 2 ? 4.5 : this.gaze.z)); a.update(dt);
   }
 
