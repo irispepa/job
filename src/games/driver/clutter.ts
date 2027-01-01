@@ -24,6 +24,8 @@ export class Clutter {
   readonly group = new THREE.Group(); private pools = new Map<Name, Pool>(); readonly fliers: Flier[] = []; private leapers: Leaper[] = []; private readonly rng = new Rng(31); private readonly roads: Thing[][]; readonly owner: THREE.Mesh; private ownerSpin = 0; private jets: Array<{ p: THREE.Vector3; t: number }> = [];
   /** Cars that never move, such as the two either side of the perfect space. */
   readonly parked: Array<{ kind: CarKind; x: number; y: number; z: number; h: number; color: number }> = [];
+  /** Set by the game. Loose things shrink as they reach the lens, so nobody drives blind. */
+  readonly eye = new THREE.Vector3(0, -999, 0);
   constructor(private readonly sim: Sim, private readonly fx: Fx) {
     this.group.name = 'clutter'; this.roads = [0, 1, 2].map((r) => sim.things.filter((t) => t.road === r)); const most = new Map<Name, number>(); for (const list of this.roads) { const here = new Map<Name, number[]>(); for (const t of list) { const l = here.get(t.kind) ?? []; l.push(t.s); here.set(t.kind, l); } for (const [k, l] of here) { let a = 0, top = 0; for (let b = 0; b < l.length; b++) { while (l[b] - l[a] > 190) a++; top = Math.max(top, b - a + 1); } most.set(k, Math.max(most.get(k) ?? 0, top)); } }
     for (const [k, n] of most) if (k !== 'ped') this.add(k, thing(k as Kind), Math.min(90, n * 2 + 8)); this.add('ped', extra('bowler', P.teal), 70); this.add('ped2', extra('bonnet', P.rose), 70); this.add('leap', extra('none', P.mustard, true), 24); for (const k of BITS) this.add(`bit:${k}`, bit(k), { donut: 130, fruit: 80, plank: 46, tier: 9, shard: 60, fish: 40, cup: 16, sheet: 60 }[k]); for (const k of ['mini', 'van', 'lorry', 'icecream'] as CarKind[]) this.add(`car:${k}`, car(k), 6);
@@ -82,7 +84,7 @@ export class Clutter {
   /** Things in the air go in first: they always deserve a shadow. */
   private flying(dt: number): void {
     const v = this.sim.van;
-    for (let i = this.fliers.length - 1; i >= 0; i--) { const f = this.fliers[i]; this.move(f, dt); const back = (f.p.x - v.x) * Math.cos(v.vh) - (f.p.z - v.z) * Math.sin(v.vh); if (back < -26 && f.age > 1.2) { this.fliers.splice(i, 1); continue; } this.put(f.name, M1.compose(V1.copy(f.mid).applyQuaternion(f.q).negate().add(f.p), f.q, V2.setScalar(f.scale)), f.color); }
+    for (let i = this.fliers.length - 1; i >= 0; i--) { const f = this.fliers[i]; this.move(f, dt); const back = (f.p.x - v.x) * Math.cos(v.vh) - (f.p.z - v.z) * Math.sin(v.vh); if (back < -26 && f.age > 1.2) { this.fliers.splice(i, 1); continue; } this.put(f.name, M1.compose(V1.copy(f.mid).applyQuaternion(f.q).negate().add(f.p), f.q, V2.setScalar(f.scale * clamp((f.p.distanceTo(this.eye) - f.half.length() - 1.1) / 2.6, 0.02, 1))), f.color); }
     for (let i = this.leapers.length - 1; i >= 0; i--) { const l = this.leapers[i]; l.t += dt; if (l.t > 5) { this.leapers.splice(i, 1); continue; } const k = clamp(l.t / l.dur), e = 1 - (1 - k) ** 1.6, land = clamp((l.t - l.dur) / 0.25), sq = 1 - Math.sin(land * Math.PI) * 0.24; this.put('leap', M1.compose(V1.lerpVectors(l.from, l.to, e).setY(l.from.y + Math.sin(k * Math.PI) * l.high), Q1.setFromEuler(E1.set(k < 1 ? Math.sin(k * Math.PI) * 0.7 : 0, l.h + Math.PI + smooth(k) * 0.4, k < 1 ? Math.sin(k * 6.28) * 0.35 : 0)), V2.set(2 - sq, sq, 2 - sq)), l.color); }
   }
   update(dt: number): void {
