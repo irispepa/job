@@ -216,12 +216,12 @@ export class Sim {
         if (see && r.seen > 0.5 && r.cd <= 0 && this.mayAttack()) this.windup(r, 'stamp');
       } else {
         toward(1); if (d < 5 && straight && r.type === 'greeter') { gx += (-dz / d) * r.side * 0.35; gz += (dx / d) * r.side * 0.35; }
-        if (straight && d < S.reach && r.cd <= 0 && this.mayAttack()) this.windup(r, r.type === 'bouncer' ? 'shove' : 'hug'); else if (d < 1.7) { gx = gz = 0; }
+        if (straight && d < S.reach && r.cd <= 0 && this.mayAttack()) this.windup(r, r.type === 'bouncer' ? 'shove' : 'hug'); else if (d < r.r + 1.25) { gx = gz = 0; }
       }
     } else if (r.state === 'windup') { // tracks you, then commits, so a late sidestep always works
       if (r.t < S.wind * 0.72) r.dir = face; turn = r.t < S.wind * 0.72 ? 9 : 0; if (r.t >= S.wind) { r.state = 'attack'; r.t = 0; r.hitYet = false; this.emit({ t: 'strike', id: r.id, move: r.move }); if (r.move === 'stamp') { this.shoot(r, r.dir, 8.2); r.state = 'recover'; r.t = 0; } }
     } else if (r.state === 'attack') {
-      const big = r.type === 'bouncer', sp = big ? 7.6 : 6.6, len = big ? 0.5 : 0.36; r.vx = Math.sin(r.dir) * sp; r.vz = Math.cos(r.dir) * sp; r.yaw = r.dir; if (!r.hitYet && d < r.r + 0.72) { r.hitYet = true; this.hurt(S.dmg, r.x, r.z, r.move as By); } if (r.t > len) { r.state = 'recover'; r.t = 0; }
+      const big = r.type === 'bouncer', sp = big ? 7.6 : 6.6, len = big ? 0.5 : 0.36; r.vx = Math.sin(r.dir) * sp; r.vz = Math.cos(r.dir) * sp; r.yaw = r.dir; if (!r.hitYet && d < r.r + 0.84) { r.hitYet = true; this.hurt(S.dmg, r.x, r.z, r.move as By); r.state = 'recover'; r.t = 0; r.vx *= -0.35; r.vz *= -0.35; } if (r.t > len) { r.state = 'recover'; r.t = 0; }
     } else if (r.state === 'recover') { turn = 2.4; if (r.t > S.rest) { r.state = 'chase'; r.t = 0; r.cd = r.type === 'usher' ? this.rng.range(1.7, 2.8) : this.rng.range(0.5, 1.1); } }
     if (r.state !== 'attack') { const g = Math.hypot(gx, gz), k = g > 1 ? 1 / g : 1; r.vx = damp(r.vx, gx * k * S.speed, 7, DT); r.vz = damp(r.vz, gz * k * S.speed, 7, DT); const want = r.state === 'windup' ? r.dir : r.type !== 'usher' && g > 0.1 && d > 4 ? Math.atan2(gx, gz) : face; r.yaw += wrapAngle(want - r.yaw) * Math.min(1, turn * DT); }
     r.x += r.vx * DT; r.z += r.vz * DT; if (slide(r, r.r, this.solids) && r.state === 'chase') r.sideT -= DT * 4;
@@ -233,7 +233,9 @@ export class Sim {
   }
   private addShot(kind: Shot['kind'], x: number, y: number, z: number, dir: number, speed: number, by: By, dmg: number): void { this.shots.push({ kind, x, y, z, vx: Math.sin(dir) * speed, vz: Math.cos(dir) * speed, t: 0, live: true, back: false, by, dmg, id: this.ids++ }); }
   private separate(): void {
-    const L = this.robots; for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.state === 'flat' || a.state === 'arrive' || a.y > 0.1) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (b.state === 'flat' || b.state === 'arrive') continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = a.r + b.r + 0.12; if (d >= m || d < 1e-5) continue; const q = (m - d) / 2 / d, wa = a.type === 'boss' ? 0 : b.type === 'boss' ? 2 : 1; a.x -= dx * q * wa; a.z -= dz * q * wa; b.x += dx * q * (2 - wa); b.z += dz * q * (2 - wa); } }
+    const L = this.robots, p = this.p; // nobody gets closer than arm's length, or all the player sees is teeth
+    for (const r of L) { if (r.state === 'flat' || r.state === 'arrive' || r.y > 0.4) continue; const dx = r.x - p.x, dz = r.z - p.z, d = Math.hypot(dx, dz), m = r.r + (r.type === 'boss' ? 1 : 0.72); if (d < m && d > 1e-4) { r.x = p.x + (dx / d) * m; r.z = p.z + (dz / d) * m; slide(r, r.r, this.solids); } }
+    for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.state === 'flat' || a.state === 'arrive' || a.y > 0.1) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (b.state === 'flat' || b.state === 'arrive') continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = a.r + b.r + 0.12; if (d >= m || d < 1e-5) continue; const q = (m - d) / 2 / d, wa = a.type === 'boss' ? 0 : b.type === 'boss' ? 2 : 1; a.x -= dx * q * wa; a.z -= dz * q * wa; b.x += dx * q * (2 - wa); b.z += dz * q * (2 - wa); } }
   }
 
   // ---- turret ----
@@ -293,7 +295,7 @@ export class Sim {
       else if (r.move === 'fan') { r.dir = face; if (r.t >= 0.75) { go('attack'); r.shots = 0; } } else if (r.t >= 0.45) { go('attack'); r.dir = Math.atan2(r.tx - r.x, r.tz - r.z); r.exit = Math.hypot(r.tx - r.x, r.tz - r.z); this.emit({ t: 'strike', id: r.id, move: 'slam' }); }
     } else if (r.state === 'attack') {
       if (r.move === 'charge') {
-        const sp = 11.5; r.vx = Math.sin(r.dir) * sp; r.vz = Math.cos(r.dir) * sp; r.yaw = r.dir; r.x += r.vx * DT; r.z += r.vz * DT; if (!r.hitYet && d < r.r + 0.62) { r.hitYet = true; this.hurt(SPEC.boss.dmg, r.x, r.z, 'charge'); }
+        const sp = 11.5; r.vx = Math.sin(r.dir) * sp; r.vz = Math.cos(r.dir) * sp; r.yaw = r.dir; r.x += r.vx * DT; r.z += r.vz * DT; if (!r.hitYet && d < r.r + 1.05) { r.hitYet = true; this.hurt(SPEC.boss.dmg, r.x, r.z, 'charge'); }
         const ox = r.x, oz = r.z, pil = this.hitPillar(r.x + Math.sin(r.dir) * 0.5, r.z + Math.cos(r.dir) * 0.5, r.r); slide(r, r.r, this.solids); const wall = Math.hypot(r.x - ox, r.z - oz) > 0.03;
         if (pil >= 0) { this.smash(pil, 9999, Math.sin(r.dir), Math.cos(r.dir)); this.emit({ t: 'crash', x: r.x, z: r.z, pillar: true }); go('dizzy'); r.stun = 3; } else if (wall) { this.emit({ t: 'crash', x: r.x, z: r.z, pillar: false }); go('dizzy'); r.stun = 2; } else if (r.t > 1.15) { go('recover'); }
         if (r.state !== 'attack') { r.vx = r.vz = 0; } return;
