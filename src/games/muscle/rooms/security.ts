@@ -3,7 +3,7 @@ import { glazePortrait, lightShaft } from '../../../kit/props';
 import { ball, drum, lathe, ring } from '../../../kit/geo';
 import { P } from '../../../kit/palette';
 import { Rng } from '../../../core/rng';
-import { COVER, COVER_H, ROOMS, TURRET } from '../layout';
+import { COVER, COVER_H, ROOMS, SLEEPER, TURRET } from '../layout';
 import { RoomSet, flatDoughnut, label } from './set';
 
 const R = ROOMS[2], W = R.w, D = R.d, H = R.h, Z = R.cz, NEAR = Z + D / 2, FAR = Z - D / 2;
@@ -17,9 +17,9 @@ const screen = (i: number) => (g: CanvasRenderingContext2D, w: number, h: number
 };
 
 /** The vault: cold light through a grating, red lamps, a wall of little doors, and one very large pastry gun. */
-export function dressSecurity(s: RoomSet): void {
-  const steel = '#5c6fa6', dark = '#2c3566', r = new Rng(4);
-  s.plane(W, D, [0, 0, Z], 'up', { mat: 'concrete', color: '#6f7cae' }, 0.36); s.plane(W, D, [0, H, Z], 'down', { mat: 'concrete', color: '#3a4274' }, 0.7);
+export function dressSecurity(s: RoomSet, lasagna: boolean): void {
+  const steel = '#7f93c8', dark = '#3a4684', r = new Rng(4);
+  s.plane(W, D, [0, 0, Z], 'up', { mat: 'concrete', color: '#9aa0c8' }, 0.36); s.plane(W, D, [0, H, Z], 'down', { mat: 'concrete', color: '#3a4274' }, 0.7);
   s.plane(D, H, [-W / 2, H / 2, Z], 'e', { mat: 'panel', color: steel }, 0.45); s.plane(D, H, [W / 2, H / 2, Z], 'w', { mat: 'panel', color: steel }, 0.45); s.doorWall(W, H, FAR, 's', 2.5, 2.72, { mat: 'panel', color: steel });
   // round way in
   const a0 = Math.acos(0.841 / 1.72), arc = Array.from({ length: 41 }, (_, i) => { const a = Math.PI + a0 - (i / 40) * (Math.PI + 2 * a0); return new THREE.Vector2(Math.cos(a) * 1.72, Math.max(0, 1.5 + Math.sin(a) * 1.72)); });
@@ -56,6 +56,7 @@ export function dressSecurity(s: RoomSet): void {
   for (const [x, z, d] of [[-8.6, -49.6, 3.4], [8.6, -47.9, 2.6]] as const) { s.box(0.8, 0.1, d, { mat: 'metal', color: '#a5b5e0', at: [x, 0.95, z], r: 0.04 }); s.box(0.62, 0.9, d - 0.2, { mat: 'paint', color: dark, at: [x, 0.45, z], r: 0.04, contact: true }); s.lamp({ at: [x * 0.9, 1.9, z], color: '#62d6c8', power: 4, range: 5, size: 0.4 }); }
   s.hang(1.7, 1.15, [-4.6, 2.9, NEAR - 0.1], Math.PI, label('TURRET IN USE.\nTHANK YOU FOR\nNOT DYING.', P.tomato, P.cream), 1.2); s.hang(1.3, 1.6, [4.4, 2.8, NEAR - 0.1], Math.PI, glazePortrait('Nice try', P.night), 1); for (const k of [-1, 1]) { s.glow(ball(0.15, 12), P.tomato, 3, { at: [k * 2.7, 3.5, NEAR - 0.2] }); s.add(drum(0.2, 0.1, 0.03, 14), { mat: 'metal', color: P.ink, at: [k * 2.7, 3.5, NEAR - 0.06], rot: [Math.PI / 2, 0, 0], blocks: false }); s.lamp({ at: [k * 2.7, 3.4, NEAR - 0.7], color: '#ff6a50', power: 5, range: 6, size: 0.2 }); }
   for (const [x, z] of [[-8.55, -46], [8.55, -60.3]] as const) for (let i = 0; i < 3; i++) s.add(lathe([[0, 0], [0.26, 0], [0.28, 0.06], [0.28, 0.5], [0.24, 0.56], [0, 0.56]], 16, 1), { mat: 'paint', color: [P.tomato, P.mustard, P.teal][i], at: [x + (i === 2 ? 0 : (i - 0.5) * 0.02), i === 2 ? 0.57 : 0, z + (i === 2 ? 0.3 : i * 0.6)], contact: i !== 2 });
+  if (lasagna) { s.lamp({ at: [SLEEPER.x - 0.4, 2.9, SLEEPER.z + 1.4], color: '#ffc98a', power: 15, range: 7, size: 0.5 }); s.contact(SLEEPER.x, 0.16, SLEEPER.z + 0.2, 1.9, 2.2); }
   // painted walkway and hazard apron
   for (const [x, z, w, d] of [[-2.1, Z + 2, 0.1, 15], [2.1, Z + 2, 0.1, 15]] as const) s.box(w, 0.012, d, { mat: 'paint', color: P.mustard, at: [x, 0.008, z], r: 0.002, blocks: false, casts: false });
   const apron = new THREE.Vector3(TURRET.x, 0.02, TURRET.z + 4.3); s.signs.add(7.6, 0.5, [apron.x, apron.y, apron.z], 0, stripes, 0.62, 60, -Math.PI / 2);

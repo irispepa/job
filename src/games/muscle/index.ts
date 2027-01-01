@@ -33,7 +33,7 @@ class Raid implements GameModule {
 
   async mount(ctx: GameContext): Promise<void> {
     this.ctx = ctx; for (const [n, l] of Object.entries(SOUNDS)) ctx.audio.define(n, l); const help = ctx.links.active, room = clamp(Math.round(ctx.save.data.notes[NOTE] ?? 0), 0, 3) as RoomId;
-    this.world = new World(ctx); await this.world.build((k) => ctx.progress(k * 0.86)); const tint = (x: number, y: number, z: number, out: THREE.Color): THREE.Color => (this.out ? out.setRGB(1, 1, 1) : this.world.tint(this.where(), x, y, z, out));
+    this.world = new World(ctx, help); await this.world.build((k) => ctx.progress(k * 0.86)); const tint = (x: number, y: number, z: number, out: THREE.Color): THREE.Color => (this.out ? out.setRGB(1, 1, 1) : this.world.tint(this.where(), x, y, z, out));
     this.robots = new Robots(tint); this.mess = new Mess(); this.gunner = new Gunner(help); this.dinners = new Dinners(); this.fx = new Fx(['crumb', 'spark', 'puff', 'star', 'sprinkle']); ctx.scene.add(this.robots.group, this.mess.group, this.dinners.group, this.fx.group); this.world.set('security').group.add(this.gunner.group); ctx.progress(0.94); await new Promise((r) => setTimeout(r));
     const worn = ctx.save.data.worn.muscle; this.hands = new Hands(worn.outfit); ctx.camera.add(this.hands.group); ctx.scene.add(ctx.camera); this.actor = new Actor('muscle', worn); this.actor.root.visible = false; ctx.scene.add(this.actor.root);
     this.hud = new Hud(ctx.ui, () => { this.swap = true; }); this.stick = new Stick(ctx.input, 'move', (x) => x < ctx.input.width * 0.46, 50); ctx.input.on('down', (t) => { if (!t.owner) t.owner = 'look'; }); ctx.audio.prepare(['splat', 'squash', 'clang', 'smash', 'crunch', 'step', 'lob', 'bong', 'heave', 'pastry', 'servo', 'thud', 'whoosh']);
@@ -42,10 +42,11 @@ class Raid implements GameModule {
   /** Put one of everything on screen behind the curtain, so nothing compiles or uploads during play. */
   private warm(): void { this.world.showAll(); this.robots.warm(true); this.hands.warm(); this.mess.warm(); this.fx.warm(); this.fx.ring(this.a.set(0, 0.1, 0), 0.5); this.actor.root.visible = true; this.warmed = false; }
   private warmed = true;
+  private settle(): void { if (this.warmed) return; this.warmed = true; this.robots.warm(false); this.actor.root.visible = false; }
   private where(): PlaceName { return (['lobby', 'offices', 'security', 'penthouse'] as const)[this.sim.room]; }
 
   private begin(room: RoomId): void {
-    const { ctx } = this; this.sim = new Sim(ctx.rng.fork(), ctx.links.active, room, true); this.robots.clear(); this.mess.clear(); this.finished = this.won = this.offered = false; this.offerT = -1; this.winShot = 0; for (const d of Object.keys(DOORS) as Array<keyof typeof DOORS>) this.world.openDoor(d, this.sim.open[d], true);
+    const { ctx } = this; if (this.out) { this.out.dispose(); this.out = null; this.world.force(null); this.actor.root.visible = false; this.hands.group.visible = this.dinners.group.visible = true; ctx.ui.layer.querySelectorAll('.mu').forEach((e) => e.remove()); this.hud = new Hud(ctx.ui, () => { this.swap = true; }); } this.sim = new Sim(ctx.rng.fork(), ctx.links.active, room, true); this.robots.clear(); this.mess.clear(); this.finished = this.won = this.offered = false; this.offerT = -1; this.winShot = 0; for (const d of Object.keys(DOORS) as Array<keyof typeof DOORS>) this.world.openDoor(d, this.sim.open[d], true);
     this.world.jump(room === 0 ? 'lobby' : room === 1 ? 'lift1' : room === 2 ? 'hall' : 'lift2'); ctx.save.data.notes[NOTE] = room; this.hud.show(true); this.hud.weapon('ladle'); if (room === 2) this.enterHall(); else ctx.ui.sayOne('muscle', 'start', room ? MUSCLE.resume : MUSCLE.start);
     if (room === 0 && !ctx.save.hasSeen('muscle.tut')) this.tut.stage = 1; ctx.audio.music.intensity = 0.7;
   }
@@ -57,14 +58,14 @@ class Raid implements GameModule {
     if (this.bot) { const c = this.bot.step(this.sim); if (this.swap) c.swap = true; this.swap = false; return c; }
     this.stick.update(); let lx = 0, ly = 0, busy = !!this.stick.touch; const k = LOOK * this.ctx.save.data.settings.look * this.ctx.tuning.lookSensitivity;
     for (const t of this.ctx.input.touches.values()) { if (t.owner !== 'look') continue; busy = true; const g = 1 + clamp((Math.hypot(t.dx, t.dy) - 4) / 22) * 0.7; lx -= t.dx * k * g; ly -= t.dy * k * g * 0.72; }
-    const c: Cmd = { mx: this.stick.x, my: this.stick.y, lx, ly, swap: this.swap, busy }; this.swap = false; this.tut.moved += Math.hypot(c.mx, c.my) / 60; this.tut.looked += Math.abs(lx); return c;
+    const c: Cmd = { mx: this.stick.x, my: this.stick.y, lx, ly, swap: this.swap, busy }; this.swap = false; return c;
   }
 
   update(dt: number): void {
-    this.t += dt; if (!this.warmed) { this.warmed = true; this.robots.warm(false); this.actor.root.visible = false; }
+    this.t += dt; this.settle();
     if (this.free) { this.world.update(dt, this.sim.room, this.sim.hall, this.sim.ride > 0, this.sim.p.z); return; }
     if (this.out) { this.out.update(dt); this.robots.update(this.out.list, dt, this.out.list[0].x, 9); this.world.update(dt, 0, false, false, 0); this.fx.update(dt); this.hud.update(dt, this.ctx.camera, this.ctx.input.width, this.ctx.input.height, { lock: 0, ready: false }, { x: 0, z: 0, show: false }); if (this.out.done && !this.finished) this.lost(); return; }
-    const sim = this.sim; sim.step(this.command(), this.ctx.tuning); for (const e of sim.events) this.on(e); if (this.out) return;
+    const sim = this.sim; const yaw = sim.p.yaw; sim.step(this.command(), this.ctx.tuning); this.tut.moved += Math.hypot(sim.p.vx, sim.p.vz) * dt; this.tut.looked += Math.abs(wrapAngle(sim.p.yaw - yaw)); for (const e of sim.events) this.on(e); if (this.out) return;
     this.talk(dt); this.tutorial(); this.guide(dt); this.views(dt); if (sim.over === 'win') this.ending();
   }
   private views(dt: number): void {
@@ -174,7 +175,7 @@ class Raid implements GameModule {
   }
   private tutorial(): void {
     const { tut, sim, ctx } = this, ui = ctx.ui; if (ui.helpOpen) { ui.prompt(null); return; }
-    if (tut.stage === 1) { ui.prompt(PROMPTS.move); if (tut.moved > 0.8 || sim.p.z < 7.5) tut.stage = 2; return; } if (tut.stage === 2) { ui.prompt(PROMPTS.look); if (tut.looked > 0.5) tut.stage = 3; return; } if (tut.stage === 3) { ui.prompt(PROMPTS.fire); if (tut.hits > 1) { tut.stage = 4; tut.dodge = 0; } return; }
+    if (tut.stage === 1) { ui.prompt(PROMPTS.move); if (tut.moved > 1.5 || sim.p.z < 7.5) tut.stage = 2; return; } if (tut.stage === 2) { ui.prompt(PROMPTS.look); if (tut.looked > 0.5) tut.stage = 3; return; } if (tut.stage === 3) { ui.prompt(PROMPTS.fire); if (tut.hits > 1) { tut.stage = 4; tut.dodge = 0; } return; }
     if (tut.stage === 4) { ui.prompt(tut.dodge ? PROMPTS.dodge : null); if (tut.dodge > 2 || sim.stats.flat > 3) { tut.stage = 5; ctx.save.markSeen('muscle.tut'); } return; }
     const tray = sim.robots.some((r) => r.type === 'bouncer' && r.state !== 'flat' && r.tray > 0 && Math.hypot(r.x - sim.p.x, r.z - sim.p.z) < 9), nag = tray && sim.p.weapon === 'ladle'; this.hud.nag(nag); let say: string | null = null; if (nag && !ctx.save.hasSeen('muscle.pan')) { say = PROMPTS.pan; } else if (sim.p.weapon === 'pan' && tray) ctx.save.markSeen('muscle.pan');
     if (sim.p.hp < 45 && !ctx.save.hasSeen('muscle.dinner') && ROOMS[sim.room].dinners.some((_, i) => !sim.eaten.has(sim.room * 10 + i))) say = PROMPTS.dinner; if (sim.eaten.size) ctx.save.markSeen('muscle.dinner'); if (sim.room === 2 && sim.active && !sim.help && sim.turret.state === 'lock' && sim.stats.time > 0 && !ctx.save.hasSeen('muscle.hide')) { say = PROMPTS.hide; this.hideT += 1 / 60; if (this.hideT > 2.5) ctx.save.markSeen('muscle.hide'); } if (sim.boss?.state === 'beaten' && sim.over !== 'win') say = PROMPTS.finish; ui.prompt(say);
@@ -188,7 +189,7 @@ class Raid implements GameModule {
 
   // ---- endings ----
   private caught(): void {
-    const { ctx } = this; ctx.feel.reset(); ctx.ui.prompt(null); ctx.ui.hush(); ctx.ui.closeHelp(); ctx.audio.play('womp', { gain: 0.7 }); ctx.audio.music.intensity = 0.2; this.hud.show(false); this.mess.clear(); this.mess.telegraphCircle(0, 0, 1, -1); this.mess.telegraphLane(0, 0, 0, -1); this.hands.group.visible = false; this.hud = new Hud(ctx.ui, () => {}); this.hudOnly(); this.dinners.group.visible = false; this.mess.update(0, [], [], this.a); this.out = new Outside(ctx, this.world, this.robots, this.hud, this.actor); ctx.feel.flash(0.9, '#24142f', 4);
+    const { ctx } = this; this.settle(); ctx.feel.reset(); ctx.ui.prompt(null); ctx.ui.hush(); ctx.ui.closeHelp(); ctx.audio.play('womp', { gain: 0.7 }); ctx.audio.music.intensity = 0.2; this.hud.show(false); this.mess.clear(); this.mess.telegraphCircle(0, 0, 1, -1); this.mess.telegraphLane(0, 0, 0, -1); this.hands.group.visible = false; this.hud = new Hud(ctx.ui, () => {}); this.hudOnly(); this.dinners.group.visible = false; this.mess.update(0, [], [], this.a); this.out = new Outside(ctx, this.world, this.robots, this.hud, this.actor); ctx.feel.flash(0.9, '#24142f', 4);
   }
   /** Speech bubbles without the fighting parts. */
   private hudOnly(): void { for (const s of ['.mu-meter', '.mu-left', '.mu-ret', '.mu-swap', '.mu-stick', '.mu-arrow', '.mu-boss']) this.ctx.ui.layer.querySelectorAll<HTMLElement>(s).forEach((e) => { e.style.display = 'none'; }); }
@@ -197,7 +198,7 @@ class Raid implements GameModule {
   private ending(): void {
     const { sim, ctx } = this, t = sim.endT, b = sim.boss; if (!this.won && t >= FINISH_HIT && b) { this.won = true; const dx = -Math.sin(sim.p.yaw), dz = -Math.cos(sim.p.yaw); this.hud.bossBar(null); this.flatten({ t: 'flatten', id: b.id, type: 'boss' as RobotType, x: b.x, z: b.z, dx, dz, by: 'pan' }); b.state = 'flat'; ctx.feel.impact(1.3, 0.5); ctx.feel.freeze(7); ctx.feel.flash(0.6, '#fff2d0', 7); ctx.audio.play('boom', { gain: 1 }); ctx.audio.play('bong', { gain: 1, rate: 0.6 }); this.fx.burst({ kind: 'sprinkle', at: this.a.set(b.x, 1.4, b.z), count: 110, speed: [3, 10], floor: 0.02, linger: 18 }); this.fx.ring(this.a.set(b.x, 0.1, b.z), 6, P.lemon, 0.6); ctx.audio.music.intensity = 1; }
     if (t > 3.1) { // step back and let her take the credit
-      const A = this.actor; if (!this.winShot) { this.winShot = t; ctx.feel.reset(); this.hud.show(false); this.hands.group.visible = false; A.root.visible = true; const f = this.flatAt, out = Math.atan2(sim.p.x - f.x, sim.p.z - f.z); A.root.position.set(f.x + Math.sin(out) * 1.7, 0, f.z + Math.cos(out) * 1.7); A.root.rotation.y = out; A.mood = 'happy'; A.play('ladle', { then: 'flex' }); A.boing(-5); ctx.audio.play('fanfare', { gain: 0.7 }); void ctx.ui.sayOne('muscle', 'win', MUSCLE.win); }
+      const A = this.actor; if (!this.winShot) { this.winShot = t; ctx.feel.reset(); this.hud.show(false); this.hands.group.visible = false; A.root.visible = true; const f = this.flatAt, out = Math.atan2(-f.x, -81 - f.z + 0.01); f.x = clamp(f.x, -8.5, 8.5); f.z = clamp(f.z, -87, -74); A.root.position.set(f.x + Math.sin(out) * 1.7, 0, f.z + Math.cos(out) * 1.7); A.root.rotation.y = out; A.mood = 'happy'; A.play('ladle', { then: 'flex' }); A.boing(-5); ctx.audio.play('fanfare', { gain: 0.7 }); void ctx.ui.sayOne('muscle', 'win', MUSCLE.win); }
       const k = (t - this.winShot) / 4.4, yaw = A.root.rotation.y + lerp(-0.5, 0.35, ease.inOut(clamp(k))), cam = ctx.camera, q = A.root.position, r = lerp(3.5, 3.0, clamp(k)); cam.position.set(clamp(q.x + Math.sin(yaw) * r, -11.3, 11.3), lerp(0.75, 1.15, clamp(k)), clamp(q.z + Math.cos(yaw) * r, -90.2, -70.6)); cam.lookAt(q.x - Math.sin(A.root.rotation.y) * 0.5, 1.15, q.z - Math.cos(A.root.rotation.y) * 0.5); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); } A.talk = ctx.audio.voice.level('muscle'); A.update(1 / 60);
       if (k > 1 && !this.finished) { this.finished = true; ctx.save.change((d) => { d.notes[NOTE] = 0; }); const s = sim.stats; ctx.finish({ won: true, cash: Math.round(clamp(170 + s.flat * 2 + s.broken, 170, 300) / 5) * 5, headline: ctx.ui.draw('wh', WON.headlines), quip: ctx.ui.draw('wq', WON.quips), stats: this.stats(), stars: 1 + (s.time < 330 ? 1 : 0) + (s.broken >= 20 ? 1 : 0) }); }
     }

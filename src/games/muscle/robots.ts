@@ -5,7 +5,7 @@ import { JOINTS, SIZES, headAt, model, type Joint } from './robotkit';
 import type { RobotType } from './layout';
 import { SPEC, type Robot } from './sim';
 
-const POOL: Record<RobotType, number> = { greeter: 6, usher: 4, bouncer: 3, boss: 1 }, TYPES: RobotType[] = ['greeter', 'usher', 'bouncer', 'boss'], LEFT = 30, UP = new THREE.Vector3(0, 1, 0);
+const POOL: Record<RobotType, number> = { greeter: 6, usher: 4, bouncer: 3, boss: 1 }, TYPES: RobotType[] = ['greeter', 'usher', 'bouncer', 'boss'], LEFT = 16, UP = new THREE.Vector3(0, 1, 0);
 type Chan = 'lean' | 'roll' | 'squash' | 'aLx' | 'aLz' | 'aRx' | 'aRz' | 'fL' | 'fR' | 'hx' | 'hy' | 'hz' | 'twist';
 const REST: Record<Chan, number> = { lean: 0, roll: 0, squash: 1, aLx: -0.15, aLz: 0.18, aRx: -0.15, aRz: 0.18, fL: -0.35, fR: -0.35, hx: 0, hy: 0, hz: 0, twist: 0 };
 const STIFF: Partial<Record<Chan, [number, number]>> = { squash: [320, 13], lean: [150, 13], roll: [130, 9], hx: [120, 9], hy: [110, 11], hz: [110, 8] };
@@ -61,7 +61,7 @@ export class Robots {
   readonly group = new THREE.Group(); private pool: RobotView[] = []; private live = new Map<number, RobotView>(); private flats: Flat[] = []; private readonly lids = new Map<RobotType, { pan: THREE.InstancedMesh; head: THREE.InstancedMesh }>(); private crushing: Array<{ v: RobotView; r: Robot; t: number; dur: number; tip: number; dx: number; dz: number; done: (x: number, z: number) => void }> = [];
   private readonly M = new THREE.Matrix4(); private readonly V = new THREE.Vector3(); private readonly S = new THREE.Vector3(); private readonly Q = new THREE.Quaternion(); private readonly E = new THREE.Euler(); private tintT = 0;
   constructor(private readonly light: (x: number, y: number, z: number, out: THREE.Color) => THREE.Color) {
-    for (const t of TYPES) { for (let i = 0; i < POOL[t]; i++) { const v = new RobotView(t); v.group.visible = false; this.pool.push(v); this.group.add(v.group); } const m = model(t), n = t === 'boss' ? 1 : LEFT, mk = (g: THREE.BufferGeometry, cast: boolean) => { const q = new THREE.InstancedMesh(g, toyMaterial(), n); q.count = 0; q.frustumCulled = false; q.castShadow = cast; q.receiveShadow = true; this.group.add(q); return q; }; this.lids.set(t, { pan: mk(m.pancake, false), head: mk(m.head, true) }); }
+    for (const t of TYPES) { for (let i = 0; i < POOL[t]; i++) { const v = new RobotView(t); v.group.visible = false; this.pool.push(v); this.group.add(v.group); } const m = model(t), n = t === 'boss' ? 1 : LEFT, mk = (g: THREE.BufferGeometry, cast: boolean) => { const q = new THREE.InstancedMesh(g, toyMaterial(), n); q.count = 0; q.frustumCulled = false; q.castShadow = cast; q.receiveShadow = true; this.group.add(q); return q; }; this.lids.set(t, { pan: mk(m.pancake, false), head: mk(m.head, false) }); }
   }
   view(id: number): RobotView | undefined { return this.live.get(id); }
   /** Forget everyone, when a room is left behind. */
@@ -71,7 +71,7 @@ export class Robots {
   flatten(r: Robot, dx: number, dz: number, soft: boolean, done: (x: number, z: number) => void): void { const v = this.live.get(r.id); if (!v) { this.lid(r, dx, dz); done(r.x, r.z); return; } this.live.delete(r.id); this.crushing.push({ v, r, t: 0, dur: soft ? 0.2 : 0.055, tip: soft ? 1.15 : 0.12, dx, dz, done }); v.crush(0, 0, 0); }
   private lid(r: Robot, dx: number, dz: number): void {
     const s = new Spring(1.42, 1, 190, 9), n = this.flats.length, big = r.type === 'boss', k = Math.sin(n * 12.9) * 0.5 + 0.5; s.v = -4; this.flats.push({ type: r.type, x: r.x, z: r.z, yaw: r.yaw + (k - 0.5) * 0.6, s, n, hx: r.x, hy: headAt(r.type) * 0.55, hz: r.z, vx: dx * (1.5 + k) + (k - 0.5) * 1.6, vy: big ? 9 : 5.4 + k * 1.2, vz: dz * (1.5 + k) + (0.5 - k) * 1.4, q: new THREE.Quaternion().setFromAxisAngle(UP, r.yaw), w: new THREE.Vector3(dz * 9 + 3, (k - 0.5) * 8, -dx * 9), rest: false, restQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.05 + k * 0.3, r.yaw + k * 2 - 1, (k - 0.5) * 0.8, 'YXZ')), spring: 0 });
-    if (this.flats.filter((f) => f.type === r.type).length > LEFT) this.flats.splice(this.flats.findIndex((f) => f.type === r.type), 1);
+    if (this.flats.filter((f) => f.type === r.type).length > (big ? 1 : LEFT)) this.flats.splice(this.flats.findIndex((f) => f.type === r.type), 1);
   }
   update(list: readonly Robot[], dt: number, px: number, pz: number): void {
     this.tintT -= dt; const fresh = this.tintT <= 0; if (fresh) this.tintT = 0.15;

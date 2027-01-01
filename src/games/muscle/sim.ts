@@ -1,6 +1,6 @@
 import { clamp, damp, wrapAngle } from '../../core/math';
 import { Rng } from '../../core/rng';
-import { DOOR_SOLIDS, DOORS, EYE, PROPS, PROP_SOLIDS, ROOMS, SOLIDS, TURRET, roomEnds, type Box, type DoorId, type RobotType, type RoomId, type Spawn } from './layout';
+import { DOOR_SOLIDS, DOORS, EYE, PROPS, PROP_SOLIDS, ROOMS, SLEEPER, SLEEPER_SOLID, SOLIDS, TURRET, roomEnds, type Box, type DoorId, type RobotType, type RoomId, type Spawn } from './layout';
 import { Field, clear, inside, slide } from './nav';
 
 /** The raid's rules. No graphics, no DOM: a thumb or a bot sends a `Cmd`, `step` moves everything on by 1/60 s and leaves `events` for the view. */
@@ -77,7 +77,7 @@ export class Sim {
   /** Boxes that matter near the current room. Rebuilt when a door moves or something breaks. */
   refresh(): void {
     const e = roomEnds(ROOMS[this.room]), near = (b: Box) => b.z1 > e.far - 9 && b.z0 < e.near + 9;
-    this.solids = [...SOLIDS.filter(near), ...PROP_SOLIDS.filter((b) => near(b) && !this.broken[b.prop!]), ...DOOR_SOLIDS.filter((b) => near(b) && !this.open[b.door!])];
+    this.solids = [...SOLIDS.filter(near), ...(this.help && this.room === 2 ? [SLEEPER_SOLID] : []), ...PROP_SOLIDS.filter((b) => near(b) && !this.broken[b.prop!]), ...DOOR_SOLIDS.filter((b) => near(b) && !this.open[b.door!])];
     this.nav.map(this.room, this.solids, 0.44); this.wide.map(this.room, this.solids, 0.62); this.navT = 0;
   }
   private door(d: DoorId, open: boolean): void { if (this.open[d] === open) return; this.open[d] = open; this.refresh(); this.emit({ t: 'door', door: d, open }); }
@@ -130,7 +130,7 @@ export class Sim {
   private findTarget(): Target | null {
     const p = this.p, list: Target[] = []; let best: Target | null = null, score = Infinity; const reach = this.p.weapon === 'pan' ? 9 : 24;
     for (const r of this.robots) { if (r.state === 'flat') continue; list.push({ x: r.x, z: r.z, y: r.y, r: r.r, h: r.h, vx: r.vx, vz: r.vz, robot: r, kind: r.state === 'beaten' ? 'finish' : 'robot' }); }
-    const t = this.turret; if (this.room === 2 && !this.hall) { if (t.state === 'asleep') { if (Math.hypot(p.x - TURRET.x, p.z - TURRET.seat) < 3.4) list.push({ x: TURRET.x, z: TURRET.seat, y: 0.5, r: 0.6, h: 1.2, vx: 0, vz: 0, robot: null, kind: 'sleeper' }); } else if (t.state !== 'broken' && t.state !== 'tipped') list.push({ x: TURRET.x, z: TURRET.z, y: 0.5, r: 0.85, h: 1.7, vx: 0, vz: 0, robot: null, kind: 'turret' }); }
+    const t = this.turret; if (this.room === 2 && !this.hall) { if (t.state === 'asleep') { if (Math.hypot(p.x - SLEEPER.x, p.z - SLEEPER.z) < 3.4) list.push({ x: SLEEPER.x, z: SLEEPER.z, y: 0.3, r: 0.6, h: 1.2, vx: 0, vz: 0, robot: null, kind: 'sleeper' }); } else if (t.state !== 'broken' && t.state !== 'tipped') list.push({ x: TURRET.x, z: TURRET.z, y: 0.5, r: 0.85, h: 1.7, vx: 0, vz: 0, robot: null, kind: 'turret' }); }
     for (const q of list) {
       const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d > reach + q.r) continue; const off = Math.abs(wrapAngle(yawTo(p.x, p.z, q.x, q.z) - p.yaw)); if (off > 0.5 && !(d < 2.4 && off < 0.9)) continue;
       const s = off + d * 0.012; if (s >= score) continue; if (q.kind === 'robot' && !this.visible(q)) continue; if (q.kind === 'turret' && !clear(p.x, p.z, q.x, q.z + 1.2, this.solids, 1.45)) continue; best = q; score = s;
